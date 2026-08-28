@@ -15,6 +15,7 @@
 Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gemini, Claude... khiến sinh viên có xu hướng sử dụng AI để hỗ trợ viết tiểu luận, báo cáo. Một vấn đề nổi cộm là **hiện tượng "ảo giác" (hallucination)**: AI có thể bịa ra các trích dẫn, tên bài báo, tác giả, hoặc DOI/link không tồn tại nhưng trình bày rất "thật". Giảng viên hiện phải kiểm tra thủ công từng trích dẫn — tốn thời gian và dễ bỏ sót.
 
 Đề tài hướng đến xây dựng một **công cụ hỗ trợ giảng viên** tự động:
+
 1. Bóc tách toàn bộ danh mục tài liệu tham khảo trong một bài tiểu luận (PDF).
 2. Kiểm tra từng trích dẫn có tồn tại thật trong thực tế hay không (thông qua các cơ sở dữ liệu khoa học mở, có link kiểm chứng được).
 3. Đánh giá sơ bộ mức độ tương đồng giữa nội dung trích dẫn trong bài và nội dung thật của nguồn (tránh trường hợp trích dẫn đúng nguồn nhưng diễn giải sai ý).
@@ -26,14 +27,14 @@ Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gem
 
 ## 2. Mục tiêu nghiên cứu
 
-| # | Mục tiêu |
-|---|----------|
-| O1 | Xây dựng bộ **Symbolic Logic Checker**: tập luật (rule-based) để bóc tách citation từ văn bản tiểu luận (APA, IEEE, MLA...) bằng Regex nâng cao + parser. |
-| O2 | Xây dựng **Neuro Layer**: dùng NLP similarity (sentence-embedding) để so khớp nội dung trích dẫn trong bài với abstract/nội dung thật của nguồn. |
-| O3 | Xây dựng **Link/Existence Validator**: kiểm tra một trích dẫn có tồn tại thật hay không bằng cách truy vấn các API học thuật mở (arXiv, Semantic Scholar, CrossRef...). |
-| O4 | Kết hợp 3 thành phần trên thành pipeline **Neuro-Symbolic** thống nhất, đưa ra nhãn phân loại: `Xác thực` / `Nghi ngờ` / `Bịa đặt (hallucinated)`. |
-| O5 | Xây dựng Web App demo cho phép giảng viên tải PDF lên và xem báo cáo trực quan. |
-| O6 | Đánh giá độ chính xác hệ thống trên tập dữ liệu tiểu luận có trộn citation thật/giả do nhóm tự tạo. |
+| #  | Mục tiêu                                                                                                                                                                                     |
+| -- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O1 | Xây dựng bộ**Symbolic Logic Checker**: tập luật (rule-based) để bóc tách citation từ văn bản tiểu luận (APA, IEEE, MLA...) bằng Regex nâng cao + parser.                 |
+| O2 | Xây dựng**Neuro Layer**: dùng NLP similarity (sentence-embedding) để so khớp nội dung trích dẫn trong bài với abstract/nội dung thật của nguồn.                           |
+| O3 | Xây dựng**Link/Existence Validator**: kiểm tra một trích dẫn có tồn tại thật hay không bằng cách truy vấn các API học thuật mở (arXiv, Semantic Scholar, CrossRef...). |
+| O4 | Kết hợp 3 thành phần trên thành pipeline**Neuro-Symbolic** thống nhất, đưa ra nhãn phân loại: `Xác thực` / `Nghi ngờ` / `Bịa đặt (hallucinated)`.               |
+| O5 | Xây dựng Web App demo cho phép giảng viên tải PDF lên và xem báo cáo trực quan.                                                                                                     |
+| O6 | Đánh giá độ chính xác hệ thống trên tập dữ liệu tiểu luận có trộn citation thật/giả do nhóm tự tạo.                                                                      |
 
 ---
 
@@ -86,6 +87,7 @@ Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gem
 ```
 
 **Vì sao gọi là "Neuro-Symbolic"?**
+
 - **Symbolic (Tầng 1 + luật quyết định):** dùng quy tắc tường minh (regex, if-else, rule engine) — dễ giải thích, dễ debug, đúng tinh thần "logic checker".
 - **Neuro (Tầng 3):** dùng mô hình embedding (mạng neural đã huấn luyện sẵn) để đo độ tương đồng ngữ nghĩa — phần này mang tính "học máy".
 - Sự kết hợp 2 tầng giúp hệ thống vừa có độ chính xác cao, vừa **giải thích được lý do** một citation bị gắn cờ (điều mà LLM đơn thuần không làm tốt) — đây chính là điểm nhấn để "ghi điểm" với GVHD.
@@ -94,11 +96,11 @@ Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gem
 
 ## 5. Dữ liệu
 
-| Loại dữ liệu | Nguồn | Ghi chú |
-|---|---|---|
-| Tiểu luận mẫu | Bài tiểu luận thật của sinh viên (đã xin phép, ẩn danh) hoặc nhóm tự viết + chèn thêm citation giả bằng LLM | Cần tối thiểu 30–50 bài để test có ý nghĩa thống kê |
-| Cơ sở dữ liệu học thuật mở | **arXiv API** (miễn phí, không cần key), **Semantic Scholar API** (miễn phí, có rate-limit, thay thế tốt cho Google Scholar vốn không có API công khai chính thức), **CrossRef API** (miễn phí, tra DOI) | Nên dùng kết hợp 2–3 nguồn để tăng độ phủ |
-| Tập citation giả (ground truth) | Tự tạo bằng cách yêu cầu LLM sinh citation "trông như thật" | Dùng để đo Precision/Recall của hệ thống |
+| Loại dữ liệu                   | Nguồn                                                                                                                                                                                                                                      | Ghi chú                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Tiểu luận mẫu                  | Bài tiểu luận thật của sinh viên (đã xin phép, ẩn danh) hoặc nhóm tự viết + chèn thêm citation giả bằng LLM                                                                                                               | Cần tối thiểu 30–50 bài để test có ý nghĩa thống kê |
+| Cơ sở dữ liệu học thuật mở | **arXiv API** (miễn phí, không cần key), **Semantic Scholar API** (miễn phí, có rate-limit, thay thế tốt cho Google Scholar vốn không có API công khai chính thức), **CrossRef API** (miễn phí, tra DOI) | Nên dùng kết hợp 2–3 nguồn để tăng độ phủ           |
+| Tập citation giả (ground truth) | Tự tạo bằng cách yêu cầu LLM sinh citation "trông như thật"                                                                                                                                                                        | Dùng để đo Precision/Recall của hệ thống                 |
 
 > ⚠️ Lưu ý quan trọng cần trao đổi sớm với GVHD: **Google Scholar không có API miễn phí chính thức** (cần dùng SerpApi trả phí hoặc scraping — vi phạm điều khoản dịch vụ). Đề xuất dùng **Semantic Scholar API + CrossRef API** làm nguồn chính, có thể đề cập Google Scholar như hướng mở rộng nếu có ngân sách.
 
@@ -106,31 +108,32 @@ Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gem
 
 ## 6. Công nghệ / Công cụ (100% miễn phí)
 
-| Thành phần | Công cụ đề xuất | Lý do |
-|---|---|---|
-| Ngôn ngữ lập trình | Python 3.10+ | Hệ sinh thái NLP mạnh, dễ tích hợp |
-| Trích xuất text từ PDF | `PyMuPDF (fitz)` hoặc `pdfplumber` | Miễn phí, giữ được layout để tách reference list |
-| Regex / Rule engine | `re` (built-in), `regex` | Bóc tách citation theo nhiều định dạng |
-| NLP similarity | `sentence-transformers` (model `all-MiniLM-L6-v2`) | Nhẹ, chạy tốt trên CPU, miễn phí, tải từ HuggingFace |
-| Gọi API học thuật | `requests` + arXiv API, Semantic Scholar API, CrossRef API | Miễn phí, không cần thẻ tín dụng |
-| Backend/Web App |  `FastAPI` + `React` (nếu muốn nâng cao) | Dễ sử dụng, nhanh gọn lẹ |
-| Lưu trữ dữ liệu | `SQLite` | Không cần server riêng |
-| Quản lý mã nguồn | GitHub (repo public/private miễn phí) | Thể hiện quy trình làm việc chuyên nghiệp với GVHD |
+| Thành phần              | Công cụ đề xuất                                         | Lý do                                                       |
+| ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| Ngôn ngữ lập trình    | Python 3.10+                                                 | Hệ sinh thái NLP mạnh, dễ tích hợp                     |
+| Trích xuất text từ PDF | `PyMuPDF (fitz)` hoặc `pdfplumber`                      | Miễn phí, giữ được layout để tách reference list    |
+| Regex / Rule engine       | `re` (built-in), `regex`                                 | Bóc tách citation theo nhiều định dạng                 |
+| NLP similarity            | `sentence-transformers` (model `all-MiniLM-L6-v2`)       | Nhẹ, chạy tốt trên CPU, miễn phí, tải từ HuggingFace |
+| Gọi API học thuật      | `requests` + arXiv API, Semantic Scholar API, CrossRef API | Miễn phí, không cần thẻ tín dụng                      |
+| Backend/Web App           | `FastAPI` + `React` (nếu muốn nâng cao)               | Dễ sử dụng, nhanh gọn lẹ                                |
+| Lưu trữ dữ liệu       | `SQLite`                                                   | Không cần server riêng                                    |
+| Quản lý mã nguồn      | GitHub (repo public/private miễn phí)                      | Thể hiện quy trình làm việc chuyên nghiệp với GVHD   |
+
 ---
 
 ## 7. Kế hoạch thực hiện (đề xuất x tuần)
 
-| Tuần | Nội dung |
-|---|---|
-|  | Khảo sát tài liệu liên quan (survey các công cụ tương tự: Turnitin, GPTZero, tools kiểm tra citation hiện có); chốt phạm vi, viết đề cương chi tiết |
-|  | Thu thập & xây dựng bộ dữ liệu mẫu (tiểu luận + citation thật/giả trộn lẫn) |
-|  | Xây dựng Tầng 1 – Symbolic Parser (bóc tách citation từ PDF) |
-|  | Xây dựng Tầng 2 – Link/Existence Validator (tích hợp API arXiv/Semantic Scholar/CrossRef) |
-|  | Xây dựng Tầng 3 – Neuro Similarity Checker |
-|  | Ghép nối pipeline hoàn chỉnh + bộ luật quyết định cuối cùng |
-|  | Xây dựng Web App demo (upload PDF → xem báo cáo trực quan) |
-|  | Đánh giá hệ thống: đo Precision/Recall/F1 trên tập test; tinh chỉnh ngưỡng (threshold) |
-|  | Viết báo cáo Dự án, chuẩn bị slide bảo vệ, quay video demo dự phòng |
+| Tuần | Nội dung                                                                                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|       | Khảo sát tài liệu liên quan (survey các công cụ tương tự: Turnitin, GPTZero, tools kiểm tra citation hiện có); chốt phạm vi, viết đề cương chi tiết |
+|       | Thu thập & xây dựng bộ dữ liệu mẫu (tiểu luận + citation thật/giả trộn lẫn)                                                                                  |
+|       | Xây dựng Tầng 1 – Symbolic Parser (bóc tách citation từ PDF)                                                                                                       |
+|       | Xây dựng Tầng 2 – Link/Existence Validator (tích hợp API arXiv/Semantic Scholar/CrossRef)                                                                           |
+|       | Xây dựng Tầng 3 – Neuro Similarity Checker                                                                                                                            |
+|       | Ghép nối pipeline hoàn chỉnh + bộ luật quyết định cuối cùng                                                                                                    |
+|       | Xây dựng Web App demo (upload PDF → xem báo cáo trực quan)                                                                                                          |
+|       | Đánh giá hệ thống: đo Precision/Recall/F1 trên tập test; tinh chỉnh ngưỡng (threshold)                                                                         |
+|       | Viết báo cáo Dự án, chuẩn bị slide bảo vệ, quay video demo dự phòng                                                                                            |
 
 ---
 
@@ -146,13 +149,13 @@ Sự phổ biến của các mô hình ngôn ngữ lớn (LLM) như ChatGPT, Gem
 
 ## 9. Rủi ro dự kiến & giải pháp
 
-| Rủi ro | Giải pháp |
-|---|---|
-| API học thuật giới hạn tốc độ (rate limit) | Cache kết quả, thêm cơ chế retry/backoff, dùng nhiều API dự phòng |
-| Citation tiếng Việt không có trong CSDL quốc tế | Giới hạn phạm vi ở tài liệu tiếng Anh, nêu rõ giới hạn này trong báo cáo |
-| Định dạng citation đa dạng (APA/IEEE/MLA) khiến regex phức tạp | Giai đoạn đầu chỉ hỗ trợ 1–2 chuẩn phổ biến nhất, mở rộng dần |
-| PDF có layout phức tạp (2 cột, scan ảnh) khó trích xuất | Giới hạn input là PDF dạng text-based (không phải scan), nêu rõ trong scope |
-| Threshold similarity khó chọn chính xác | Thử nghiệm nhiều ngưỡng trên tập validation, vẽ đường ROC để chọn điểm tối ưu |
+| Rủi ro                                                                | Giải pháp                                                                                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| API học thuật giới hạn tốc độ (rate limit)                      | Cache kết quả, thêm cơ chế retry/backoff, dùng nhiều API dự phòng                      |
+| Citation tiếng Việt không có trong CSDL quốc tế                  | Giới hạn phạm vi ở tài liệu tiếng Anh, nêu rõ giới hạn này trong báo cáo          |
+| Định dạng citation đa dạng (APA/IEEE/MLA) khiến regex phức tạp | Giai đoạn đầu chỉ hỗ trợ 1–2 chuẩn phổ biến nhất, mở rộng dần                    |
+| PDF có layout phức tạp (2 cột, scan ảnh) khó trích xuất        | Giới hạn input là PDF dạng text-based (không phải scan), nêu rõ trong scope             |
+| Threshold similarity khó chọn chính xác                            | Thử nghiệm nhiều ngưỡng trên tập validation, vẽ đường ROC để chọn điểm tối ưu |
 
 ---
 

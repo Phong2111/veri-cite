@@ -1,0 +1,19 @@
+[
+    {
+        "document_id": "essay_01.pdf",
+        "citations": [
+            {
+                "raw_text": "Vaswani, A. et al. (2017). Attention is all you need...",
+                "in_text_claim": "Transformers rely entirely on self-attention mechanisms [1].",
+                "expected_label": "VERIFIED",
+                "ground_truth_doi": "10.48550/arXiv.1706.03762"
+            },
+            {
+                "raw_text": "Smith, J. (2024). Quantum Deep Learning for NLP. Nature AI, 12(4)...",
+                "in_text_claim": "Quantum models achieve 99% accuracy on text parsing [2].",
+                "expected_label": "HALLUCINATED",
+                "ground_truth_doi": null
+            }
+        ]
+    }
+]

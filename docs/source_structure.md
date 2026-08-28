@@ -1,4 +1,3 @@
-
 ```
 ```text
 automated-citation-hallucination-checker/
