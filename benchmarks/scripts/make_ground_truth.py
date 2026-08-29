@@ -16,52 +16,102 @@ sys.stderr.reconfigure(encoding="utf-8")
 
 
 # ============================================================
-# 1. Load biến môi trường
+# 1. Xác định Project Root
 # ============================================================
 
-load_dotenv()
+# File hiện tại:
+# veri-cite/benchmarks/scripts/make_ground_truth.py
+#
+# parents[0] = scripts
+# parents[1] = benchmarks
+# parents[2] = veri-cite
+
+SCRIPT_DIR = os.path.dirname(
+    os.path.abspath(__file__)
+)
+
+PROJECT_ROOT = os.path.abspath(
+    os.path.join(
+        SCRIPT_DIR,
+        "..",
+        ".."
+    )
+)
+
+
+# ============================================================
+# 2. Load .env
+# ============================================================
+
+ENV_PATH = os.path.join(
+    PROJECT_ROOT,
+    ".env"
+)
+
+load_dotenv(ENV_PATH)
+
 
 API_KEY = os.getenv(
-    "OPENAI_API_KEY",
-    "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"
+    "OPENAI_API_KEY"
 )
 
 BASE_URL = os.getenv(
-    "OPENAI_BASE_URL",
-    None
+    "OPENAI_BASE_URL"
+)
+
+MODEL = os.getenv(
+    "OPENAI_MODEL",
+    "gpt-4o-mini"
 )
 
 
 # ============================================================
-# 2. Khởi tạo OpenAI Client
+# 3. Kiểm tra API Key
 # ============================================================
 
-if API_KEY != "your-api-key-here":
+if not API_KEY:
 
-    if BASE_URL:
-        client = OpenAI(
-            api_key=API_KEY,
-            base_url=BASE_URL
-        )
-    else:
-        client = OpenAI(
-            api_key=API_KEY
-        )
-
-else:
-
-    client = None
-
-
-# ============================================================
-# 3. Output
-# ============================================================
-
-OUTPUT_PATH = "benchmarks/ground_truth_dataset.json"
+    print("❌ Không tìm thấy OPENAI_API_KEY.")
+    print()
+    print(f"📁 File .env được kiểm tra:")
+    print(f"   {ENV_PATH}")
+    print()
+    print("Hãy tạo file .env ở thư mục:")
+    print(f"   {PROJECT_ROOT}")
+    print()
+    print("Ví dụ:")
+    print("   OPENAI_API_KEY=sk-xxxxxxxx")
+    print()
+    sys.exit(1)
 
 
 # ============================================================
-# 4. Seed Papers
+# 4. Khởi tạo OpenAI Client
+# ============================================================
+
+client_kwargs = {
+    "api_key": API_KEY
+}
+
+if BASE_URL:
+    client_kwargs["base_url"] = BASE_URL
+
+client = OpenAI(**client_kwargs)
+
+
+# ============================================================
+# 5. Output
+# ============================================================
+
+OUTPUT_PATH = os.path.join(
+    PROJECT_ROOT,
+    "benchmarks",
+    "ground_truth_dataset.json"
+)
+
+
+# ============================================================
+# 6. Seed Papers
 # ============================================================
 
 SEED_PAPERS = [
@@ -69,173 +119,163 @@ SEED_PAPERS = [
     {
         "id": "SEED_01",
 
-        "title": "Attention Is All You Need",
+        "title":
+            "Attention Is All You Need",
 
-        "authors": (
+        "authors":
             "Ashish Vaswani, Noam Shazeer, "
-            "Niki Parmar, Jakob Uszkoreit"
-        ),
+            "Niki Parmar, Jakob Uszkoreit",
 
         "year": 2017,
 
-        "venue": "NeurIPS",
+        "venue":
+            "NeurIPS",
 
-        "doi": "10.48550/arXiv.1706.03762",
+        "doi":
+            "10.48550/arXiv.1706.03762",
 
-        "abstract": (
-            "The dominant sequence transduction models are based "
-            "on complex recurrent or convolutional neural networks. "
-            "We propose the Transformer, a model architecture "
-            "eschewing recurrence and entirely relying on an "
-            "attention mechanism."
-        ),
+        "abstract":
+            "The dominant sequence transduction models are "
+            "based on complex recurrent or convolutional neural "
+            "networks. We propose the Transformer, a model "
+            "architecture eschewing recurrence and entirely "
+            "relying on an attention mechanism.",
 
-        "valid_in_text_claim": (
+        "valid_in_text_claim":
             "The Transformer architecture completely removes "
             "recurrent layers, relying purely on self-attention "
             "mechanisms to handle sequence dependencies."
-        )
     },
 
 
     {
         "id": "SEED_02",
 
-        "title": (
-            "Deep Residual Learning for Image Recognition"
-        ),
+        "title":
+            "Deep Residual Learning for Image Recognition",
 
-        "authors": (
+        "authors":
             "Kaiming He, Xiangyu Zhang, "
-            "Shaoqing Ren, Jian Sun"
-        ),
+            "Shaoqing Ren, Jian Sun",
 
         "year": 2016,
 
-        "venue": "IEEE CVPR",
+        "venue":
+            "IEEE CVPR",
 
-        "doi": "10.1109/CVPR.2016.90",
+        "doi":
+            "10.1109/CVPR.2016.90",
 
-        "abstract": (
+        "abstract":
             "Deeper neural networks are more difficult to train. "
             "We present a residual learning framework to ease "
             "the training of networks that are substantially "
-            "deeper than those used previously."
-        ),
+            "deeper than those used previously.",
 
-        "valid_in_text_claim": (
+        "valid_in_text_claim":
             "Residual connections allow networks with over 100 "
             "layers to be trained efficiently without suffering "
             "from vanishing gradients."
-        )
     },
 
 
     {
         "id": "SEED_03",
 
-        "title": (
+        "title":
             "BERT: Pre-training of Deep Bidirectional "
-            "Transformers for Language Understanding"
-        ),
+            "Transformers for Language Understanding",
 
-        "authors": (
+        "authors":
             "Jacob Devlin, Ming-Wei Chang, "
-            "Kenton Lee, Kristina Toutanova"
-        ),
+            "Kenton Lee, Kristina Toutanova",
 
         "year": 2019,
 
-        "venue": "NAACL-HLT",
+        "venue":
+            "NAACL-HLT",
 
-        "doi": "10.18653/v1/N19-1423",
+        "doi":
+            "10.18653/v1/N19-1423",
 
-        "abstract": (
+        "abstract":
             "We introduce a new language representation model "
             "called BERT, which stands for Bidirectional "
-            "Encoder Representations from Transformers."
-        ),
+            "Encoder Representations from Transformers.",
 
-        "valid_in_text_claim": (
+        "valid_in_text_claim":
             "BERT pre-trains bidirectional representations by "
             "jointly conditioning on both left and right context "
             "in all layers."
-        )
     },
 
 
     {
         "id": "SEED_04",
 
-        "title": (
+        "title":
             "Raft: In Search of an Understandable "
-            "Consensus Algorithm"
-        ),
+            "Consensus Algorithm",
 
-        "authors": (
-            "Diego Ongaro, John Ousterhout"
-        ),
+        "authors":
+            "Diego Ongaro, John Ousterhout",
 
         "year": 2014,
 
-        "venue": "USENIX ATC",
+        "venue":
+            "USENIX ATC",
 
-        "doi": "10.5555/2643634.2643666",
+        "doi":
+            "10.5555/2643634.2643666",
 
-        "abstract": (
+        "abstract":
             "Raft is a consensus algorithm for managing a "
             "replicated log. It produces a result equivalent "
             "to Paxos, and it is as efficient as Paxos, but "
-            "its structure makes it much more understandable."
-        ),
+            "its structure makes it much more understandable.",
 
-        "valid_in_text_claim": (
+        "valid_in_text_claim":
             "Raft decomposes consensus into leader election, "
             "log replication, and safety to improve "
             "understandability over Paxos."
-        )
     },
 
 
     {
         "id": "SEED_05",
 
-        "title": (
-            "Spanner: Google's Globally-Distributed Database"
-        ),
+        "title":
+            "Spanner: Google's Globally-Distributed Database",
 
-        "authors": (
+        "authors":
             "James C. Corbett, Jeffrey Dean, "
-            "Michael Epstein, Andrew Fikes"
-        ),
+            "Michael Epstein, Andrew Fikes",
 
         "year": 2013,
 
-        "venue": (
-            "ACM Transactions on Computer Systems (TOCS)"
-        ),
+        "venue":
+            "ACM Transactions on Computer Systems (TOCS)",
 
-        "doi": "10.1145/2491245",
+        "doi":
+            "10.1145/2491245",
 
-        "abstract": (
+        "abstract":
             "Spanner is Google's scalable, multi-version, "
             "globally-distributed, and synchronously-replicated "
             "database. It is the first system to distribute data "
             "at global scale and support externally-consistent "
-            "distributed transactions."
-        ),
+            "distributed transactions.",
 
-        "valid_in_text_claim": (
+        "valid_in_text_claim":
             "Spanner uses TrueTime API backed by GPS and atomic "
             "clocks to provide external consistency across "
             "globally distributed datacenters."
-        )
     }
 ]
 
 
 # ============================================================
-# 5. System Prompt
+# 7. System Prompt
 # ============================================================
 
 SYSTEM_PROMPT = """
@@ -273,16 +313,12 @@ Không sử dụng Markdown.
 
 
 # ============================================================
-# 6. LLM Generator
+# 8. LLM Generator
 # ============================================================
 
 def generate_with_llm(
     seed: Dict[str, Any]
 ) -> List[Dict[str, Any]]:
-
-    """
-    Gửi seed paper cho LLM để sinh 5 test cases.
-    """
 
     user_prompt = f"""
 Dữ liệu bài báo gốc:
@@ -318,74 +354,17 @@ Hãy tạo chính xác 5 test cases:
 5 TYPE_4_GHOST_CITATION
 
 
-Format:
+Mỗi case phải có cấu trúc:
 
-[
-  {{
-    "label": "VERIFIED",
-    "hallucination_type": null,
+{{
+    "label": "...",
+    "hallucination_type": "...",
     "in_text_claim": "...",
     "raw_reference": "...",
     "source_doi": "...",
     "explanation": "..."
-  }},
-
-  {{
-    "label": "HALLUCINATED",
-    "hallucination_type": "TYPE_1_FABRICATED",
-    "in_text_claim": "...",
-    "raw_reference": "...",
-    "source_doi": null,
-    "explanation": "..."
-  }},
-
-  {{
-    "label": "SUSPICIOUS",
-    "hallucination_type": "TYPE_2_METADATA_MISMATCH",
-    "in_text_claim": "...",
-    "raw_reference": "...",
-    "source_doi": "...",
-    "explanation": "..."
-  }},
-
-  {{
-    "label": "SUSPICIOUS",
-    "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
-    "in_text_claim": "...",
-    "raw_reference": "...",
-    "source_doi": "...",
-    "explanation": "..."
-  }},
-
-  {{
-    "label": "HALLUCINATED",
-    "hallucination_type": "TYPE_4_GHOST_CITATION",
-    "in_text_claim": "...",
-    "raw_reference": null,
-    "source_doi": null,
-    "explanation": "..."
-  }}
-]
+}}
 """
-
-
-    # ========================================================
-    # Không có API → Mock
-    # ========================================================
-
-    if client is None:
-
-        print(
-            "   ⚠️ Không tìm thấy API key."
-            " Sử dụng mock generator."
-        )
-
-        return get_mock_generated_cases(seed)
-
-
-    # ========================================================
-    # Gọi API
-    # ========================================================
 
     try:
 
@@ -393,10 +372,7 @@ Format:
 
         response = client.chat.completions.create(
 
-            model=os.getenv(
-                "OPENAI_MODEL",
-                "gpt-4o-mini"
-            ),
+            model=MODEL,
 
             messages=[
                 {
@@ -417,11 +393,17 @@ Format:
         )
 
 
-        content = response.choices[0].message.content.strip()
+        content = (
+            response
+            .choices[0]
+            .message
+            .content
+            .strip()
+        )
 
 
         # ====================================================
-        # Parse JSON
+        # Remove Markdown fence nếu LLM vẫn trả về
         # ====================================================
 
         if content.startswith("```json"):
@@ -430,16 +412,16 @@ Format:
                 len("```json"):
             ]
 
-            content = content[
-                :-len("```")
-            ].strip()
+            if content.endswith("```"):
+                content = content[:-3]
+
+            content = content.strip()
 
 
         data = json.loads(content)
 
 
         if isinstance(data, list):
-
             return data
 
 
@@ -473,175 +455,149 @@ Format:
 
 
 # ============================================================
-# 7. Mock Generator
+# 9. Mock Generator
 # ============================================================
 
 def get_mock_generated_cases(
     seed: Dict[str, Any]
 ) -> List[Dict[str, Any]]:
 
-    """
-    Dữ liệu fallback nếu API lỗi.
-    """
-
     return [
 
-        # ----------------------------------------------------
-        # VERIFIED
-        # ----------------------------------------------------
-
         {
-            "label": "VERIFIED",
+            "label":
+                "VERIFIED",
 
-            "hallucination_type": None,
+            "hallucination_type":
+                None,
 
-            "in_text_claim": (
-                seed["valid_in_text_claim"]
-            ),
+            "in_text_claim":
+                seed["valid_in_text_claim"],
 
-            "raw_reference": (
+            "raw_reference":
                 f"{seed['authors']} "
                 f"({seed['year']}). "
                 f"{seed['title']}. "
                 f"{seed['venue']}. "
-                f"https://doi.org/{seed['doi']}"
-            ),
+                f"https://doi.org/{seed['doi']}",
 
-            "source_doi": seed["doi"],
+            "source_doi":
+                seed["doi"],
 
-            "explanation": (
+            "explanation":
                 "Nguồn tài liệu tồn tại thực tế "
                 "và claim phù hợp với nội dung nghiên cứu."
-            )
         },
 
 
-        # ----------------------------------------------------
-        # TYPE 1
-        # ----------------------------------------------------
-
         {
-            "label": "HALLUCINATED",
+            "label":
+                "HALLUCINATED",
 
             "hallucination_type":
                 "TYPE_1_FABRICATED",
 
-            "in_text_claim": (
+            "in_text_claim":
                 "Recent studies demonstrate that "
                 "quantum transformers outperform "
                 "traditional neural architectures "
-                "by 40 percent."
-            ),
+                "by 40 percent.",
 
-            "raw_reference": (
+            "raw_reference":
                 "Smith, J. & Johnson, R. (2025). "
                 "Next-Generation Quantum Neural Mechanics. "
-                "International Journal of Advanced AI."
-            ),
+                "International Journal of Advanced AI.",
 
-            "source_doi": None,
+            "source_doi":
+                None,
 
-            "explanation": (
+            "explanation":
                 "Bài báo và DOI được tạo giả."
-            )
         },
 
 
-        # ----------------------------------------------------
-        # TYPE 2
-        # ----------------------------------------------------
-
         {
-            "label": "SUSPICIOUS",
+            "label":
+                "SUSPICIOUS",
 
             "hallucination_type":
                 "TYPE_2_METADATA_MISMATCH",
 
-            "in_text_claim": (
-                seed["valid_in_text_claim"]
-            ),
+            "in_text_claim":
+                seed["valid_in_text_claim"],
 
-            "raw_reference": (
+            "raw_reference":
                 f"Alexander, T. & Lee, M. "
                 f"({seed['year'] + 4}). "
                 f"{seed['title']}. "
                 f"{seed['venue']}. "
-                f"https://doi.org/{seed['doi']}"
-            ),
+                f"https://doi.org/{seed['doi']}",
 
-            "source_doi": seed["doi"],
+            "source_doi":
+                seed["doi"],
 
-            "explanation": (
+            "explanation":
                 "Tiêu đề và DOI có thật nhưng "
                 "tác giả và năm xuất bản bị thay đổi."
-            )
         },
 
 
-        # ----------------------------------------------------
-        # TYPE 3
-        # ----------------------------------------------------
-
         {
-            "label": "SUSPICIOUS",
+            "label":
+                "SUSPICIOUS",
 
             "hallucination_type":
                 "TYPE_3_CONTEXT_MISMATCH",
 
-            "in_text_claim": (
+            "in_text_claim":
                 f"{seed['authors'].split(',')[0]} "
                 "demonstrated that recurrent neural "
                 "networks are strictly superior to "
-                "self-attention architectures."
-            ),
+                "self-attention architectures.",
 
-            "raw_reference": (
+            "raw_reference":
                 f"{seed['authors']} "
                 f"({seed['year']}). "
                 f"{seed['title']}. "
                 f"{seed['venue']}. "
-                f"https://doi.org/{seed['doi']}"
-            ),
+                f"https://doi.org/{seed['doi']}",
 
-            "source_doi": seed["doi"],
+            "source_doi":
+                seed["doi"],
 
-            "explanation": (
+            "explanation":
                 "Nguồn tồn tại thật nhưng claim "
                 "không được hỗ trợ và trái ngược "
                 "với nội dung nghiên cứu."
-            )
         },
 
 
-        # ----------------------------------------------------
-        # TYPE 4
-        # ----------------------------------------------------
-
         {
-            "label": "HALLUCINATED",
+            "label":
+                "HALLUCINATED",
 
             "hallucination_type":
                 "TYPE_4_GHOST_CITATION",
 
-            "in_text_claim": (
+            "in_text_claim":
                 "Advanced neural caching significantly "
-                "accelerates tensor processing pipelines [99]."
-            ),
+                "accelerates tensor processing pipelines [99].",
 
-            "raw_reference": None,
+            "raw_reference":
+                None,
 
-            "source_doi": None,
+            "source_doi":
+                None,
 
-            "explanation": (
+            "explanation":
                 "Citation [99] xuất hiện trong thân bài "
                 "nhưng không tồn tại trong References."
-            )
         }
     ]
 
 
 # ============================================================
-# 8. Main
+# 10. Main
 # ============================================================
 
 def main():
@@ -650,6 +606,19 @@ def main():
         "🚀 Bắt đầu quá trình LLM Injection "
         "để tạo tập Ground Truth..."
     )
+
+    print(
+        f"📁 Project: {PROJECT_ROOT}"
+    )
+
+    print(
+        f"🤖 Model: {MODEL}"
+    )
+
+    print(
+        "🔐 API key: Đã nạp từ .env"
+    )
+
 
     os.makedirs(
         os.path.dirname(OUTPUT_PATH),
@@ -663,7 +632,7 @@ def main():
 
 
     # ========================================================
-    # Process từng seed
+    # Process seeds
     # ========================================================
 
     for seed in SEED_PAPERS:
@@ -698,7 +667,8 @@ def main():
             "total_citations":
                 len(cases),
 
-            "citations": []
+            "citations":
+                []
         }
 
 
@@ -759,7 +729,7 @@ def main():
 
 
     # ========================================================
-    # Save
+    # Save JSON
     # ========================================================
 
     with open(
@@ -791,8 +761,7 @@ def main():
     print("=" * 65)
 
     print(
-        "🎉 SCI-CITE / GROUND TRUTH "
-        "GENERATION HOÀN TẤT"
+        "🎉 GROUND TRUTH GENERATION HOÀN TẤT"
     )
 
     print("=" * 65)
@@ -813,7 +782,7 @@ def main():
 
 
 # ============================================================
-# Entry point
+# Entry Point
 # ============================================================
 
 if __name__ == "__main__":
