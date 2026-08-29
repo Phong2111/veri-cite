@@ -1,19 +1,267 @@
 [
-    {
-        "document_id": "essay_01.pdf",
-        "citations": [
-            {
-                "raw_text": "Vaswani, A. et al. (2017). Attention is all you need...",
-                "in_text_claim": "Transformers rely entirely on self-attention mechanisms [1].",
-                "expected_label": "VERIFIED",
-                "ground_truth_doi": "10.48550/arXiv.1706.03762"
-            },
-            {
-                "raw_text": "Smith, J. (2024). Quantum Deep Learning for NLP. Nature AI, 12(4)...",
-                "in_text_claim": "Quantum models achieve 99% accuracy on text parsing [2].",
-                "expected_label": "HALLUCINATED",
-                "ground_truth_doi": null
-            }
-        ]
-    }
+  {
+    "document_id": "synthetic_essay_01.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Attention Is All You Need",
+    "total_citations": 5,
+    "citations": [
+      {
+        "citation_id": "CIT_01_01",
+        "in_text_claim": "The Transformer architecture completely removes recurrent layers, relying purely on self-attention mechanisms to handle sequence dependencies.",
+        "raw_reference": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit (2017). Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1706.03762",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_01_02",
+        "in_text_claim": "Recent studies demonstrate that quantum transformers outperform traditional neural architectures by 40 percent.",
+        "raw_reference": "Smith, J. & Johnson, R. (2025). Next-Generation Quantum Neural Mechanics. International Journal of Advanced AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "ground_truth_explanation": "Bài báo và DOI được tạo giả."
+      },
+      {
+        "citation_id": "CIT_01_03",
+        "in_text_claim": "The Transformer architecture completely removes recurrent layers, relying purely on self-attention mechanisms to handle sequence dependencies.",
+        "raw_reference": "Alexander, T. & Lee, M. (2021). Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1706.03762",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi."
+      },
+      {
+        "citation_id": "CIT_01_04",
+        "in_text_claim": "Ashish Vaswani demonstrated that recurrent neural networks are strictly superior to self-attention architectures.",
+        "raw_reference": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit (2017). Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1706.03762",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim không được hỗ trợ và trái ngược với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_01_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates tensor processing pipelines [99].",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "ground_truth_explanation": "Citation [99] xuất hiện trong thân bài nhưng không tồn tại trong References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_02.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Deep Residual Learning for Image Recognition",
+    "total_citations": 5,
+    "citations": [
+      {
+        "citation_id": "CIT_02_01",
+        "in_text_claim": "Residual connections allow networks with over 100 layers to be trained efficiently without suffering from vanishing gradients.",
+        "raw_reference": "Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun (2016). Deep Residual Learning for Image Recognition. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.90",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1109/CVPR.2016.90",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_02_02",
+        "in_text_claim": "Recent studies demonstrate that quantum transformers outperform traditional neural architectures by 40 percent.",
+        "raw_reference": "Smith, J. & Johnson, R. (2025). Next-Generation Quantum Neural Mechanics. International Journal of Advanced AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "ground_truth_explanation": "Bài báo và DOI được tạo giả."
+      },
+      {
+        "citation_id": "CIT_02_03",
+        "in_text_claim": "Residual connections allow networks with over 100 layers to be trained efficiently without suffering from vanishing gradients.",
+        "raw_reference": "Alexander, T. & Lee, M. (2020). Deep Residual Learning for Image Recognition. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.90",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2016.90",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi."
+      },
+      {
+        "citation_id": "CIT_02_04",
+        "in_text_claim": "Kaiming He demonstrated that recurrent neural networks are strictly superior to self-attention architectures.",
+        "raw_reference": "Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun (2016). Deep Residual Learning for Image Recognition. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.90",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2016.90",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim không được hỗ trợ và trái ngược với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_02_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates tensor processing pipelines [99].",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "ground_truth_explanation": "Citation [99] xuất hiện trong thân bài nhưng không tồn tại trong References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_03.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "total_citations": 5,
+    "citations": [
+      {
+        "citation_id": "CIT_03_01",
+        "in_text_claim": "BERT pre-trains bidirectional representations by jointly conditioning on both left and right context in all layers.",
+        "raw_reference": "Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL-HLT. https://doi.org/10.18653/v1/N19-1423",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.18653/v1/N19-1423",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_03_02",
+        "in_text_claim": "Recent studies demonstrate that quantum transformers outperform traditional neural architectures by 40 percent.",
+        "raw_reference": "Smith, J. & Johnson, R. (2025). Next-Generation Quantum Neural Mechanics. International Journal of Advanced AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "ground_truth_explanation": "Bài báo và DOI được tạo giả."
+      },
+      {
+        "citation_id": "CIT_03_03",
+        "in_text_claim": "BERT pre-trains bidirectional representations by jointly conditioning on both left and right context in all layers.",
+        "raw_reference": "Alexander, T. & Lee, M. (2023). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL-HLT. https://doi.org/10.18653/v1/N19-1423",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.18653/v1/N19-1423",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi."
+      },
+      {
+        "citation_id": "CIT_03_04",
+        "in_text_claim": "Jacob Devlin demonstrated that recurrent neural networks are strictly superior to self-attention architectures.",
+        "raw_reference": "Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL-HLT. https://doi.org/10.18653/v1/N19-1423",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.18653/v1/N19-1423",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim không được hỗ trợ và trái ngược với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_03_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates tensor processing pipelines [99].",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "ground_truth_explanation": "Citation [99] xuất hiện trong thân bài nhưng không tồn tại trong References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_04.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Raft: In Search of an Understandable Consensus Algorithm",
+    "total_citations": 5,
+    "citations": [
+      {
+        "citation_id": "CIT_04_01",
+        "in_text_claim": "Raft decomposes consensus into leader election, log replication, and safety to improve understandability over Paxos.",
+        "raw_reference": "Diego Ongaro, John Ousterhout (2014). Raft: In Search of an Understandable Consensus Algorithm. USENIX ATC. https://doi.org/10.5555/2643634.2643666",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.5555/2643634.2643666",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_04_02",
+        "in_text_claim": "Recent studies demonstrate that quantum transformers outperform traditional neural architectures by 40 percent.",
+        "raw_reference": "Smith, J. & Johnson, R. (2025). Next-Generation Quantum Neural Mechanics. International Journal of Advanced AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "ground_truth_explanation": "Bài báo và DOI được tạo giả."
+      },
+      {
+        "citation_id": "CIT_04_03",
+        "in_text_claim": "Raft decomposes consensus into leader election, log replication, and safety to improve understandability over Paxos.",
+        "raw_reference": "Alexander, T. & Lee, M. (2018). Raft: In Search of an Understandable Consensus Algorithm. USENIX ATC. https://doi.org/10.5555/2643634.2643666",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.5555/2643634.2643666",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi."
+      },
+      {
+        "citation_id": "CIT_04_04",
+        "in_text_claim": "Diego Ongaro demonstrated that recurrent neural networks are strictly superior to self-attention architectures.",
+        "raw_reference": "Diego Ongaro, John Ousterhout (2014). Raft: In Search of an Understandable Consensus Algorithm. USENIX ATC. https://doi.org/10.5555/2643634.2643666",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.5555/2643634.2643666",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim không được hỗ trợ và trái ngược với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_04_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates tensor processing pipelines [99].",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "ground_truth_explanation": "Citation [99] xuất hiện trong thân bài nhưng không tồn tại trong References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_05.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Spanner: Google's Globally-Distributed Database",
+    "total_citations": 5,
+    "citations": [
+      {
+        "citation_id": "CIT_05_01",
+        "in_text_claim": "Spanner uses TrueTime API backed by GPS and atomic clocks to provide external consistency across globally distributed datacenters.",
+        "raw_reference": "James C. Corbett, Jeffrey Dean, Michael Epstein, Andrew Fikes (2013). Spanner: Google's Globally-Distributed Database. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/2491245",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1145/2491245",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_05_02",
+        "in_text_claim": "Recent studies demonstrate that quantum transformers outperform traditional neural architectures by 40 percent.",
+        "raw_reference": "Smith, J. & Johnson, R. (2025). Next-Generation Quantum Neural Mechanics. International Journal of Advanced AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "ground_truth_explanation": "Bài báo và DOI được tạo giả."
+      },
+      {
+        "citation_id": "CIT_05_03",
+        "in_text_claim": "Spanner uses TrueTime API backed by GPS and atomic clocks to provide external consistency across globally distributed datacenters.",
+        "raw_reference": "Alexander, T. & Lee, M. (2017). Spanner: Google's Globally-Distributed Database. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/2491245",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1145/2491245",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi."
+      },
+      {
+        "citation_id": "CIT_05_04",
+        "in_text_claim": "James C. Corbett demonstrated that recurrent neural networks are strictly superior to self-attention architectures.",
+        "raw_reference": "James C. Corbett, Jeffrey Dean, Michael Epstein, Andrew Fikes (2013). Spanner: Google's Globally-Distributed Database. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/2491245",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1145/2491245",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim không được hỗ trợ và trái ngược với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_05_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates tensor processing pipelines [99].",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "ground_truth_explanation": "Citation [99] xuất hiện trong thân bài nhưng không tồn tại trong References."
+      }
+    ]
+  }
 ]
