@@ -1,0 +1,568 @@
+import re
+from typing import List, Optional, Tuple, Dict, Any
+
+from backend.app.schemas.citation import CitationStyle, ReferenceEntry
+
+
+class ReferenceListParser:
+    """
+    Parser bóc tách danh mục tài liệu tham khảo (References / Bibliography).
+    - Hỗ trợ chuẩn APA 7 (Author-Date) và IEEE (Numbered [1], [2]...).
+    - Tự động phân đoạn (segmentation) từng entry bất chấp việc gãy dòng (line-wrapping) trong PDF.
+    - Bóc tách có cấu trúc: ref_id, authors, year, title, venue, volume, issue, pages, doi, url.
+    - Fallback parser linh hoạt khi trích dẫn không tuân thủ hoàn toàn 100% cú pháp.
+    """
+
+    # Regex nhận diện DOI chuẩn
+    DOI_REGEX = re.compile(
+        r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*|https?://doi\.org/)?(10\.\d{4,9}/[^\s\"<>]+)",
+        re.IGNORECASE
+    )
+
+    # Regex nhận diện arXiv DOI hoặc ID
+    ARXIV_REGEX = re.compile(
+        r"(?:https?://arxiv\.org/(?:abs|pdf)/|arXiv:\s*)(\d{4}\.\d{4,5}(?:v\d+)?)",
+        re.IGNORECASE
+    )
+
+    # Regex nhận diện URL thông thường
+    URL_REGEX = re.compile(
+        r"(https?://[^\s\"<>]+)",
+        re.IGNORECASE
+    )
+
+    # IEEE: Bắt đầu bằng [1], [2]...
+    IEEE_START_REGEX = re.compile(r"^\s*\[(\d+)\]")
+
+    # APA 7: Thường bắt đầu bằng Tên tác giả và (Năm)
+    # Ví dụ: "Vaswani, A., ... (2017)." hoặc "Devlin, J., & Lee, K. (2019)"
+    APA_START_REGEX = re.compile(
+        r"^[A-Z][A-Za-z\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)"
+    )
+
+    def parse_references(
+        self,
+        raw_text: str,
+        expected_style: Optional[CitationStyle] = None
+    ) -> List[ReferenceEntry]:
+        """
+        Nhận vào toàn bộ chuỗi văn bản của mục References và trả về danh sách các ReferenceEntry đã bóc tách.
+        """
+        if not raw_text or not raw_text.strip():
+            return []
+
+        # 1. Xác định Style chủ đạo nếu chưa được chỉ định rõ
+        detected_style = expected_style or self.detect_style(raw_text)
+
+        # 2. Phân đoạn danh mục thành danh sách các chuỗi raw citation riêng biệt
+        raw_entries = self.segment_entries(raw_text, detected_style)
+
+        # 3. Bóc tách chi tiết từng entry
+        parsed_entries: List[ReferenceEntry] = []
+        for idx, (ref_id, entry_str) in enumerate(raw_entries, start=1):
+            entry = self.parse_single_entry(
+                raw_text=entry_str,
+                fallback_id=ref_id or str(idx),
+                style=detected_style
+            )
+            parsed_entries.append(entry)
+
+        return parsed_entries
+
+    def detect_style(self, text: str) -> CitationStyle:
+        """
+        Phân tích văn bản để nhận diện chuẩn trích dẫn: IEEE vs APA 7.
+        """
+        ieee_count = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
+        apa_count = len(re.findall(
+            r"(?:^|\n)\s*[A-Z][A-Za-z\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)",
+            text
+        ))
+
+        if ieee_count >= 2 and ieee_count >= apa_count:
+            return CitationStyle.IEEE
+        elif apa_count >= 2:
+            return CitationStyle.APA
+
+        # Kiểm tra thêm mẫu IEEE không có newline (inline)
+        if len(re.findall(r"\[\d+\]", text)) >= 3:
+            return CitationStyle.IEEE
+
+        return CitationStyle.UNKNOWN
+
+    def segment_entries(
+        self,
+        raw_text: str,
+        style: CitationStyle
+    ) -> List[Tuple[Optional[str], str]]:
+        """
+        Tách khối văn bản References thành danh sách các cặp (ref_id, raw_citation_text).
+        Giải quyết vấn đề xuống dòng tự do trong văn bản trích xuất từ PDF.
+        """
+        cleaned_text = self._preprocess_text(raw_text)
+        lines = cleaned_text.splitlines()
+
+        if style == CitationStyle.IEEE or self._has_numbered_markers(lines):
+            return self._segment_ieee(lines)
+        elif style == CitationStyle.APA:
+            return self._segment_apa(lines)
+        else:
+            # Nếu chưa rõ style, thử IEEE trước (phổ biến trong bài báo CS/IT), nếu không thì thử APA
+            ieee_res = self._segment_ieee(lines)
+            if len(ieee_res) >= 2:
+                return ieee_res
+            apa_res = self._segment_apa(lines)
+            if len(apa_res) >= 2:
+                return apa_res
+            return self._segment_fallback(lines)
+
+    def parse_single_entry(
+        self,
+        raw_text: str,
+        fallback_id: str,
+        style: CitationStyle = CitationStyle.UNKNOWN
+    ) -> ReferenceEntry:
+        """
+        Bóc tách một dòng/chuỗi trích dẫn đơn lẻ thành các trường có cấu trúc.
+        """
+        raw_clean = " ".join(raw_text.split()).strip()
+
+        # Trích xuất DOI & URL trước
+        doi, url = self._extract_doi_and_url(raw_clean)
+
+        # Chọn thuật toán bóc tách phù hợp với Style
+        if style == CitationStyle.IEEE or self.IEEE_START_REGEX.match(raw_clean):
+            entry = self._parse_ieee(raw_clean, fallback_id, doi, url)
+        elif style == CitationStyle.APA or self.APA_START_REGEX.match(raw_clean):
+            entry = self._parse_apa(raw_clean, fallback_id, doi, url)
+        else:
+            entry = self._parse_generic(raw_clean, fallback_id, doi, url)
+
+        return entry
+
+    # =========================================================================
+    # PHÂN ĐOẠN (SEGMENTATION)
+    # =========================================================================
+
+    def _segment_ieee(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
+        entries: List[Tuple[Optional[str], str]] = []
+        current_id: Optional[str] = None
+        current_lines: List[str] = []
+
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+
+            match = self.IEEE_START_REGEX.match(stripped)
+            if match:
+                if current_lines:
+                    entries.append((current_id, " ".join(current_lines)))
+                current_id = match.group(1)
+                current_lines = [stripped]
+            else:
+                if current_lines:
+                    current_lines.append(stripped)
+                else:
+                    # Dòng rác trước khi trích dẫn đầu tiên bắt đầu
+                    continue
+
+        if current_lines:
+            entries.append((current_id, " ".join(current_lines)))
+
+        return entries
+
+    def _segment_apa(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
+        entries: List[Tuple[Optional[str], str]] = []
+        current_lines: List[str] = []
+        current_id: Optional[str] = None
+
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+
+            # Kiểm tra xem dòng có phải là điểm bắt đầu của một APA entry mới
+            # Tiêu chí: Bắt đầu bằng chữ in hoa, có chứa (YYYY) ở phần đầu chuỗi
+            is_new_entry = bool(
+                self.APA_START_REGEX.match(stripped) or
+                # Hoặc dòng trước đã kết thúc bằng dấu chấm/URL/DOI và dòng này bắt đầu tác giả mới
+                (current_lines and self._looks_like_apa_author_start(stripped))
+            )
+
+            if is_new_entry and current_lines:
+                full_entry_str = " ".join(current_lines)
+                entries.append((current_id, full_entry_str))
+                current_lines = [stripped]
+                current_id = self._guess_apa_id(stripped)
+            else:
+                if not current_lines:
+                    current_id = self._guess_apa_id(stripped)
+                current_lines.append(stripped)
+
+        if current_lines:
+            entries.append((current_id, " ".join(current_lines)))
+
+        return entries
+
+    def _segment_fallback(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
+        """Phân tách theo dòng trống hoặc dấu chấm cuối dòng."""
+        entries: List[Tuple[Optional[str], str]] = []
+        current_lines: List[str] = []
+
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                if current_lines:
+                    entries.append((str(len(entries) + 1), " ".join(current_lines)))
+                    current_lines = []
+                continue
+            current_lines.append(stripped)
+
+        if current_lines:
+            entries.append((str(len(entries) + 1), " ".join(current_lines)))
+
+        return entries
+
+    def _has_numbered_markers(self, lines: List[str]) -> bool:
+        count = sum(1 for line in lines if self.IEEE_START_REGEX.match(line.strip()))
+        return count >= 2
+
+    def _looks_like_apa_author_start(self, line: str) -> bool:
+        # Nhận diện dòng bắt đầu tác giả APA: "Lastname, A. B." hoặc "Lastname, A., & Other, B."
+        return bool(re.match(r"^[A-Z][a-z]+,\s+[A-Z]\.", line))
+
+    def _guess_apa_id(self, text: str) -> str:
+        # Tạo ID tạm kiểu "Vaswani2017"
+        author_match = re.match(r"^([A-Za-z\-]+)", text)
+        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", text)
+        author = author_match.group(1) if author_match else "Ref"
+        year = year_match.group(1) if year_match else ""
+        return f"{author}{year}".strip()
+
+    # =========================================================================
+    # PARSING CHI TIẾT THEO STYLE
+    # =========================================================================
+
+    def _parse_ieee(
+        self,
+        raw_text: str,
+        fallback_id: str,
+        doi: Optional[str],
+        url: Optional[str]
+    ) -> ReferenceEntry:
+        """
+        Bóc tách chi tiết entry định dạng IEEE:
+        Cấu trúc chuẩn: [1] J. K. Author, "Title of paper," Abbrev. Title of Periodical, vol. x, no. y, pp. xxx-yyy, Month, year, doi: ...
+        """
+        ref_id = fallback_id
+        text = raw_text
+
+        # Bóc tách số [1]
+        id_match = self.IEEE_START_REGEX.match(text)
+        if id_match:
+            ref_id = id_match.group(1)
+            text = text[id_match.end():].strip()
+
+        # Bóc tách Title (thường nằm giữa nháy kép "..." hoặc “...”)
+        title = None
+        authors = []
+        venue = None
+        year = None
+        volume = None
+        issue = None
+        pages = None
+
+        # 1. Tìm tiêu đề trong dấu ngoặc kép
+        quote_match = re.search(r'["“]([^"”]+)["”]', text)
+        if quote_match:
+            title = quote_match.group(1).strip().rstrip(",.")
+            authors_part = text[:quote_match.start()].strip().rstrip(",")
+            remainder = text[quote_match.end():].strip().lstrip(",.")
+        else:
+            # Không có ngoặc kép: Thử tách bằng dấu chấm đầu tiên sau phần tác giả
+            parts = re.split(r'\.\s+', text, maxsplit=2)
+            if len(parts) >= 2:
+                authors_part = parts[0].strip()
+                title = parts[1].strip()
+                remainder = parts[2].strip() if len(parts) > 2 else ""
+            else:
+                authors_part = ""
+                title = text
+                remainder = ""
+
+        # Bóc tách Authors
+        if authors_part:
+            authors = self._parse_author_list(authors_part)
+
+        # Bóc tách Volume, Issue, Pages từ phần còn lại
+        if remainder:
+            vol_match = re.search(r"\bvol\.\s*(\d+)\b", remainder, re.IGNORECASE)
+            if vol_match:
+                volume = vol_match.group(1)
+
+            no_match = re.search(r"\bno\.\s*(\d+)\b", remainder, re.IGNORECASE)
+            if no_match:
+                issue = no_match.group(1)
+
+            pp_match = re.search(r"\bpp\.\s*([0-9\-\–]+)\b", remainder, re.IGNORECASE)
+            if pp_match:
+                pages = pp_match.group(1)
+
+            # Bóc tách Year
+            year_match = re.search(r"\b((?:19|20)\d{2})\b", remainder)
+            if year_match:
+                year = int(year_match.group(1))
+
+            # Venue thường nằm ở đầu phần remainder trước khi đến vol/pp/năm
+            venue_candidate = re.split(
+                r",?\s*(?:vol\.|no\.|pp\.|\b(?:19|20)\d{2}\b|doi:|https?:)",
+                remainder,
+                maxsplit=1,
+                flags=re.IGNORECASE
+            )[0].strip().rstrip(",.")
+            if venue_candidate and len(venue_candidate) > 2:
+                venue = venue_candidate
+
+        # Fallback year nếu chưa tìm thấy
+        if not year:
+            y_match = re.search(r"\b((?:19|20)\d{2})\b", text)
+            if y_match:
+                year = int(y_match.group(1))
+
+        return ReferenceEntry(
+            ref_id=ref_id,
+            raw_text=raw_text,
+            style=CitationStyle.IEEE,
+            authors=authors,
+            year=year,
+            title=title,
+            venue=venue,
+            volume=volume,
+            issue=issue,
+            pages=pages,
+            doi=doi,
+            url=url
+        )
+
+    def _parse_apa(
+        self,
+        raw_text: str,
+        fallback_id: str,
+        doi: Optional[str],
+        url: Optional[str]
+    ) -> ReferenceEntry:
+        """
+        Bóc tách chi tiết entry định dạng APA 7:
+        Cấu trúc chuẩn: Author, A. A., & Author, B. B. (Year). Title of article. Title of Periodical, xx(x), pp-pp. https://doi.org/...
+        """
+        ref_id = fallback_id
+        text = raw_text
+
+        # Loại bỏ số thứ tự ở đầu nếu có (ví dụ "1. " hoặc "[1]")
+        text = re.sub(r"^\s*(?:\[\d+\]|\d+\.)\s*", "", text)
+
+        authors = []
+        year = None
+        title = None
+        venue = None
+        volume = None
+        issue = None
+        pages = None
+
+        # 1. Tìm năm xuất bản trong ngoặc đơn: (YYYY) hoặc (YYYYa)
+        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", text)
+        if year_match:
+            year_str = year_match.group(1)
+            # Lấy 4 số đầu làm int
+            digits = re.search(r"\d{4}", year_str)
+            if digits:
+                year = int(digits.group(0))
+
+            authors_part = text[:year_match.start()].strip().rstrip(".")
+            remainder = text[year_match.end():].strip().lstrip(".: ")
+
+            if authors_part:
+                authors = self._parse_author_list(authors_part)
+                if not fallback_id or fallback_id.isdigit() or fallback_id.lower().startswith("ref"):
+                    # Tạo ID chuẩn tác giả - năm: ví dụ "Vaswani2017"
+                    first_author = authors[0].split(",")[0].strip() if authors else "Ref"
+                    ref_id = f"{first_author}{year}" if year else first_author
+
+            # Trong APA, Title thường kết thúc bằng dấu chấm trước phần Tên Tạp chí / Nhà xuất bản
+            # Lưu ý tránh cắt nhầm dấu chấm trong từ viết tắt như "U.S." hay "No."
+            title_match = re.search(r"^(.*?)(?<!\b[A-Z])\.\s+([A-Z].*)$", remainder)
+            if title_match:
+                title = title_match.group(1).strip()
+                venue_part = title_match.group(2).strip()
+            else:
+                # Nếu không có dấu chấm rõ ràng
+                title = remainder.split(".")[0].strip()
+                venue_part = remainder[len(title):].strip().lstrip(". ")
+
+            if venue_part:
+                # Tách pages: ưu tiên dải trang có dấu gạch ngang (ví dụ 5998-6008 hoặc 770-778)
+                pages_match = re.search(r"(?:pp\.\s*|,\s*|\b)([0-9]+[\-\–][0-9]+)\b", venue_part)
+                if pages_match:
+                    pages = pages_match.group(1)
+
+                # Tách volume(issue)
+                vol_iss_match = re.search(r"(\d+)\s*\(([\w\-]+)\)", venue_part)
+                if vol_iss_match:
+                    volume = vol_iss_match.group(1)
+                    issue = vol_iss_match.group(2)
+                else:
+                    # Tìm volume đứng đơn lẻ trước dấu phẩy và trang: e.g. ", 30, 5998-6008"
+                    vol_match = re.search(r",\s*(\d+)\s*,\s*[0-9]+[\-\–][0-9]+", venue_part)
+                    if vol_match:
+                        volume = vol_match.group(1)
+
+                # Venue là phần chữ trước số volume hoặc dấu phẩy phân tách
+                venue_clean = re.split(
+                    r",?\s*(?:\d+\s*\(|\bvol\.|\bpp\.|\bdoi:|https?:|,\s*\d+\s*,)",
+                    venue_part,
+                    maxsplit=1,
+                    flags=re.IGNORECASE
+                )[0].strip().rstrip(",.")
+                if venue_clean and len(venue_clean) > 2:
+                    venue = venue_clean
+        else:
+            # Không tìm thấy năm trong ngoặc: fallback
+            entry = self._parse_generic(raw_text, fallback_id, doi, url)
+            entry.style = CitationStyle.APA
+            return entry
+
+        return ReferenceEntry(
+            ref_id=ref_id,
+            raw_text=raw_text,
+            style=CitationStyle.APA,
+            authors=authors,
+            year=year,
+            title=title,
+            venue=venue,
+            volume=volume,
+            issue=issue,
+            pages=pages,
+            doi=doi,
+            url=url
+        )
+
+    def _parse_generic(
+        self,
+        raw_text: str,
+        fallback_id: str,
+        doi: Optional[str],
+        url: Optional[str]
+    ) -> ReferenceEntry:
+        """
+        Fallback parser khi trích dẫn có cấu trúc tự do.
+        """
+        year = None
+        y_match = re.search(r"\b((?:19|20)\d{2})\b", raw_text)
+        if y_match:
+            year = int(y_match.group(1))
+
+        # Thử đoán title nếu có ngoặc kép
+        title = None
+        quote_match = re.search(r'["“]([^"”]+)["”]', raw_text)
+        if quote_match:
+            title = quote_match.group(1).strip()
+        else:
+            # Lấy chuỗi ở giữa
+            parts = [p.strip() for p in raw_text.split(".") if p.strip()]
+            if len(parts) >= 2:
+                title = parts[1]
+            elif parts:
+                title = parts[0]
+
+        return ReferenceEntry(
+            ref_id=fallback_id,
+            raw_text=raw_text,
+            style=CitationStyle.UNKNOWN,
+            authors=[],
+            year=year,
+            title=title,
+            venue=None,
+            doi=doi,
+            url=url
+        )
+
+    # =========================================================================
+    # HELPERS
+    # =========================================================================
+
+    def _parse_author_list(self, raw_authors: str) -> List[str]:
+        """
+        Chuẩn hóa danh sách tên tác giả thành List[str].
+        Xử lý: 'A. Vaswani, N. Shazeer, and J. Uszkoreit' hoặc 'Vaswani, A., Shazeer, N., & Uszkoreit, J.'
+        """
+        text = raw_authors.strip().rstrip(".,")
+        # Thay thế ' and ' hoặc ' & ' thành dấu phẩy đặc biệt để tiện phân tách
+        text = re.sub(r"\s+(?:and|&)\s+", ", ", text)
+
+        # Với APA: 'Vaswani, A., Shazeer, N.'
+        # Nếu dấu phẩy phân tách cả Lastname, Firstname thì cần ghép cặp
+        raw_parts = [p.strip() for p in text.split(",") if p.strip()]
+        if not raw_parts:
+            return []
+
+        authors = []
+        i = 0
+        while i < len(raw_parts):
+            part = raw_parts[i]
+            # Nếu part chỉ là họ và part kế tiếp là chữ cái viết tắt (ví dụ: 'Vaswani' và 'A.')
+            if (
+                i + 1 < len(raw_parts) and
+                re.match(r"^[A-Z](?:\.[A-Z]\.?|\.|\s[A-Z]\.?)*$", raw_parts[i + 1])
+            ):
+                authors.append(f"{part}, {raw_parts[i + 1]}")
+                i += 2
+            else:
+                authors.append(part)
+                i += 1
+
+        return authors
+
+    def _extract_doi_and_url(self, text: str) -> Tuple[Optional[str], Optional[str]]:
+        """
+        Trích xuất và chuẩn hóa DOI / arXiv / URL.
+        """
+        doi = None
+        url = None
+
+        # 1. Tìm DOI chính thống (10.xxxx/...)
+        doi_match = self.DOI_REGEX.search(text)
+        if doi_match:
+            raw_doi = doi_match.group(1).strip()
+            # Loại bỏ ký tự thừa ở đuôi (dấu chấm, phẩy, ngoặc)
+            clean_doi = re.sub(r"[\.,;>\)\]]+$", "", raw_doi)
+            doi = clean_doi
+            url = f"https://doi.org/{clean_doi}"
+
+        # 2. Nếu không có DOI thì kiểm tra arXiv
+        if not doi:
+            arxiv_match = self.ARXIV_REGEX.search(text)
+            if arxiv_match:
+                arxiv_id = arxiv_match.group(1).strip()
+                doi = f"10.48550/arXiv.{arxiv_id}"
+                url = f"https://arxiv.org/abs/{arxiv_id}"
+
+        # 3. Nếu chưa có URL thì tìm URL thường
+        if not url:
+            url_match = self.URL_REGEX.search(text)
+            if url_match:
+                raw_u = url_match.group(1).strip()
+                clean_u = re.sub(r"[\.,;>\)\]]+$", "", raw_u)
+                url = clean_u
+
+        return doi, url
+
+    def _preprocess_text(self, text: str) -> str:
+        """
+        Làm sạch ký tự Unicode, gộp dấu gạch nối ngắt dòng (hyphenation).
+        """
+        # Gộp các từ bị bẻ dòng có dấu gạch ngang: 'trans-\nformer' -> 'transformer'
+        res = re.sub(r"(\w+)-\n(\w+)", r"\1\2", text)
+        # Chuẩn hóa khoảng trắng ngang
+        res = re.sub(r"[ \t]+", " ", res)
+        return res
