@@ -1,0 +1,79 @@
+"""
+Cấu hình tập trung cho VeriCite Backend.
+
+Sử dụng pydantic-settings để load config từ biến môi trường và file .env.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Cấu hình toàn cục cho VeriCite."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # ─── General ──────────────────────────────────────────────────────
+    APP_NAME: str = "VeriCite"
+    DEBUG: bool = False
+
+    # ─── API Credentials / Identifiers ────────────────────────────────
+    CROSSREF_MAILTO: str = ""
+    SEMANTIC_SCHOLAR_API_KEY: str = ""
+    OPENALEX_MAILTO: str = ""
+
+    # ─── SQLite Cache ─────────────────────────────────────────────────
+    SQLITE_CACHE_DB_PATH: str = "data/api_cache.db"
+    CACHE_TTL_DAYS: int = 30
+
+    # ─── Rate Limiting (requests per second) ──────────────────────────
+    CROSSREF_RATE_LIMIT: float = 5.0
+    SEMANTIC_SCHOLAR_RATE_LIMIT: float = 1.0
+    OPENALEX_RATE_LIMIT: float = 10.0
+
+    # ─── Fuzzy-Matching Thresholds ────────────────────────────────────
+    TITLE_MATCH_THRESHOLD: float = 0.85
+    AUTHOR_MATCH_THRESHOLD: float = 0.80
+    YEAR_TOLERANCE: int = 1
+
+    # ─── Neuro Checker ────────────────────────────────────────────────
+    EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
+    SIMILARITY_THRESHOLD: float = 0.45
+    SIMILARITY_HIGH_THRESHOLD: float = 0.65
+    NLI_MODEL_NAME: str = "cross-encoder/nli-MiniLM2-L6-H768"
+    NLI_ENABLED: bool = True
+
+    # ─── HTTP Client ──────────────────────────────────────────────────
+    HTTP_TIMEOUT: int = 15
+    HTTP_MAX_RETRIES: int = 3
+    HTTP_BACKOFF_FACTOR: float = 1.0
+
+    # ─── Concurrency ─────────────────────────────────────────────────
+    MAX_CONCURRENT_API_CALLS: int = 3
+
+    # ─── Helpers ──────────────────────────────────────────────────────
+    @property
+    def cache_db_path(self) -> Path:
+        """Trả về Path object cho SQLite cache database."""
+        return Path(self.SQLITE_CACHE_DB_PATH)
+
+    @property
+    def semantic_scholar_rate(self) -> float:
+        """Rate limit tự điều chỉnh: nếu có API key → 10 req/s."""
+        if self.SEMANTIC_SCHOLAR_API_KEY:
+            return 10.0
+        return self.SEMANTIC_SCHOLAR_RATE_LIMIT
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    """Singleton factory cho Settings. Cache kết quả."""
+    return Settings()

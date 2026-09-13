@@ -1,0 +1,504 @@
+"""
+Verification Service — Orchestrator chính của Tầng 2.
+
+Điều phối tra cứu phân tầng (cascading lookup) qua 3 API sources,
+kết hợp SQLite cache và fuzzy matching để xác minh sự tồn tại
+của mỗi reference entry.
+
+Logic phân tầng:
+1. Check cache
+2. DOI lookup (ưu tiên): CrossRef → Semantic Scholar → OpenAlex
+3. Title+Author lookup (fallback): CrossRef → S2 → OpenAlex
+4. Fuzzy match metadata → phân loại Type 1 / Type 2
+"""
+
+import time
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+from backend.app.core.config import Settings, get_settings
+from backend.app.core.constants import (
+    APISource,
+    ErrorType,
+    LookupType,
+    MatchLevel,
+    VerificationStatus,
+)
+from backend.app.core.logging import get_logger
+from backend.app.db.session import CacheManager
+from backend.app.modules.validator.base import (
+    AcademicAPIClient,
+    ExternalPaperRecord,
+    LookupAttempt,
+)
+from backend.app.modules.validator.crossref_client import CrossRefClient
+from backend.app.modules.validator.fuzzy_matcher import (
+    FuzzyMatcher,
+    MetadataComparisonResult,
+)
+from backend.app.modules.validator.openalex_client import OpenAlexClient
+from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+from backend.app.schemas.citation import ReferenceEntry
+
+logger = get_logger(__name__)
+
+
+# ─── Result Models ────────────────────────────────────────────────────────────
+
+
+class VerificationResult(BaseModel):
+    """Kết quả xác minh cho một reference entry (output của Tầng 2)."""
+
+    ref_id: str = Field(..., description="ID của reference")
+    status: VerificationStatus = Field(
+        ..., description="Trạng thái xác minh"
+    )
+    error_type: Optional[ErrorType] = Field(
+        default=None, description="Loại lỗi (nếu có)"
+    )
+    matched_record: Optional[ExternalPaperRecord] = Field(
+        default=None, description="Paper tìm được từ API"
+    )
+    metadata_comparison: Optional[MetadataComparisonResult] = Field(
+        default=None, description="Chi tiết so khớp metadata"
+    )
+    sources_checked: List[APISource] = Field(
+        default_factory=list, description="Các API đã tra cứu"
+    )
+    abstract_text: Optional[str] = Field(
+        default=None,
+        description="Abstract text — input cho Tầng 3 Neuro Checker",
+    )
+    lookup_details: List[LookupAttempt] = Field(
+        default_factory=list, description="Log chi tiết từng lần tra cứu"
+    )
+    confidence: float = Field(
+        default=0.0, description="Độ tin cậy tổng thể (0.0 – 1.0)"
+    )
+
+
+# ─── Verification Service ────────────────────────────────────────────────────
+
+
+class VerificationService:
+    """
+    Orchestrator chính cho Tầng 2 — Existence & Link Validator.
+
+    Sử dụng:
+        service = VerificationService()
+        result = service.verify_reference(reference_entry)
+        if result.status == VerificationStatus.VERIFIED:
+            # Chuyển sang Tầng 3 với result.abstract_text
+            ...
+    """
+
+    def __init__(
+        self,
+        settings: Optional[Settings] = None,
+        cache_manager: Optional[CacheManager] = None,
+        crossref: Optional[CrossRefClient] = None,
+        semantic_scholar: Optional[SemanticScholarClient] = None,
+        openalex: Optional[OpenAlexClient] = None,
+        fuzzy_matcher: Optional[FuzzyMatcher] = None,
+    ) -> None:
+        self._settings = settings or get_settings()
+        self._cache = cache_manager or CacheManager(self._settings)
+        self._fuzzy = fuzzy_matcher or FuzzyMatcher(self._settings)
+
+        # Khởi tạo API clients
+        self._crossref = crossref or CrossRefClient(self._settings)
+        self._semantic_scholar = semantic_scholar or SemanticScholarClient(self._settings)
+        self._openalex = openalex or OpenAlexClient(self._settings)
+
+        # Thứ tự ưu tiên tra cứu
+        self._clients: List[AcademicAPIClient] = [
+            self._crossref,
+            self._semantic_scholar,
+            self._openalex,
+        ]
+
+        logger.info(
+            "VerificationService initialized with %d API clients",
+            len(self._clients),
+        )
+
+    # ─── Cache Integration ────────────────────────────────────────────
+
+    def _check_cache(
+        self, source: str, lookup_type: str, query: str
+    ) -> Optional[Dict[str, Any]]:
+        """Kiểm tra cache cho một lookup cụ thể."""
+        try:
+            return self._cache.get(source, lookup_type, query)
+        except Exception as exc:
+            logger.warning("Cache read error: %s", exc)
+            return None
+
+    def _save_to_cache(
+        self,
+        source: str,
+        lookup_type: str,
+        query: str,
+        record: Optional[ExternalPaperRecord],
+    ) -> None:
+        """Lưu kết quả vào cache (cả tìm thấy và không tìm thấy)."""
+        try:
+            data = record.model_dump(exclude={"raw_response"}) if record else None
+            self._cache.set(
+                api_source=source,
+                lookup_type=lookup_type,
+                query=query,
+                response_data=data,
+                found=record is not None,
+            )
+        except Exception as exc:
+            logger.warning("Cache write error: %s", exc)
+
+    # ─── Single Lookup ────────────────────────────────────────────────
+
+    def _lookup_by_doi(
+        self,
+        doi: str,
+        lookup_details: List[LookupAttempt],
+        sources_checked: List[APISource],
+    ) -> Optional[ExternalPaperRecord]:
+        """
+        Tra cứu DOI qua tất cả clients theo thứ tự ưu tiên.
+
+        Dừng ngay khi tìm thấy ở một nguồn.
+        """
+        for client in self._clients:
+            source = client.source_name
+            sources_checked.append(source)
+
+            # Check cache trước
+            cached = self._check_cache(source.value, LookupType.DOI.value, doi)
+            if cached is not None:
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.DOI.value,
+                    query=doi,
+                    success=cached["found"],
+                    cached=True,
+                )
+                lookup_details.append(attempt)
+
+                if cached["found"] and cached["data"]:
+                    return ExternalPaperRecord(**cached["data"])
+                continue  # Cache hit nhưng not found → thử nguồn khác
+
+            # Gọi API thật
+            start = time.monotonic()
+            try:
+                record = client.search_by_doi(doi)
+                elapsed = (time.monotonic() - start) * 1000
+
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.DOI.value,
+                    query=doi,
+                    success=record is not None,
+                    cached=False,
+                    response_time_ms=elapsed,
+                )
+                lookup_details.append(attempt)
+
+                # Cache kết quả (cả thành công lẫn thất bại)
+                self._save_to_cache(source.value, LookupType.DOI.value, doi, record)
+
+                if record is not None:
+                    return record
+
+            except Exception as exc:
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.DOI.value,
+                    query=doi,
+                    success=False,
+                    cached=False,
+                    error_message=str(exc),
+                )
+                lookup_details.append(attempt)
+                logger.error("DOI lookup error at %s: %s", source.value, exc)
+
+        return None
+
+    def _lookup_by_title_author(
+        self,
+        title: str,
+        authors: List[str],
+        lookup_details: List[LookupAttempt],
+        sources_checked: List[APISource],
+    ) -> Optional[ExternalPaperRecord]:
+        """
+        Tra cứu theo Title + Author qua tất cả clients.
+
+        Dừng ngay khi tìm thấy ở một nguồn.
+        """
+        query_key = f"{title.strip().lower()}||{'|'.join(a.lower() for a in authors[:3])}"
+
+        for client in self._clients:
+            source = client.source_name
+
+            if source not in sources_checked:
+                sources_checked.append(source)
+
+            # Check cache
+            cached = self._check_cache(
+                source.value, LookupType.TITLE_AUTHOR.value, query_key
+            )
+            if cached is not None:
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.TITLE_AUTHOR.value,
+                    query=title[:80],
+                    success=cached["found"],
+                    cached=True,
+                )
+                lookup_details.append(attempt)
+
+                if cached["found"] and cached["data"]:
+                    return ExternalPaperRecord(**cached["data"])
+                continue
+
+            # Gọi API thật
+            start = time.monotonic()
+            try:
+                record = client.search_by_title_author(title, authors)
+                elapsed = (time.monotonic() - start) * 1000
+
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.TITLE_AUTHOR.value,
+                    query=title[:80],
+                    success=record is not None,
+                    cached=False,
+                    response_time_ms=elapsed,
+                )
+                lookup_details.append(attempt)
+
+                self._save_to_cache(
+                    source.value, LookupType.TITLE_AUTHOR.value, query_key, record
+                )
+
+                if record is not None:
+                    return record
+
+            except Exception as exc:
+                attempt = LookupAttempt(
+                    source=source,
+                    lookup_type=LookupType.TITLE_AUTHOR.value,
+                    query=title[:80],
+                    success=False,
+                    cached=False,
+                    error_message=str(exc),
+                )
+                lookup_details.append(attempt)
+                logger.error("Title lookup error at %s: %s", source.value, exc)
+
+        return None
+
+    # ─── Classification Logic ─────────────────────────────────────────
+
+    def _classify_result(
+        self,
+        ref: ReferenceEntry,
+        record: Optional[ExternalPaperRecord],
+        lookup_details: List[LookupAttempt],
+        sources_checked: List[APISource],
+    ) -> VerificationResult:
+        """
+        Phân loại kết quả tra cứu:
+
+        - Không tìm thấy ở bất kỳ nguồn nào → TYPE_1_FABRICATED
+        - Tìm thấy + metadata khớp hoàn toàn → passed (chuyển Tầng 3)
+        - Tìm thấy + metadata lệch → TYPE_2_METADATA
+        - Không đủ dữ liệu để tra cứu → UNVERIFIABLE
+        """
+        if record is None:
+            # Không tìm thấy ở bất kỳ nguồn nào → nghi ngờ bịa đặt
+            return VerificationResult(
+                ref_id=ref.ref_id,
+                status=VerificationStatus.HALLUCINATED,
+                error_type=ErrorType.TYPE_1_FABRICATED,
+                matched_record=None,
+                metadata_comparison=None,
+                sources_checked=sources_checked,
+                abstract_text=None,
+                lookup_details=lookup_details,
+                confidence=0.85,
+            )
+
+        # Tìm thấy → fuzzy match metadata
+        comparison = self._fuzzy.compare_metadata(
+            local_title=ref.title or "",
+            local_authors=ref.authors or [],
+            local_year=ref.year,
+            external_title=record.title,
+            external_authors=record.authors,
+            external_year=record.year,
+        )
+
+        if comparison.match_level == MatchLevel.FULL_MATCH:
+            # Metadata khớp hoàn toàn → VERIFIED (sơ bộ, chờ Tầng 3 confirm)
+            return VerificationResult(
+                ref_id=ref.ref_id,
+                status=VerificationStatus.VERIFIED,
+                error_type=None,
+                matched_record=record,
+                metadata_comparison=comparison,
+                sources_checked=sources_checked,
+                abstract_text=record.abstract,
+                lookup_details=lookup_details,
+                confidence=comparison.overall_score,
+            )
+
+        if comparison.match_level == MatchLevel.PARTIAL_MATCH:
+            # Title khớp nhưng metadata khác bị lệch → Type 2
+            return VerificationResult(
+                ref_id=ref.ref_id,
+                status=VerificationStatus.METADATA_MISMATCH,
+                error_type=ErrorType.TYPE_2_METADATA,
+                matched_record=record,
+                metadata_comparison=comparison,
+                sources_checked=sources_checked,
+                abstract_text=record.abstract,
+                lookup_details=lookup_details,
+                confidence=comparison.overall_score,
+            )
+
+        if comparison.match_level == MatchLevel.WEAK_MATCH:
+            # Title khớp yếu → nghi ngờ, cần xem xét thêm
+            return VerificationResult(
+                ref_id=ref.ref_id,
+                status=VerificationStatus.SUSPICIOUS,
+                error_type=ErrorType.TYPE_2_METADATA,
+                matched_record=record,
+                metadata_comparison=comparison,
+                sources_checked=sources_checked,
+                abstract_text=record.abstract,
+                lookup_details=lookup_details,
+                confidence=comparison.overall_score,
+            )
+
+        # NO_MATCH — tìm thấy paper nhưng không phải paper đúng
+        # → coi như không tìm thấy, đánh dấu hallucinated
+        return VerificationResult(
+            ref_id=ref.ref_id,
+            status=VerificationStatus.HALLUCINATED,
+            error_type=ErrorType.TYPE_1_FABRICATED,
+            matched_record=None,
+            metadata_comparison=comparison,
+            sources_checked=sources_checked,
+            abstract_text=None,
+            lookup_details=lookup_details,
+            confidence=0.7,
+        )
+
+    # ─── Public Interface ─────────────────────────────────────────────
+
+    def verify_reference(self, ref: ReferenceEntry) -> VerificationResult:
+        """
+        Xác minh một reference entry theo logic phân tầng:
+
+        1. Kiểm tra reference có đủ dữ liệu để tra cứu không
+        2. Nếu có DOI → ưu tiên DOI lookup
+        3. Nếu không có DOI hoặc DOI failed → fallback Title+Author
+        4. Fuzzy match metadata → phân loại kết quả
+
+        Args:
+            ref: ReferenceEntry từ Tầng 1 (parser).
+
+        Returns:
+            VerificationResult chứa status, matched record, và abstract.
+        """
+        logger.info(
+            "Verifying ref_id=%s | title='%s' | doi=%s",
+            ref.ref_id,
+            (ref.title or "N/A")[:60],
+            ref.doi or "N/A",
+        )
+
+        lookup_details: List[LookupAttempt] = []
+        sources_checked: List[APISource] = []
+
+        # Kiểm tra dữ liệu đầu vào
+        has_doi = bool(ref.doi and ref.doi.strip())
+        has_title = bool(ref.title and len(ref.title.strip()) >= 5)
+
+        if not has_doi and not has_title:
+            logger.warning("ref_id=%s: không đủ dữ liệu để tra cứu", ref.ref_id)
+            return VerificationResult(
+                ref_id=ref.ref_id,
+                status=VerificationStatus.UNVERIFIABLE,
+                error_type=None,
+                sources_checked=[],
+                lookup_details=[],
+                confidence=0.0,
+            )
+
+        record: Optional[ExternalPaperRecord] = None
+
+        # Bước 1: DOI lookup (nếu có)
+        if has_doi:
+            record = self._lookup_by_doi(
+                ref.doi, lookup_details, sources_checked  # type: ignore
+            )
+
+        # Bước 2: Title+Author fallback
+        if record is None and has_title:
+            record = self._lookup_by_title_author(
+                ref.title,  # type: ignore
+                ref.authors or [],
+                lookup_details,
+                sources_checked,
+            )
+
+        # Bước 3: Phân loại kết quả
+        result = self._classify_result(ref, record, lookup_details, sources_checked)
+
+        logger.info(
+            "Verification done: ref_id=%s | status=%s | error=%s | sources=%s",
+            result.ref_id,
+            result.status.value,
+            result.error_type.value if result.error_type else "None",
+            [s.value for s in result.sources_checked],
+        )
+
+        return result
+
+    def verify_all_references(
+        self, refs: List[ReferenceEntry]
+    ) -> List[VerificationResult]:
+        """
+        Batch verify danh sách references.
+
+        Xử lý tuần tự để tuân thủ rate limit.
+        Mỗi reference được tra cứu theo thứ tự ưu tiên.
+
+        Args:
+            refs: Danh sách ReferenceEntry từ Tầng 1.
+
+        Returns:
+            Danh sách VerificationResult tương ứng.
+        """
+        logger.info("Batch verifying %d references", len(refs))
+        results: List[VerificationResult] = []
+
+        for i, ref in enumerate(refs, 1):
+            logger.info("── Processing %d/%d ──", i, len(refs))
+            result = self.verify_reference(ref)
+            results.append(result)
+
+        # Thống kê kết quả
+        status_counts: Dict[str, int] = {}
+        for r in results:
+            status_counts[r.status.value] = status_counts.get(r.status.value, 0) + 1
+
+        logger.info(
+            "Batch verification complete: %s",
+            " | ".join(f"{k}={v}" for k, v in status_counts.items()),
+        )
+
+        return results
