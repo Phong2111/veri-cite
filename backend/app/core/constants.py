@@ -39,6 +39,9 @@ class ErrorType(str, Enum):
     TYPE_3_CONTEXT = "TYPE_3"
     """Loại 3: Trích dẫn sai ngữ cảnh — nguồn thật nhưng nội dung không liên quan."""
 
+    TYPE_4_GHOST = "TYPE_4"
+    """Loại 4: Trích dẫn ma / mồ côi (Ghost citation hoặc Orphan reference)."""
+
 
 class APISource(str, Enum):
     """Nguồn API học thuật."""

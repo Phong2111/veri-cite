@@ -1,0 +1,312 @@
+"""
+Module Rules — Bộ luật quyết định Neuro-Symbolic (Rule Engine).
+
+Ghép nối kết quả từ cả 3 tầng:
+- Tầng 1 (Symbolic Parser & Citation Mapper): Thông tin reference, in-text citations, orphan/ghost flags.
+- Tầng 2 (Link & Existence Validator): Trạng thái tồn tại, API sources, metadata match score.
+- Tầng 3 (Neuro Similarity & NLI Checker): Cosine similarity score, NLI entailment/contradiction.
+
+Đưa ra phán định cuối cùng (Final Verdict) và phân loại lỗi theo 4 nhóm Hallucination:
+- Type 1: Nguồn bịa đặt 100% (HALLUCINATED - Đỏ)
+- Type 2: Sai lệch siêu dữ liệu (METADATA_MISMATCH - Cam)
+- Type 3: Trích dẫn sai ngữ cảnh (SUSPICIOUS - Vàng)
+- Type 4: Trích dẫn ma / Mồ côi (HALLUCINATED / SUSPICIOUS)
+- Hợp lệ: Nguồn thật + đúng ngữ cảnh (VERIFIED - Xanh)
+- Không thể kiểm chứng: Thiếu dữ liệu tra cứu (UNVERIFIABLE - Xám)
+"""
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+from backend.app.core.config import Settings, get_settings
+from backend.app.core.constants import ErrorType, MatchLevel, VerificationStatus
+from backend.app.core.logging import get_logger
+from backend.app.modules.neuro_checker.nli_checker import NLIResult
+from backend.app.modules.neuro_checker.similarity import SimilarityResult
+from backend.app.modules.validator.verification_service import VerificationResult
+from backend.app.schemas.citation import InTextCitation, ReferenceEntry
+
+logger = get_logger(__name__)
+
+
+# ─── Data Models ─────────────────────────────────────────────────────────────
+
+
+class DecisionInput(BaseModel):
+    """Đầu vào tổng hợp từ 3 tầng cho Decision Engine."""
+
+    reference: ReferenceEntry = Field(..., description="Thông tin ReferenceEntry từ Tầng 1")
+    in_text_citations: List[InTextCitation] = Field(
+        default_factory=list, description="Các in-text citations trỏ tới reference này"
+    )
+    verification_result: Optional[VerificationResult] = Field(
+        default=None, description="Kết quả xác minh Tầng 2 (Existence & Metadata)"
+    )
+    similarity_result: Optional[SimilarityResult] = Field(
+        default=None, description="Kết quả Cosine Similarity Tầng 3"
+    )
+    nli_result: Optional[NLIResult] = Field(
+        default=None, description="Kết quả NLI Tầng 3"
+    )
+    is_orphan: bool = Field(
+        default=False, description="True nếu reference không có trích dẫn trong thân bài"
+    )
+    is_ghost: bool = Field(
+        default=False, description="True nếu citation xuất hiện trong bài nhưng thiếu reference"
+    )
+
+
+class RuleDecision(BaseModel):
+    """Kết quả phán quyết từ Rule Engine."""
+
+    verdict: VerificationStatus = Field(..., description="Trạng thái xác minh cuối cùng")
+    error_type: Optional[ErrorType] = Field(default=None, description="Loại lỗi (nếu có)")
+    rule_id: str = Field(..., description="Mã quy tắc đã kích hoạt quyết định")
+    rule_name: str = Field(..., description="Tên định danh quy tắc")
+    confidence: float = Field(default=1.0, description="Độ tin cậy của quyết định (0.0 - 1.0)")
+    primary_reason: str = Field(..., description="Lý do tóm tắt của quyết định")
+    matched_conditions: List[str] = Field(default_factory=list, description="Các điều kiện logic đã thoả")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadata mở rộng phục vụ XAI")
+
+
+# ─── Neuro-Symbolic Rule Engine ───────────────────────────────────────────────
+
+
+class NeuroSymbolicRuleEngine:
+    """
+    Bộ luật quyết định Neuro-Symbolic kết hợp tri thức biểu tượng (Symbolic Rules)
+    với suy luận nơ-ron (Neural Similarity & NLI).
+
+    Thứ tự ưu tiên áp dụng quy tắc (Rule Priority):
+    1. RULE_01_FABRICATED (Đỏ - Type 1): Nguồn không tồn tại trên bất kỳ CSDL nào.
+    2. RULE_02_GHOST_FORWARD (Đỏ - Type 4): Citation trong bài không có trong References.
+    3. RULE_03_UNVERIFIABLE (Xám): Không đủ siêu dữ liệu để tra cứu.
+    4. RULE_04_METADATA_MISMATCH (Cam - Type 2): Nguồn có thật nhưng sai lệch siêu dữ liệu.
+    5. RULE_05_CONTEXT_MISMATCH (Vàng - Type 3): Nguồn thật nhưng trích dẫn sai nội dung.
+    6. RULE_06_ORPHAN_REFERENCE (Vàng - Type 4): Nguồn thật nhưng không bao giờ trích dẫn trong bài.
+    7. RULE_07_VERIFIED (Xanh): Nguồn thật, thông tin chính xác, nội dung phù hợp.
+    """
+
+    # Rule IDs
+    RULE_FABRICATED = "RULE_01_FABRICATED"
+    RULE_GHOST_FORWARD = "RULE_02_GHOST_FORWARD"
+    RULE_UNVERIFIABLE = "RULE_03_UNVERIFIABLE"
+    RULE_METADATA_MISMATCH = "RULE_04_METADATA_MISMATCH"
+    RULE_CONTEXT_MISMATCH = "RULE_05_CONTEXT_MISMATCH"
+    RULE_ORPHAN = "RULE_06_ORPHAN"
+    RULE_VERIFIED = "RULE_07_VERIFIED"
+
+    def __init__(self, settings: Optional[Settings] = None) -> None:
+        self._settings = settings or get_settings()
+        self.sim_low_threshold = self._settings.SIMILARITY_THRESHOLD
+        self.sim_high_threshold = self._settings.SIMILARITY_HIGH_THRESHOLD
+
+    def evaluate(self, decision_input: DecisionInput) -> RuleDecision:
+        """
+        Đánh giá và đưa ra quyết định cho một citation theo bộ luật Neuro-Symbolic.
+        """
+        ref = decision_input.reference
+        v_res = decision_input.verification_result
+        s_res = decision_input.similarity_result
+        nli_res = decision_input.nli_result
+        is_orphan = decision_input.is_orphan
+        is_ghost = decision_input.is_ghost
+
+        # ---------------------------------------------------------------------
+        # 1. RULE_02_GHOST_FORWARD (Ưu tiên: Trích dẫn ma trong bài)
+        # ---------------------------------------------------------------------
+        if is_ghost:
+            return RuleDecision(
+                verdict=VerificationStatus.HALLUCINATED,
+                error_type=ErrorType.TYPE_4_GHOST,
+                rule_id=self.RULE_GHOST_FORWARD,
+                rule_name="Ghost Citation (Forward)",
+                confidence=0.98,
+                primary_reason="Trích dẫn xuất hiện trong thân bài nhưng không có mục tương ứng trong danh mục tài liệu tham khảo.",
+                matched_conditions=[
+                    "is_ghost == True",
+                    "in_text_marker_unmatched",
+                ],
+                metadata={"ref_id": ref.ref_id},
+            )
+
+        # ---------------------------------------------------------------------
+        # 2. RULE_03_UNVERIFIABLE (Thiếu thông tin tra cứu)
+        # ---------------------------------------------------------------------
+        # Kiểm tra nếu reference entry quá nghèo nàn thông tin
+        has_minimal_info = bool(
+            (ref.title and len(ref.title.strip()) >= 5)
+            or ref.doi
+            or (ref.authors and len(ref.authors) > 0 and ref.year)
+        )
+        if not has_minimal_info or (v_res and v_res.status == VerificationStatus.UNVERIFIABLE):
+            return RuleDecision(
+                verdict=VerificationStatus.UNVERIFIABLE,
+                error_type=None,
+                rule_id=self.RULE_UNVERIFIABLE,
+                rule_name="Insufficient Metadata for Verification",
+                confidence=0.90,
+                primary_reason="Thông tin tài liệu tham khảo quá sơ sài hoặc thiếu tiêu đề/DOI để tra cứu trên cơ sở dữ liệu học thuật.",
+                matched_conditions=[
+                    "has_minimal_info == False or v_res.status == UNVERIFIABLE"
+                ],
+                metadata={"ref_id": ref.ref_id, "raw_text": ref.raw_text},
+            )
+
+        # ---------------------------------------------------------------------
+        # 3. RULE_01_FABRICATED (Ưu tiên: Nguồn bịa đặt hoàn toàn - Type 1)
+        # ---------------------------------------------------------------------
+        if v_res and (
+            v_res.status == VerificationStatus.HALLUCINATED
+            or v_res.error_type == ErrorType.TYPE_1_FABRICATED
+        ):
+            return RuleDecision(
+                verdict=VerificationStatus.HALLUCINATED,
+                error_type=ErrorType.TYPE_1_FABRICATED,
+                rule_id=self.RULE_FABRICATED,
+                rule_name="Completely Fabricated Source (Hallucination Type 1)",
+                confidence=v_res.confidence if v_res.confidence > 0 else 0.95,
+                primary_reason="Nguồn tài liệu không tồn tại trên các cơ sở dữ liệu học thuật mở (CrossRef, Semantic Scholar, OpenAlex).",
+                matched_conditions=[
+                    "v_res.status == HALLUCINATED",
+                    "sources_checked_exhausted",
+                ],
+                metadata={
+                    "ref_id": ref.ref_id,
+                    "sources_checked": [s.value if hasattr(s, "value") else str(s) for s in v_res.sources_checked],
+                },
+            )
+
+        # ---------------------------------------------------------------------
+        # 4. RULE_04_METADATA_MISMATCH (Nguồn có thật nhưng sai lệch siêu dữ liệu - Type 2)
+        # ---------------------------------------------------------------------
+        meta_score = v_res.metadata_comparison.overall_score if (v_res and v_res.metadata_comparison) else 1.0
+        is_type_2 = bool(
+            v_res
+            and (
+                v_res.status == VerificationStatus.METADATA_MISMATCH
+                or v_res.error_type == ErrorType.TYPE_2_METADATA
+                or (v_res.metadata_comparison and v_res.metadata_comparison.match_level in (MatchLevel.PARTIAL_MATCH, MatchLevel.WEAK_MATCH))
+            )
+        )
+
+        if is_type_2:
+            return RuleDecision(
+                verdict=VerificationStatus.METADATA_MISMATCH,
+                error_type=ErrorType.TYPE_2_METADATA,
+                rule_id=self.RULE_METADATA_MISMATCH,
+                rule_name="Metadata Discrepancy (Hallucination Type 2)",
+                confidence=0.88,
+                primary_reason="Tìm thấy bài báo tương đồng nhưng thông tin tác giả, năm hoặc tiêu đề có sự sai lệch đáng kể.",
+                matched_conditions=[
+                    f"metadata_match_score={meta_score:.2f}",
+                    "match_level in (PARTIAL_MATCH, WEAK_MATCH)",
+                ],
+                metadata={
+                    "ref_id": ref.ref_id,
+                    "metadata_score": meta_score,
+                    "matched_record": v_res.matched_record.model_dump() if (v_res and v_res.matched_record) else None,
+                },
+            )
+
+        # ---------------------------------------------------------------------
+        # 5. RULE_05_CONTEXT_MISMATCH (Trích dẫn sai ngữ cảnh - Type 3)
+        # ---------------------------------------------------------------------
+        # Áp dụng khi nguồn có thật, nhưng kiểm tra ngữ nghĩa giữa câu khẳng định (claim) và abstract bị lệch
+        if s_res is not None:
+            sim_score = s_res.similarity_score
+            has_contradiction = bool(nli_res and nli_res.label == "contradiction" and nli_res.contradiction_prob >= 0.6)
+            is_low_sim = sim_score < self.sim_low_threshold
+
+            if has_contradiction or is_low_sim:
+                reason = (
+                    f"Nội dung trích dẫn mâu thuẫn trực tiếp với abstract của bài báo gốc (NLI Contradiction: {nli_res.contradiction_prob:.2f})."
+                    if has_contradiction
+                    else f"Độ tương đồng ngữ nghĩa giữa câu trích dẫn và abstract quá thấp ({sim_score:.2f} < {self.sim_low_threshold})."
+                )
+                return RuleDecision(
+                    verdict=VerificationStatus.SUSPICIOUS,
+                    error_type=ErrorType.TYPE_3_CONTEXT,
+                    rule_id=self.RULE_CONTEXT_MISMATCH,
+                    rule_name="Contextual Distortion / Citation Out of Context (Type 3)",
+                    confidence=0.85 if has_contradiction else 0.80,
+                    primary_reason=reason,
+                    matched_conditions=[
+                        f"similarity_score={sim_score:.3f}",
+                        f"threshold_low={self.sim_low_threshold}",
+                        f"nli_label={nli_res.label if nli_res else 'N/A'}",
+                    ],
+                    metadata={
+                        "ref_id": ref.ref_id,
+                        "similarity_score": sim_score,
+                        "nli_label": nli_res.label if nli_res else None,
+                        "best_matching_chunk": s_res.best_matching_chunk,
+                    },
+                )
+            elif sim_score < self.sim_high_threshold:
+                # Nằm trong vùng xám (threshold_low <= sim < threshold_high)
+                # Nếu NLI là neutral hoặc không supported
+                if nli_res and nli_res.label == "neutral" and not nli_res.is_supported:
+                    return RuleDecision(
+                        verdict=VerificationStatus.SUSPICIOUS,
+                        error_type=ErrorType.TYPE_3_CONTEXT,
+                        rule_id=self.RULE_CONTEXT_MISMATCH,
+                        rule_name="Weak Contextual Support (Type 3)",
+                        confidence=0.75,
+                        primary_reason=f"Độ tương đồng ngữ nghĩa ở mức trung bình ({sim_score:.2f}) và không đủ bằng chứng suy diễn từ abstract (NLI Neutral).",
+                        matched_conditions=[
+                            f"threshold_low <= {sim_score:.3f} < threshold_high",
+                            "nli_label == neutral",
+                        ],
+                        metadata={
+                            "ref_id": ref.ref_id,
+                            "similarity_score": sim_score,
+                            "nli_label": nli_res.label,
+                            "best_matching_chunk": s_res.best_matching_chunk,
+                        },
+                    )
+
+        # ---------------------------------------------------------------------
+        # 6. RULE_06_ORPHAN_REFERENCE (Tài liệu tham khảo mồ côi - Type 4 Backward)
+        # ---------------------------------------------------------------------
+        if is_orphan:
+            return RuleDecision(
+                verdict=VerificationStatus.SUSPICIOUS,
+                error_type=ErrorType.TYPE_4_GHOST,
+                rule_id=self.RULE_ORPHAN,
+                rule_name="Orphan Reference (Type 4 Backward)",
+                confidence=0.90,
+                primary_reason="Tài liệu có trong danh mục tham khảo nhưng hoàn toàn không được trích dẫn ở bất kỳ đâu trong thân bài.",
+                matched_conditions=["is_orphan == True", "len(in_text_citations) == 0"],
+                metadata={"ref_id": ref.ref_id},
+            )
+
+        # ---------------------------------------------------------------------
+        # 7. RULE_07_VERIFIED (Hợp lệ hoàn toàn)
+        # ---------------------------------------------------------------------
+        confidence = 0.95
+        if s_res and s_res.similarity_score >= self.sim_high_threshold:
+            confidence = min(0.99, 0.90 + s_res.similarity_score * 0.1)
+        elif v_res and v_res.confidence:
+            confidence = v_res.confidence
+
+        return RuleDecision(
+            verdict=VerificationStatus.VERIFIED,
+            error_type=None,
+            rule_id=self.RULE_VERIFIED,
+            rule_name="Verified Authentic Citation",
+            confidence=confidence,
+            primary_reason="Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và nội dung trích dẫn hoàn toàn phù hợp.",
+            matched_conditions=[
+                "source_exists == True",
+                "metadata_match == High",
+                f"similarity_score_pass" if s_res else "no_context_violations",
+            ],
+            metadata={
+                "ref_id": ref.ref_id,
+                "api_source": v_res.matched_record.source.value if (v_res and v_res.matched_record) else None,
+                "similarity_score": s_res.similarity_score if s_res else None,
+            },
+        )
