@@ -1,19 +1,29 @@
-import React, { HTMLAttributes } from 'react';
+import React from 'react';
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   hoverable?: boolean;
+  glow?: 'blue' | 'emerald' | 'rose' | 'amber' | 'none';
 }
 
 export const Card: React.FC<CardProps> = ({
   children,
-  hoverable = false,
   className = '',
+  hoverable = false,
+  glow = 'none',
   ...props
 }) => {
+  const glowClass = {
+    blue: 'hover:shadow-glow-blue hover:border-blue-500/25',
+    emerald: 'hover:shadow-glow-emerald hover:border-emerald-500/25',
+    rose: 'hover:shadow-glow-rose hover:border-rose-500/25',
+    amber: 'hover:shadow-glow-amber hover:border-amber-500/25',
+    none: '',
+  }[glow];
+
   return (
     <div
-      className={`bg-white rounded-xl border border-slate-200/80 shadow-subtle ${
-        hoverable ? 'hover:shadow-card-hover hover:border-slate-300 transition-all duration-200' : ''
+      className={`glass p-5 transition-all duration-200 ${
+        hoverable ? `cursor-pointer hover:bg-dark-elevated/90 ${glowClass} hover:-translate-y-0.5` : ''
       } ${className}`}
       {...props}
     >

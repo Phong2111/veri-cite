@@ -14,7 +14,8 @@ import {
 
 // Central API Configuration
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
-const USE_MOCK = true; // Toggle to false when FastAPI backend is running
+// Auto-detect: set VITE_USE_MOCK=false in docker-compose to use real backend
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 
 // Delay utility to simulate realistic network latency
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

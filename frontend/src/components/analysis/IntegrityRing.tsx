@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface IntegrityRingProps {
   score: number; // 0 to 100
-  size?: number; // diameter in px
+  size?: number;
   strokeWidth?: number;
 }
 
@@ -11,32 +11,59 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
   size = 120,
   strokeWidth = 10,
 }) => {
+  const [animatedScore, setAnimatedScore] = useState(0);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const start = performance.now();
+      const duration = 1000;
+      const target = Math.min(Math.max(score, 0), 100);
+
+      const animate = (now: number) => {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        // Ease out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setAnimatedScore(Math.round(eased * target));
+        if (progress < 1) requestAnimationFrame(animate);
+      };
+
+      requestAnimationFrame(animate);
+    }, 150);
+    return () => clearTimeout(timeout);
+  }, [score]);
+
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const clampedScore = Math.min(Math.max(score, 0), 100);
-  const strokeDashoffset = circumference - (clampedScore / 100) * circumference;
+  const strokeDashoffset = circumference - (animatedScore / 100) * circumference;
 
-  const getColor = (s: number) => {
-    if (s >= 80) return { stroke: '#10b981', text: 'text-emerald-700', bg: '#ecfdf5' };
-    if (s >= 65) return { stroke: '#f59e0b', text: 'text-amber-700', bg: '#fffbeb' };
-    return { stroke: '#f43f5e', text: 'text-rose-700', bg: '#fff1f2' };
+  const getTheme = (s: number) => {
+    if (s >= 80) return { stroke: '#10b981', glow: '#10b981', text: '#34d399', label: 'Excellent' };
+    if (s >= 65) return { stroke: '#3b82f6', glow: '#3b82f6', text: '#60a5fa', label: 'Good' };
+    if (s >= 50) return { stroke: '#f59e0b', glow: '#f59e0b', text: '#fbbf24', label: 'Warning' };
+    return { stroke: '#f43f5e', glow: '#f43f5e', text: '#fb7185', label: 'Critical' };
   };
 
-  const theme = getColor(clampedScore);
+  const theme = getTheme(animatedScore);
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg className="transform -rotate-90" width={size} height={size}>
+      <svg
+        className="transform -rotate-90"
+        width={size}
+        height={size}
+        style={{ filter: `drop-shadow(0 0 8px ${theme.glow}30)` }}
+      >
         {/* Track */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#f1f5f9"
+          stroke="rgba(255,255,255,0.06)"
           strokeWidth={strokeWidth}
           fill="transparent"
         />
-        {/* Progress Value */}
+        {/* Progress arc */}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -47,15 +74,15 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           fill="transparent"
-          className="transition-all duration-1000 ease-out"
         />
       </svg>
-      {/* Centered Score Label */}
+
+      {/* Center text */}
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className={`text-2xl font-black tracking-tight ${theme.text}`}>
-          {Math.round(clampedScore)}%
+        <span className="stat-number text-2xl" style={{ color: theme.text }}>
+          {animatedScore}%
         </span>
-        <span className="text-2xs font-semibold uppercase tracking-wider text-slate-400">
+        <span className="text-2xs font-bold uppercase tracking-wider mt-0.5" style={{ color: 'rgba(100,116,139,0.8)' }}>
           Integrity
         </span>
       </div>

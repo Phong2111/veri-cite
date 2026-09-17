@@ -1,112 +1,91 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, ArrowRight } from 'lucide-react';
-import { Input } from '../components/ui/Input';
+import { useNavigate } from 'react-router-dom';
+import { ShieldCheck, Mail, Lock, User, ArrowRight } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
 
 export const Register: React.FC = () => {
-  const [fullName, setFullName] = useState('');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-
-    setIsLoading(true);
+    if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    setError('');
+    setLoading(true);
     try {
-      await api.register(fullName, email, password);
+      await api.register(name, email, password);
       navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Registration failed.');
-    } finally {
-      setIsLoading(false);
-    }
+    } catch {
+      setError('Registration failed. Please try again.');
+    } finally { setLoading(false); }
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight text-slate-900">
-          Create lecturer account
-        </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Set up your academic profile to begin reviewing student papers.
-        </p>
-      </div>
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+      style={{ background: 'var(--bg-base)' }}>
+      <div className="absolute top-1/4 right-1/4 w-80 h-80 rounded-full opacity-25 blur-3xl pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.25), transparent)' }} />
 
-      {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs">
-          {error}
+      <div className="relative w-full max-w-sm animate-slide-up">
+        <div style={{
+          background: 'rgba(16,22,38,0.95)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '24px',
+          boxShadow: '0 30px 80px rgba(0,0,0,0.5)',
+          backdropFilter: 'blur(20px)',
+        }}>
+          <div className="px-8 pt-8 pb-6 text-center" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+            <div className="inline-flex p-3 rounded-2xl mb-4 animate-float"
+              style={{ background: 'linear-gradient(135deg, #6366f1, #3b82f6)', boxShadow: '0 8px 25px rgba(99,102,241,0.4)' }}>
+              <ShieldCheck className="w-7 h-7 text-white" />
+            </div>
+            <h1 className="font-display text-2xl font-bold text-white">VeriCite</h1>
+            <p className="text-xs text-slate-500 mt-1.5">Create your research account</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="px-8 py-6 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-display font-bold text-white">Get started</h2>
+              <p className="text-xs text-slate-500">Join VeriCite to start verifying citations</p>
+            </div>
+
+            {error && (
+              <div className="p-3 rounded-xl text-xs text-rose-400"
+                style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)' }}>
+                {error}
+              </div>
+            )}
+
+            <Input type="text" placeholder="Dr. Jane Smith" value={name}
+              onChange={(e) => setName(e.target.value)}
+              leftIcon={<User className="w-3.5 h-3.5" />} label="Full Name" required />
+            <Input type="email" placeholder="your@institution.edu" value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              leftIcon={<Mail className="w-3.5 h-3.5" />} label="Email" required />
+            <Input type="password" placeholder="Min. 6 characters" value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              leftIcon={<Lock className="w-3.5 h-3.5" />} label="Password" required />
+
+            <Button type="submit" loading={loading} className="w-full" size="md"
+              rightIcon={<ArrowRight className="w-4 h-4" />}>
+              Create Account
+            </Button>
+
+            <p className="text-center text-xs text-slate-500">
+              Already have an account?{' '}
+              <button type="button" onClick={() => navigate('/login')}
+                className="text-blue-400 hover:text-blue-300 font-semibold transition-colors">
+                Sign in
+              </button>
+            </p>
+          </form>
         </div>
-      )}
-
-      <form onSubmit={handleRegister} className="space-y-3.5">
-        <Input
-          label="Full name"
-          type="text"
-          required
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="Dr. Alex Morgan"
-          leftIcon={<User className="w-4 h-4" />}
-        />
-
-        <Input
-          label="Institutional email"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="alex.m@university.edu"
-          leftIcon={<Mail className="w-4 h-4" />}
-        />
-
-        <Input
-          label="Password"
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          leftIcon={<Lock className="w-4 h-4" />}
-        />
-
-        <Input
-          label="Confirm password"
-          type="password"
-          required
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="••••••••"
-          leftIcon={<Lock className="w-4 h-4" />}
-        />
-
-        <Button
-          type="submit"
-          className="w-full mt-2"
-          isLoading={isLoading}
-          rightIcon={<ArrowRight className="w-4 h-4" />}
-        >
-          Create account
-        </Button>
-      </form>
-
-      <div className="text-center text-xs text-slate-500 pt-2 border-t border-slate-100">
-        Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-blue-600 hover:underline">
-          Sign in
-        </Link>
       </div>
     </div>
   );

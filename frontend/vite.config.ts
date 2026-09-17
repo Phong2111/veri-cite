@@ -13,5 +13,16 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // Proxy API requests to FastAPI backend (for local dev without Docker)
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
+    // Enable HMR over WebSocket for Docker
+    watch: {
+      usePolling: true,
+    },
   },
 });

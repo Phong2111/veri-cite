@@ -2,12 +2,11 @@ import React from 'react';
 import { Button } from './Button';
 
 interface EmptyStateProps {
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   title: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   onAction?: () => void;
-  className?: string;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -16,24 +15,24 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   actionLabel,
   onAction,
-  className = '',
-}) => {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center p-8 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50/50 ${className}`}
-    >
-      <div className="p-3 bg-white rounded-xl shadow-xs border border-slate-200 text-slate-400 mb-3">
+}) => (
+  <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
+    {icon && (
+      <div className="p-5 rounded-3xl text-slate-600 animate-float"
+        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
         {icon}
       </div>
-      <h4 className="text-sm font-semibold text-slate-800">{title}</h4>
-      <p className="mt-1 text-xs text-slate-500 max-w-sm">{description}</p>
-      {actionLabel && onAction && (
-        <div className="mt-4">
-          <Button size="sm" onClick={onAction}>
-            {actionLabel}
-          </Button>
-        </div>
+    )}
+    <div className="space-y-2">
+      <h3 className="text-base font-display font-semibold text-slate-300">{title}</h3>
+      {description && (
+        <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">{description}</p>
       )}
     </div>
-  );
-};
+    {actionLabel && onAction && (
+      <Button variant="outline" size="sm" onClick={onAction} className="mt-2">
+        {actionLabel}
+      </Button>
+    )}
+  </div>
+);

@@ -1,60 +1,51 @@
-import React, { ButtonHTMLAttributes } from 'react';
-import { Loader2 } from 'lucide-react';
+import React from 'react';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
-  isLoading?: boolean;
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'outline' | 'ghost' | 'danger';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  loading?: boolean;
 }
 
+const sizeClasses = {
+  xs: 'px-2.5 py-1.5 text-xs gap-1.5',
+  sm: 'px-3.5 py-2 text-xs gap-2',
+  md: 'px-5 py-2.5 text-sm gap-2',
+  lg: 'px-6 py-3 text-base gap-2.5',
+};
+
 export const Button: React.FC<ButtonProps> = ({
-  children,
   variant = 'primary',
   size = 'md',
-  isLoading = false,
   leftIcon,
   rightIcon,
+  loading,
+  children,
   className = '',
   disabled,
   ...props
 }) => {
-  const baseStyles =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+  const base = `inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-transparent disabled:opacity-50 disabled:cursor-not-allowed ${sizeClasses[size]}`;
 
-  const variantStyles = {
-    primary:
-      'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 focus:ring-blue-500 shadow-sm',
-    secondary:
-      'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300 focus:ring-slate-400',
-    outline:
-      'border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 focus:ring-blue-400',
-    ghost:
-      'text-slate-600 hover:bg-slate-100 active:bg-slate-200 focus:ring-slate-300',
-    danger:
-      'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 focus:ring-rose-500 shadow-sm',
-  };
-
-  const sizeStyles = {
-    sm: 'px-3 py-1.5 text-xs gap-1.5',
-    md: 'px-4 py-2 text-sm gap-2',
-    lg: 'px-5 py-2.5 text-base gap-2.5',
+  const variants = {
+    primary: 'btn-primary focus:ring-blue-500/50',
+    outline: 'btn-outline focus:ring-white/20',
+    ghost: 'btn-ghost focus:ring-white/10',
+    danger: 'bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 hover:text-rose-300 focus:ring-rose-500/30',
   };
 
   return (
     <button
-      className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-      disabled={disabled || isLoading}
+      className={`${base} ${variants[variant]} ${className}`}
+      disabled={disabled || loading}
       {...props}
     >
-      {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-current" />
-      ) : (
-        leftIcon
-      )}
-      <span>{children}</span>
-      {!isLoading && rightIcon}
+      {loading ? (
+        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin-slow" />
+      ) : leftIcon}
+      {children}
+      {!loading && rightIcon}
     </button>
   );
 };

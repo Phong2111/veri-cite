@@ -8,8 +8,8 @@ import {
   Download,
   Calendar,
   Layers,
+  Shield,
 } from 'lucide-react';
-import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { CitationTable } from '../components/citations/CitationTable';
 import { CitationDetailDrawer } from '../components/citations/CitationDetailDrawer';
@@ -17,6 +17,12 @@ import { IntegrityRing } from '../components/analysis/IntegrityRing';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { api } from '../services/api';
 import { AnalysisReport as IAnalysisReport, Citation } from '../types';
+
+const getVerdictLabel = (score: number) => {
+  if (score >= 80) return { text: 'High Citation Integrity', color: '#34d399' };
+  if (score >= 65) return { text: 'Moderate Citation Risk', color: '#fbbf24' };
+  return { text: 'Critical Citation Anomalies', color: '#fb7185' };
+};
 
 export const AnalysisReport: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,16 +36,9 @@ export const AnalysisReport: React.FC = () => {
   useEffect(() => {
     if (id) {
       setLoading(true);
-      api
-        .getAnalysisReport(id)
-        .then((data) => {
-          setReport(data);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error(err);
-          setLoading(false);
-        });
+      api.getAnalysisReport(id)
+        .then((data) => { setReport(data); setLoading(false); })
+        .catch((err) => { console.error(err); setLoading(false); });
     }
   }, [id]);
 
@@ -50,143 +49,113 @@ export const AnalysisReport: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const handleExportSummary = () => {
-    window.print();
-  };
-
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-3">
-        <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-slate-500 font-medium">Loading analysis report...</p>
+      <div className="flex flex-col items-center justify-center min-h-[500px] space-y-4">
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full border-2 border-blue-500/20" />
+          <div className="absolute inset-0 w-12 h-12 rounded-full border-2 border-transparent border-t-blue-500 animate-spin" />
+        </div>
+        <p className="text-sm text-slate-500 font-medium">Loading forensic report…</p>
       </div>
     );
   }
 
   if (!report) {
     return (
-      <div className="text-center py-12 space-y-3">
-        <p className="text-sm font-semibold text-slate-800">Report not found</p>
-        <Button size="sm" onClick={() => navigate('/documents')}>
+      <div className="text-center py-16 space-y-4">
+        <div className="p-6 rounded-3xl inline-block" style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)' }}>
+          <Shield className="w-10 h-10 text-rose-500/60" />
+        </div>
+        <p className="text-base font-semibold text-slate-300">Report not found</p>
+        <Button size="sm" variant="outline" onClick={() => navigate('/documents')}>
           Back to Documents
         </Button>
       </div>
     );
   }
 
+  const verdict = getVerdictLabel(report.integrityScore);
+
   return (
     <div className="space-y-6">
-      {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            to="/documents"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
-          >
+      {/* Breadcrumb + Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="space-y-2">
+          <Link to="/documents"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-200 transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Documents</span>
           </Link>
-
-          <div className="flex items-center gap-3 pt-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {report.filename}
-            </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Analysis completed
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs text-slate-400">
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> Analyzed {report.uploadDate}
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5" /> Neuro-Symbolic Verification Engine v1.0
-            </span>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-white tracking-tight">{report.filename}</h1>
+            <div className="flex items-center flex-wrap gap-4 mt-1.5 text-xs text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" /> Analyzed {report.uploadDate}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" /> Neuro-Symbolic Engine v1.0
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold badge-verified">
+                <CheckCircle2 className="w-3 h-3" /> Completed
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Quick Report Actions */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportSummary}
-            leftIcon={<Download className="w-3.5 h-3.5" />}
-          >
-            Export PDF Report
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => window.print()}
+          leftIcon={<Download className="w-3.5 h-3.5" />}>
+          Export PDF
+        </Button>
       </div>
 
-      {/* OVERALL RESULT SUMMARY CARD */}
-      <section aria-labelledby="overall-result-heading">
-        <Card className="p-6 bg-gradient-to-br from-white to-slate-50/60 border border-slate-200/90 shadow-sm">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6">
-            {/* Left: Radial Score and High-Level Verdict */}
+      {/* Summary Card */}
+      <section>
+        <div className="glass-elevated p-6">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
+            {/* Integrity Ring + Verdict */}
             <div className="flex items-center gap-6">
-              <IntegrityRing score={report.integrityScore} size={110} strokeWidth={9} />
-
-              <div className="space-y-1.5">
-                <span className="text-2xs font-bold uppercase tracking-wider text-slate-400">
-                  Academic Integrity Rating
-                </span>
-                <h2 id="overall-result-heading" className="text-lg font-bold text-slate-900 leading-tight">
-                  {report.integrityScore >= 80
-                    ? 'High Citation Integrity'
-                    : report.integrityScore >= 65
-                    ? 'Moderate Citation Risk'
-                    : 'Critical Citation Anomalies'}
+              <IntegrityRing score={report.integrityScore} size={120} strokeWidth={10} />
+              <div className="space-y-2">
+                <span className="text-2xs font-bold uppercase tracking-widest text-slate-500">Academic Integrity Rating</span>
+                <h2 className="font-display text-xl font-bold" style={{ color: verdict.color }}>
+                  {verdict.text}
                 </h2>
-                <p className="text-xs text-slate-500 max-w-md leading-relaxed">
+                <p className="text-sm text-slate-400 max-w-md leading-relaxed">
                   {report.totalCitations} citations analyzed across academic databases. Identified{' '}
-                  <strong className="text-slate-800">{report.verified} verified</strong>,{' '}
-                  <strong className="text-amber-700">{report.suspicious} context mismatches</strong>, and{' '}
-                  <strong className="text-rose-700">{report.hallucinated} fabricated sources</strong>.
+                  <span className="text-emerald-400 font-semibold">{report.verified} verified</span>,{' '}
+                  <span className="text-amber-400 font-semibold">{report.suspicious} suspicious</span>, and{' '}
+                  <span className="text-rose-400 font-semibold">{report.hallucinated} fabricated</span> sources.
                 </p>
               </div>
             </div>
 
-            {/* Right: Scannable Status Chips */}
-            <div className="flex md:flex-col lg:flex-row items-center gap-2.5 sm:gap-3 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-slate-100 md:pl-6">
-              <div className="flex-1 md:w-36 p-3 bg-emerald-50/80 border border-emerald-100 rounded-xl text-center">
-                <div className="flex items-center justify-center gap-1.5 text-emerald-800 text-xs font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Verified</span>
+            {/* Status chips */}
+            <div className="flex lg:flex-col xl:flex-row items-center gap-3 flex-wrap lg:flex-shrink-0 pt-4 lg:pt-0"
+              style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
+              {[
+                { icon: <CheckCircle2 className="w-4 h-4" />, label: 'Verified', value: report.verified, cls: 'badge-verified', color: '#34d399' },
+                { icon: <AlertTriangle className="w-4 h-4" />, label: 'Suspicious', value: report.suspicious, cls: 'badge-suspicious', color: '#fbbf24' },
+                { icon: <XCircle className="w-4 h-4" />, label: 'Hallucinated', value: report.hallucinated, cls: 'badge-hallucinated', color: '#fb7185' },
+              ].map((s) => (
+                <div key={s.label} className="rounded-2xl px-5 py-3 text-center flex-1 min-w-[80px]"
+                  style={{ background: `rgba(${s.color === '#34d399' ? '16,185,129' : s.color === '#fbbf24' ? '245,158,11' : '244,63,94'},0.08)`, border: `1px solid rgba(${s.color === '#34d399' ? '16,185,129' : s.color === '#fbbf24' ? '245,158,11' : '244,63,94'},0.2)` }}>
+                  <div className="flex items-center justify-center gap-1.5 mb-1 text-xs font-semibold" style={{ color: s.color }}>
+                    {s.icon}
+                    <span>{s.label}</span>
+                  </div>
+                  <span className="stat-number text-2xl" style={{ color: s.color }}>{s.value}</span>
                 </div>
-                <span className="text-xl font-black text-emerald-800 block mt-0.5">
-                  {report.verified}
-                </span>
-              </div>
-
-              <div className="flex-1 md:w-36 p-3 bg-amber-50/80 border border-amber-100 rounded-xl text-center">
-                <div className="flex items-center justify-center gap-1.5 text-amber-800 text-xs font-semibold">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Suspicious</span>
-                </div>
-                <span className="text-xl font-black text-amber-800 block mt-0.5">
-                  {report.suspicious}
-                </span>
-              </div>
-
-              <div className="flex-1 md:w-36 p-3 bg-rose-50/80 border border-rose-100 rounded-xl text-center">
-                <div className="flex items-center justify-center gap-1.5 text-rose-800 text-xs font-semibold">
-                  <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                  <span>Hallucinated</span>
-                </div>
-                <span className="text-xl font-black text-rose-800 block mt-0.5">
-                  {report.hallucinated}
-                </span>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* Mini Proportional Bar */}
-          <div className="mt-5 pt-4 border-t border-slate-100">
+          {/* Proportional bar */}
+          <div className="mt-6 pt-5" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
             <ProgressBar
               value={0}
               size="sm"
+              showLabel
               segments={[
                 { value: report.verified, color: 'bg-emerald-500', label: 'Verified' },
                 { value: report.suspicious, color: 'bg-amber-500', label: 'Suspicious' },
@@ -194,23 +163,21 @@ export const AnalysisReport: React.FC = () => {
               ]}
             />
           </div>
-        </Card>
+        </div>
       </section>
 
-      {/* DETECTED CITATIONS TABLE SECTION */}
-      <section aria-labelledby="citations-table-heading">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <h2 id="citations-table-heading" className="text-sm font-bold text-slate-800">
-              Detected Citations
-            </h2>
-            <span className="text-2xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+      {/* Citations Table */}
+      <section>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <h2 className="text-sm font-display font-bold text-slate-200 uppercase tracking-wide">Detected Citations</h2>
+            <span className="text-2xs px-2.5 py-1 rounded-full font-semibold text-slate-400"
+              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
               {report.citations.length} extracted
             </span>
           </div>
-
-          <span className="text-2xs text-slate-400 hidden sm:inline">
-            Click any row or "View" to open forensic verification details
+          <span className="text-2xs text-slate-600 hidden sm:inline">
+            Click any row to view forensic details
           </span>
         </div>
 
@@ -221,7 +188,6 @@ export const AnalysisReport: React.FC = () => {
         />
       </section>
 
-      {/* RIGHT-SIDE CITATION DETAIL DRAWER (SLIDE-OVER PANEL) */}
       <CitationDetailDrawer
         citation={selectedCitation}
         citationIndex={selectedCitationIndex}

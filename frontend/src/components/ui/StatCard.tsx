@@ -1,74 +1,101 @@
-import React from 'react';
-import { Card } from './Card';
+import React, { useEffect, useState } from 'react';
 
 interface StatCardProps {
   label: string;
-  value: number | string;
+  value: number;
   sublabel?: string;
+  variant?: 'default' | 'verified' | 'suspicious' | 'hallucinated' | 'mismatch';
   icon?: React.ReactNode;
-  variant?: 'default' | 'verified' | 'suspicious' | 'hallucinated';
-  trend?: string;
 }
+
+const variantStyles = {
+  default: {
+    bg: 'rgba(59,130,246,0.07)',
+    border: 'rgba(59,130,246,0.2)',
+    text: '#60a5fa',
+    glow: '0 0 20px rgba(59,130,246,0.1)',
+  },
+  verified: {
+    bg: 'rgba(16,185,129,0.07)',
+    border: 'rgba(16,185,129,0.2)',
+    text: '#34d399',
+    glow: '0 0 20px rgba(16,185,129,0.1)',
+  },
+  suspicious: {
+    bg: 'rgba(245,158,11,0.07)',
+    border: 'rgba(245,158,11,0.2)',
+    text: '#fbbf24',
+    glow: '0 0 20px rgba(245,158,11,0.1)',
+  },
+  hallucinated: {
+    bg: 'rgba(244,63,94,0.07)',
+    border: 'rgba(244,63,94,0.2)',
+    text: '#fb7185',
+    glow: '0 0 20px rgba(244,63,94,0.1)',
+  },
+  mismatch: {
+    bg: 'rgba(249,115,22,0.07)',
+    border: 'rgba(249,115,22,0.2)',
+    text: '#fb923c',
+    glow: '0 0 20px rgba(249,115,22,0.1)',
+  },
+};
 
 export const StatCard: React.FC<StatCardProps> = ({
   label,
   value,
   sublabel,
-  icon,
   variant = 'default',
+  icon,
 }) => {
-  const variantStyles = {
-    default: {
-      border: 'border-slate-200/80',
-      badge: 'bg-slate-100 text-slate-700',
-      valueColor: 'text-slate-900',
-      accent: 'bg-blue-500',
-    },
-    verified: {
-      border: 'border-emerald-200/80',
-      badge: 'bg-emerald-50 text-emerald-700',
-      valueColor: 'text-emerald-700',
-      accent: 'bg-emerald-500',
-    },
-    suspicious: {
-      border: 'border-amber-200/80',
-      badge: 'bg-amber-50 text-amber-800',
-      valueColor: 'text-amber-700',
-      accent: 'bg-amber-500',
-    },
-    hallucinated: {
-      border: 'border-rose-200/80',
-      badge: 'bg-rose-50 text-rose-700',
-      valueColor: 'text-rose-700',
-      accent: 'bg-rose-500',
-    },
-  };
+  const [displayValue, setDisplayValue] = useState(0);
+  const styles = variantStyles[variant];
 
-  const currentVariant = variantStyles[variant];
+  // Animate counter on mount
+  useEffect(() => {
+    let start = 0;
+    const duration = 600;
+    const step = Math.ceil(value / (duration / 16));
+    const timer = setInterval(() => {
+      start += step;
+      if (start >= value) {
+        setDisplayValue(value);
+        clearInterval(timer);
+      } else {
+        setDisplayValue(start);
+      }
+    }, 16);
+    return () => clearInterval(timer);
+  }, [value]);
 
   return (
-    <Card className={`p-4 transition-all relative overflow-hidden ${currentVariant.border}`}>
-      <div className={`absolute top-0 left-0 right-0 h-0.5 ${currentVariant.accent}`} />
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-          {label}
-        </span>
+    <div
+      className="rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5"
+      style={{
+        background: styles.bg,
+        border: `1px solid ${styles.border}`,
+        boxShadow: styles.glow,
+      }}
+    >
+      {/* Icon + Label row */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">{label}</span>
         {icon && (
-          <div className={`p-1.5 rounded-lg ${currentVariant.badge}`}>
-            {icon}
+          <div className="p-1.5 rounded-lg" style={{ background: styles.bg, border: `1px solid ${styles.border}` }}>
+            <span style={{ color: styles.text }}>{icon}</span>
           </div>
         )}
       </div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className={`text-2xl font-bold tracking-tight ${currentVariant.valueColor}`}>
-          {value}
-        </span>
-        {sublabel && (
-          <span className="text-xs text-slate-400 font-normal">
-            {sublabel}
-          </span>
-        )}
+
+      {/* Big number */}
+      <div className="stat-number text-3xl" style={{ color: styles.text }}>
+        {displayValue.toLocaleString()}
       </div>
-    </Card>
+
+      {/* Sublabel */}
+      {sublabel && (
+        <p className="mt-1.5 text-2xs text-slate-500">{sublabel}</p>
+      )}
+    </div>
   );
 };
