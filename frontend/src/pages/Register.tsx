@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { Shield, Mail, Lock, User, ArrowRight, Sun, Moon } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
+import { useTheme } from '../contexts/ThemeContext';
 
 export const Register: React.FC = () => {
   const [name, setName] = useState('');
@@ -12,6 +13,7 @@ export const Register: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,64 +29,158 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
-      style={{ background: 'var(--bg-base)' }}>
-      <div className="absolute top-1/4 right-1/4 w-80 h-80 rounded-full opacity-25 blur-3xl pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.25), transparent)' }} />
+    <div className="min-h-screen flex relative" style={{ background: 'var(--bg-base)' }}>
+      {/* Theme toggle — top right */}
+      <button
+        id="register-theme-toggle"
+        onClick={toggleTheme}
+        className="absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors"
+        style={{
+          background: 'rgba(128,128,128,0.06)',
+          border: '1px solid var(--border-subtle)',
+          color: 'var(--text-muted)',
+        }}
+        aria-label="Toggle theme"
+        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
+      {/* ── Left panel: branding ── */}
+      <div
+        className="hidden lg:flex flex-col justify-between w-[420px] flex-shrink-0 px-10 py-10"
+        style={{ borderRight: '1px solid var(--border-subtle)' }}
+      >
+        <div className="flex items-center gap-2.5">
+          <div
+            className="w-7 h-7 rounded-lg flex items-center justify-center"
+            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-default)' }}
+          >
+            <Shield className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+          </div>
+          <span className="font-display font-semibold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            VeriCite
+          </span>
+        </div>
 
-      <div className="relative w-full max-w-sm animate-slide-up">
-        <div style={{
-          background: 'rgba(16,22,38,0.95)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: '24px',
-          boxShadow: '0 30px 80px rgba(0,0,0,0.5)',
-          backdropFilter: 'blur(20px)',
-        }}>
-          <div className="px-8 pt-8 pb-6 text-center" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-            <div className="inline-flex p-3 rounded-2xl mb-4 animate-float"
-              style={{ background: 'linear-gradient(135deg, #6366f1, #3b82f6)', boxShadow: '0 8px 25px rgba(99,102,241,0.4)' }}>
-              <ShieldCheck className="w-7 h-7 text-white" />
+        <div className="space-y-4">
+          <h1 className="text-3xl font-semibold tracking-tight leading-snug" style={{ color: 'var(--text-primary)' }}>
+            Start verifying
+            <br />
+            <span style={{ color: 'var(--text-muted)' }}>with confidence.</span>
+          </h1>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Join researchers and academics using VeriCite to maintain citation integrity across student essays and research papers.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          {['Neuro-symbolic engine', 'Cross-database lookup', 'Instant PDF analysis'].map((feat) => (
+            <div key={feat} className="flex items-center gap-2">
+              <div className="w-1 h-1 rounded-full" style={{ background: 'var(--text-xmuted)' }} />
+              <span className="text-xs font-mono" style={{ color: 'var(--text-xmuted)' }}>{feat}</span>
             </div>
-            <h1 className="font-display text-2xl font-bold text-white">VeriCite</h1>
-            <p className="text-xs text-slate-500 mt-1.5">Create your research account</p>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Right panel: register form ── */}
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-10">
+        {/* Mobile brand */}
+        <div className="lg:hidden flex items-center gap-2 mb-10">
+          <div
+            className="w-7 h-7 rounded-lg flex items-center justify-center"
+            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-default)' }}
+          >
+            <Shield className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+          </div>
+          <span className="font-display font-semibold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            VeriCite
+          </span>
+        </div>
+
+        <div className="w-full max-w-sm animate-slide-up">
+          <div className="mb-7">
+            <h2 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              Create account
+            </h2>
+            <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+              Set up your research account
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="px-8 py-6 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-base font-display font-bold text-white">Get started</h2>
-              <p className="text-xs text-slate-500">Join VeriCite to start verifying citations</p>
+          {error && (
+            <div
+              className="mb-5 px-4 py-3 rounded-lg text-xs"
+              style={{
+                background: 'rgba(239,68,68,0.07)',
+                border: '1px solid rgba(239,68,68,0.18)',
+                color: 'var(--status-hallucinated)',
+              }}
+            >
+              {error}
             </div>
+          )}
 
-            {error && (
-              <div className="p-3 rounded-xl text-xs text-rose-400"
-                style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)' }}>
-                {error}
-              </div>
-            )}
-
-            <Input type="text" placeholder="Dr. Jane Smith" value={name}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              id="register-name"
+              type="text"
+              placeholder="Dr. Jane Smith"
+              value={name}
               onChange={(e) => setName(e.target.value)}
-              leftIcon={<User className="w-3.5 h-3.5" />} label="Full Name" required />
-            <Input type="email" placeholder="your@institution.edu" value={email}
+              leftIcon={<User className="w-3.5 h-3.5" />}
+              label="Full name"
+              required
+            />
+            <Input
+              id="register-email"
+              type="email"
+              placeholder="you@institution.edu"
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
-              leftIcon={<Mail className="w-3.5 h-3.5" />} label="Email" required />
-            <Input type="password" placeholder="Min. 6 characters" value={password}
+              leftIcon={<Mail className="w-3.5 h-3.5" />}
+              label="Email"
+              required
+            />
+            <Input
+              id="register-password"
+              type="password"
+              placeholder="Min. 6 characters"
+              value={password}
               onChange={(e) => setPassword(e.target.value)}
-              leftIcon={<Lock className="w-3.5 h-3.5" />} label="Password" required />
+              leftIcon={<Lock className="w-3.5 h-3.5" />}
+              label="Password"
+              helper="At least 6 characters"
+              required
+            />
 
-            <Button type="submit" loading={loading} className="w-full" size="md"
-              rightIcon={<ArrowRight className="w-4 h-4" />}>
-              Create Account
+            <Button
+              id="register-submit-btn"
+              type="submit"
+              loading={loading}
+              className="w-full"
+              size="lg"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              Create account
             </Button>
+          </form>
 
-            <p className="text-center text-xs text-slate-500">
+          <div className="mt-6 pt-6" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+            <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
               Already have an account?{' '}
-              <button type="button" onClick={() => navigate('/login')}
-                className="text-blue-400 hover:text-blue-300 font-semibold transition-colors">
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="font-medium transition-colors"
+                style={{ color: 'var(--text-secondary)' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+              >
                 Sign in
               </button>
             </p>
-          </form>
+          </div>
         </div>
       </div>
     </div>

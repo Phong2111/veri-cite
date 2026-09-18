@@ -1,31 +1,54 @@
 import React from 'react';
+import { clsx } from 'clsx';
 
-interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+interface CardProps {
+  children: React.ReactNode;
+  className?: string;
   hoverable?: boolean;
-  glow?: 'blue' | 'emerald' | 'rose' | 'amber' | 'none';
+  onClick?: () => void;
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'flat' | 'inset';
+  glow?: 'verified' | 'suspicious' | 'hallucinated' | 'none';
 }
+
+const paddingMap = {
+  none: '',
+  sm: 'p-4',
+  md: 'p-5',
+  lg: 'p-6',
+};
 
 export const Card: React.FC<CardProps> = ({
   children,
-  className = '',
+  className,
   hoverable = false,
+  onClick,
+  padding = 'md',
+  variant = 'default',
   glow = 'none',
-  ...props
 }) => {
-  const glowClass = {
-    blue: 'hover:shadow-glow-blue hover:border-blue-500/25',
-    emerald: 'hover:shadow-glow-emerald hover:border-emerald-500/25',
-    rose: 'hover:shadow-glow-rose hover:border-rose-500/25',
-    amber: 'hover:shadow-glow-amber hover:border-amber-500/25',
-    none: '',
-  }[glow];
+  const glowStyle =
+    glow === 'verified'
+      ? { borderColor: 'rgba(34,197,94,0.20)' }
+      : glow === 'suspicious'
+      ? { borderColor: 'rgba(245,158,11,0.20)' }
+      : glow === 'hallucinated'
+      ? { borderColor: 'rgba(239,68,68,0.20)' }
+      : {};
 
   return (
     <div
-      className={`glass p-5 transition-all duration-200 ${
-        hoverable ? `cursor-pointer hover:bg-dark-elevated/90 ${glowClass} hover:-translate-y-0.5` : ''
-      } ${className}`}
-      {...props}
+      className={clsx(
+        variant === 'flat' ? 'card-flat' : variant === 'inset' ? 'card-inset' : 'card',
+        paddingMap[padding],
+        hoverable && 'cursor-pointer',
+        className
+      )}
+      style={glowStyle}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => e.key === 'Enter' && onClick() : undefined}
     >
       {children}
     </div>

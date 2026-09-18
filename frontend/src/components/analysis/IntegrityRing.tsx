@@ -16,7 +16,7 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
   useEffect(() => {
     const timeout = setTimeout(() => {
       const start = performance.now();
-      const duration = 1000;
+      const duration = 900;
       const target = Math.min(Math.max(score, 0), 100);
 
       const animate = (now: number) => {
@@ -29,7 +29,7 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
       };
 
       requestAnimationFrame(animate);
-    }, 150);
+    }, 100);
     return () => clearTimeout(timeout);
   }, [score]);
 
@@ -38,13 +38,13 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
   const strokeDashoffset = circumference - (animatedScore / 100) * circumference;
 
   const getTheme = (s: number) => {
-    if (s >= 80) return { stroke: '#10b981', glow: '#10b981', text: '#34d399', label: 'Excellent' };
-    if (s >= 65) return { stroke: '#3b82f6', glow: '#3b82f6', text: '#60a5fa', label: 'Good' };
-    if (s >= 50) return { stroke: '#f59e0b', glow: '#f59e0b', text: '#fbbf24', label: 'Warning' };
-    return { stroke: '#f43f5e', glow: '#f43f5e', text: '#fb7185', label: 'Critical' };
+    if (s >= 80) return { stroke: 'var(--status-verified)',     text: 'var(--status-verified)' };
+    if (s >= 65) return { stroke: 'var(--status-suspicious)',  text: 'var(--status-suspicious)' };
+    if (s >= 50) return { stroke: 'var(--status-suspicious)',  text: 'var(--status-suspicious)' };
+    return           { stroke: 'var(--status-hallucinated)', text: 'var(--status-hallucinated)' };
   };
 
-  const theme = getTheme(animatedScore);
+  const theme = getTheme(score);
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
@@ -52,14 +52,13 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
         className="transform -rotate-90"
         width={size}
         height={size}
-        style={{ filter: `drop-shadow(0 0 8px ${theme.glow}30)` }}
       >
         {/* Track */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="rgba(255,255,255,0.06)"
+          stroke="var(--border-subtle)"
           strokeWidth={strokeWidth}
           fill="transparent"
         />
@@ -74,6 +73,7 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           fill="transparent"
+          style={{ transition: 'stroke-dashoffset 0.05s linear' }}
         />
       </svg>
 
@@ -82,8 +82,8 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
         <span className="stat-number text-2xl" style={{ color: theme.text }}>
           {animatedScore}%
         </span>
-        <span className="text-2xs font-bold uppercase tracking-wider mt-0.5" style={{ color: 'rgba(100,116,139,0.8)' }}>
-          Integrity
+        <span className="text-2xs font-medium uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-xmuted)' }}>
+          Score
         </span>
       </div>
     </div>

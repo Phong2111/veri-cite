@@ -8,7 +8,15 @@ interface ProgressBarProps {
   animated?: boolean;
 }
 
-const sizeH = { xs: 'h-1', sm: 'h-1.5', md: 'h-2' };
+const sizeH = { xs: 'h-px', sm: 'h-1', md: 'h-1.5' };
+
+const segmentColors: Record<string, string> = {
+  'bg-emerald-500': 'var(--status-verified)',
+  'bg-amber-500':   'var(--status-suspicious)',
+  'bg-rose-500':    'var(--status-hallucinated)',
+  'bg-orange-500':  'var(--status-mismatch)',
+  'bg-slate-500':   'var(--text-muted)',
+};
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   value,
@@ -20,26 +28,41 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   if (segments && segments.length > 0) {
     const total = segments.reduce((sum, s) => sum + s.value, 0) || 1;
     return (
-      <div className="space-y-1.5">
-        <div className={`w-full ${sizeH[size]} rounded-full overflow-hidden flex`}
-          style={{ background: 'rgba(255,255,255,0.06)' }}>
-          {segments.map((seg, i) => (
-            <div
-              key={i}
-              className={`${sizeH[size]} ${seg.color} ${animated ? 'animate-fill-bar' : ''} first:rounded-l-full last:rounded-r-full`}
-              style={{ width: `${(seg.value / total) * 100}%`, '--bar-width': `${(seg.value / total) * 100}%` } as React.CSSProperties}
-              title={`${seg.label}: ${seg.value}`}
-            />
-          ))}
+      <div className="space-y-2">
+        <div
+          className={`w-full ${sizeH[size]} rounded-full overflow-hidden flex`}
+          style={{ background: 'var(--border-subtle)' }}
+        >
+          {segments.map((seg, i) => {
+            const pct = (seg.value / total) * 100;
+            const bg = segmentColors[seg.color] || seg.color;
+            return (
+              <div
+                key={i}
+                className={`${sizeH[size]} ${animated ? 'animate-fill-bar' : ''}`}
+                style={{
+                  width: `${pct}%`,
+                  background: bg,
+                  '--bar-width': `${pct}%`,
+                } as React.CSSProperties}
+                title={`${seg.label}: ${seg.value}`}
+              />
+            );
+          })}
         </div>
-        {showLabel && segments.length > 0 && (
-          <div className="flex items-center gap-3 flex-wrap">
-            {segments.map((seg, i) => (
-              <div key={i} className="flex items-center gap-1.5">
-                <div className={`w-2 h-2 rounded-full ${seg.color}`} />
-                <span className="text-2xs text-slate-500">{seg.label} ({seg.value})</span>
-              </div>
-            ))}
+        {showLabel && (
+          <div className="flex items-center gap-4 flex-wrap">
+            {segments.map((seg, i) => {
+              const bg = segmentColors[seg.color] || seg.color;
+              return (
+                <div key={i} className="flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full" style={{ background: bg }} />
+                  <span className="text-2xs" style={{ color: 'var(--text-muted)' }}>
+                    {seg.label} ({seg.value})
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -47,13 +70,15 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   }
 
   return (
-    <div className={`w-full ${sizeH[size]} rounded-full overflow-hidden`}
-      style={{ background: 'rgba(255,255,255,0.06)' }}>
+    <div
+      className={`w-full ${sizeH[size]} rounded-full overflow-hidden`}
+      style={{ background: 'var(--border-subtle)' }}
+    >
       <div
         className={`${sizeH[size]} rounded-full ${animated ? 'transition-all duration-700' : ''}`}
         style={{
           width: `${Math.min(100, Math.max(0, value))}%`,
-          background: 'linear-gradient(90deg, #3b82f6, #6366f1)',
+          background: 'var(--text-secondary)',
         }}
       />
     </div>

@@ -52,40 +52,47 @@ export const CitationTable: React.FC<CitationTableProps> = ({
   }), [citations]);
 
   const filterTabs = [
-    { key: 'ALL', label: `All (${counts.all})`, color: 'text-slate-300' },
-    { key: 'VERIFIED', label: `Verified (${counts.verified})`, color: 'text-emerald-400' },
-    { key: 'SUSPICIOUS', label: `Suspicious (${counts.suspicious})`, color: 'text-amber-400' },
-    { key: 'HALLUCINATED', label: `Hallucinated (${counts.hallucinated})`, color: 'text-rose-400' },
+    { key: 'ALL', label: 'All', count: counts.all },
+    { key: 'VERIFIED', label: 'Verified', count: counts.verified },
+    { key: 'SUSPICIOUS', label: 'Suspicious', count: counts.suspicious },
+    { key: 'HALLUCINATED', label: 'Hallucinated', count: counts.hallucinated },
   ];
 
   const getSimColor = (pct: number) =>
-    pct >= 70 ? '#34d399' : pct >= 45 ? '#fbbf24' : '#fb7185';
+    pct >= 70 ? 'var(--status-verified)' : pct >= 45 ? 'var(--status-suspicious)' : 'var(--status-hallucinated)';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        {/* Filter tabs */}
-        <div className="flex gap-1 p-1 rounded-xl overflow-x-auto"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        {/* Underline filter tabs */}
+        <div className="flex gap-0" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
           {filterTabs.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setStatusFilter(tab.key as any)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
-                statusFilter === tab.key
-                  ? `${tab.color} bg-white/8`
-                  : 'text-slate-500 hover:text-slate-300'
-              }`}
+              onClick={() => setStatusFilter(tab.key as 'ALL' | CitationStatus)}
+              className="px-3 py-2 text-xs font-medium transition-all whitespace-nowrap"
+              style={{
+                color: statusFilter === tab.key ? 'var(--text-primary)' : 'var(--text-muted)',
+                borderBottom: statusFilter === tab.key ? '1px solid var(--text-primary)' : '1px solid transparent',
+                marginBottom: '-1px',
+              }}
             >
               {tab.label}
+              <span
+                className="ml-1 text-2xs font-mono"
+                style={{ color: statusFilter === tab.key ? 'var(--text-secondary)' : 'var(--text-xmuted)' }}
+              >
+                {tab.count}
+              </span>
             </button>
           ))}
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="w-56">
+          <div className="w-52">
             <Input
+              id="citations-search"
               type="text"
               placeholder="Search citations..."
               value={searchQuery}
@@ -93,18 +100,24 @@ export const CitationTable: React.FC<CitationTableProps> = ({
               leftIcon={<Search className="w-3.5 h-3.5" />}
             />
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs flex-shrink-0"
+            style={{
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <SlidersHorizontal className="w-3 h-3" />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-xs font-medium text-slate-400 focus:outline-none cursor-pointer"
-              style={{ colorScheme: 'dark' }}
+              onChange={(e) => setSortBy(e.target.value as 'index' | 'similarity' | 'status')}
+              className="bg-transparent text-xs focus:outline-none cursor-pointer"
+              style={{ colorScheme: 'dark', color: 'var(--text-muted)' }}
             >
-              <option value="index">Default order</option>
-              <option value="similarity">Similarity score</option>
-              <option value="status">Risk severity</option>
+              <option value="index">Default</option>
+              <option value="similarity">Similarity</option>
+              <option value="status">Risk</option>
             </select>
           </div>
         </div>
@@ -114,20 +127,25 @@ export const CitationTable: React.FC<CitationTableProps> = ({
       {filteredCitations.length === 0 ? (
         <EmptyState
           icon={<Search className="w-6 h-6" />}
-          title="No citations match your filter"
-          description="Try adjusting your search or switching filter tabs."
-          actionLabel="Reset filters"
+          title="No citations match"
+          description="Try adjusting your search or filter."
+          actionLabel="Reset"
           onAction={() => { setStatusFilter('ALL'); setSearchQuery(''); }}
         />
       ) : (
-        <div className="glass rounded-2xl overflow-hidden">
+        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border-subtle)' }}>
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                  {['#', 'Citation Marker', 'Referenced Source', 'Semantic Match', 'Status', ''].map((h, i) => (
-                    <th key={i}
-                      className={`py-3 px-4 text-2xs font-semibold uppercase tracking-wider text-slate-500 ${i === 0 ? 'text-center w-10' : i === 3 ? 'w-36' : i === 4 ? 'w-32' : i === 5 ? 'text-right w-16' : ''}`}>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.015)' }}>
+                  {['#', 'Citation marker', 'Referenced source', 'Semantic match', 'Status', ''].map((h, i) => (
+                    <th
+                      key={i}
+                      className={`py-2.5 px-4 font-medium text-2xs uppercase tracking-wider text-left ${
+                        i === 0 ? 'text-center w-10' : i === 3 ? 'w-36' : i === 4 ? 'w-32' : i === 5 ? 'text-right w-14' : ''
+                      }`}
+                      style={{ color: 'var(--text-xmuted)' }}
+                    >
                       {h}
                     </th>
                   ))}
@@ -143,54 +161,61 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                     <tr
                       key={citation.id}
                       onClick={() => onSelectCitation(citation)}
-                      className={`cursor-pointer group transition-all ${isSelected ? 'table-row-selected' : 'table-row-dark'}`}
+                      className={`cursor-pointer group transition-all ${isSelected ? 'table-row-selected' : 'table-row'}`}
                     >
-                      <td className="py-3.5 px-4 text-center text-slate-600 font-mono">#{index + 1}</td>
+                      <td className="py-3 px-4 text-center font-mono text-2xs" style={{ color: 'var(--text-xmuted)' }}>
+                        {index + 1}
+                      </td>
 
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-200 group-hover:text-blue-400 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-medium transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
                           {citation.marker}
                         </div>
-                        <div className="text-slate-500 text-2xs mt-0.5 line-clamp-1">
+                        <div className="text-2xs mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
                           {citation.authors.join(', ')}{citation.year ? ` (${citation.year})` : ''}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 max-w-[260px]">
-                        <div className="font-medium text-slate-300 line-clamp-1 group-hover:text-blue-400 transition-colors">
+                      <td className="py-3 px-4 max-w-[240px]">
+                        <div className="font-medium line-clamp-1 transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
                           {citation.title}
                         </div>
                         {citation.venue && (
-                          <div className="text-slate-600 text-2xs italic mt-0.5 line-clamp-1">{citation.venue}</div>
+                          <div className="text-2xs italic mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
+                            {citation.venue}
+                          </div>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         {simPercent !== null ? (
-                          <div className="space-y-1.5">
-                            <span className="font-bold text-xs" style={{ color: getSimColor(simPercent) }}>
+                          <div className="space-y-1">
+                            <span className="font-mono font-semibold text-xs" style={{ color: getSimColor(simPercent) }}>
                               {simPercent}%
                             </span>
-                            <div className="w-20 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                              <div className="h-full rounded-full"
-                                style={{ width: `${simPercent}%`, background: getSimColor(simPercent) }} />
+                            <div className="w-16 h-1 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
+                              <div
+                                className="h-full rounded-full"
+                                style={{ width: `${simPercent}%`, background: getSimColor(simPercent) }}
+                              />
                             </div>
                           </div>
                         ) : (
-                          <span className="text-slate-700 font-mono">—</span>
+                          <span className="font-mono" style={{ color: 'var(--text-xmuted)' }}>—</span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-4">
                         <CitationBadge status={citation.status} size="sm" />
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); onSelectCitation(citation); }}
-                          className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-600 hover:text-blue-400 transition-colors group-hover:text-blue-400"
+                          className="inline-flex items-center gap-0.5 text-2xs font-medium transition-colors group-hover:text-white"
+                          style={{ color: 'var(--text-muted)' }}
                         >
-                          <span>View</span>
+                          View
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </td>

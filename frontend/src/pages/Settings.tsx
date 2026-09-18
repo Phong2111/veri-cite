@@ -12,25 +12,22 @@ const Toggle: React.FC<ToggleProps> = ({ checked, onChange, id }) => (
     id={id}
     type="button"
     onClick={() => onChange(!checked)}
-    className={`relative w-11 h-6 rounded-full transition-all duration-200 flex-shrink-0 ${checked ? 'bg-blue-600' : 'bg-white/10'}`}
-    style={{ border: `1px solid ${checked ? 'rgba(59,130,246,0.5)' : 'rgba(255,255,255,0.12)'}` }}
+    className="relative w-10 h-[22px] rounded-full transition-all duration-200 flex-shrink-0"
+    style={{
+      background: checked ? 'rgba(250,250,250,0.85)' : 'rgba(255,255,255,0.08)',
+      border: `1px solid ${checked ? 'rgba(255,255,255,0.4)' : 'var(--border-default)'}`,
+    }}
     aria-checked={checked}
     role="switch"
   >
-    <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${checked ? 'translate-x-5' : ''}`} />
+    <span
+      className={`absolute top-0.5 w-4 h-4 rounded-full transition-all duration-200 shadow-sm`}
+      style={{
+        left: checked ? 'calc(100% - 18px)' : '2px',
+        background: checked ? 'var(--bg-base)' : 'var(--text-muted)',
+      }}
+    />
   </button>
-);
-
-const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; subtitle?: string }> = ({ icon, title, subtitle }) => (
-  <div className="flex items-start gap-3 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-    <div className="p-2 rounded-xl mt-0.5" style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)' }}>
-      <span className="text-blue-400">{icon}</span>
-    </div>
-    <div>
-      <h2 className="text-sm font-display font-bold text-white">{title}</h2>
-      {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
-    </div>
-  </div>
 );
 
 export const Settings: React.FC = () => {
@@ -67,129 +64,203 @@ export const Settings: React.FC = () => {
   const thresholdPct = Math.round(((similarityThreshold - 0.20) / 0.60) * 100);
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-white tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">Configure analysis thresholds, citation styles, and profile preferences.</p>
+    <div className="max-w-2xl space-y-0">
+      {/* Header */}
+      <div className="page-header">
+        <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          Settings
+        </h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+          Analysis thresholds, citation styles, and preferences.
+        </p>
       </div>
 
       {savedSuccess && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl text-sm animate-slide-up"
-          style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
-          <Check className="w-4 h-4 text-emerald-400" />
-          <span className="text-emerald-400 font-semibold">Settings saved successfully!</span>
+        <div
+          className="flex items-center gap-2.5 px-4 py-3 rounded-lg text-xs animate-slide-up mb-5"
+          style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.18)' }}
+        >
+          <Check className="w-3.5 h-3.5" style={{ color: 'var(--status-verified)' }} />
+          <span style={{ color: 'var(--status-verified)' }}>Settings saved</span>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-5">
-        {/* Profile Section */}
-        <div className="glass rounded-2xl p-6 space-y-5">
-          <SectionHeader
-            icon={<UserIcon className="w-4 h-4" />}
-            title="Lecturer Profile"
-            subtitle="Your institutional identity displayed in audit reports"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label="Full Name" type="text" value={name} onChange={(e) => setName(e.target.value)} />
-            <Input label="Institutional Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <form onSubmit={handleSave} className="space-y-0">
+        {/* ── Profile section ── */}
+        <section className="py-7" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 mb-5">
+            <UserIcon className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+            <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Profile</h2>
           </div>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              id="settings-name"
+              label="Full name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Input
+              id="settings-email"
+              label="Email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+        </section>
 
-        {/* Analysis Settings */}
-        <div className="glass rounded-2xl p-6 space-y-6">
-          <SectionHeader
-            icon={<Sliders className="w-4 h-4" />}
-            title="Analysis Configuration"
-            subtitle="Controls how the neuro-symbolic pipeline classifies citations"
-          />
+        {/* ── Analysis settings ── */}
+        <section className="py-7" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 mb-5">
+            <Sliders className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+            <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Analysis</h2>
+          </div>
 
-          {/* Citation Style */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-3">Default Citation Parsing Style</label>
-            <div className="flex gap-3 max-w-xs">
+          {/* Citation style */}
+          <div className="mb-6">
+            <label className="block text-xs font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
+              Citation parsing style
+            </label>
+            <div className="flex gap-2 max-w-xs">
               {(['APA', 'IEEE'] as CitationStyle[]).map((style) => (
-                <label key={style}
-                  className={`flex items-center gap-2.5 flex-1 p-3 rounded-xl border cursor-pointer transition-all ${
-                    citationStyle === style
-                      ? 'text-blue-300'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
+                <label
+                  key={style}
+                  className="flex items-center gap-2.5 flex-1 px-4 py-3 rounded-lg border cursor-pointer transition-all"
                   style={{
-                    background: citationStyle === style ? 'rgba(59,130,246,0.08)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${citationStyle === style ? 'rgba(59,130,246,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                  }}>
-                  <input type="radio" name="citationStyle" checked={citationStyle === style}
-                    onChange={() => setCitationStyle(style)} className="sr-only" />
-                  <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${citationStyle === style ? 'border-blue-500 bg-blue-500/30' : 'border-slate-600'}`}>
-                    {citationStyle === style && <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />}
+                    background: citationStyle === style ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.02)',
+                    border: `1px solid ${citationStyle === style ? 'var(--border-strong)' : 'var(--border-subtle)'}`,
+                    color: citationStyle === style ? 'var(--text-primary)' : 'var(--text-muted)',
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="citationStyle"
+                    checked={citationStyle === style}
+                    onChange={() => setCitationStyle(style)}
+                    className="sr-only"
+                  />
+                  <div
+                    className="w-3.5 h-3.5 rounded-full border flex items-center justify-center"
+                    style={{
+                      borderColor: citationStyle === style ? 'var(--text-secondary)' : 'var(--text-xmuted)',
+                    }}
+                  >
+                    {citationStyle === style && (
+                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--text-secondary)' }} />
+                    )}
                   </div>
-                  <span className="text-xs font-semibold">{style === 'APA' ? 'APA 7th' : 'IEEE'}</span>
+                  <span className="text-xs font-medium">{style === 'APA' ? 'APA 7th' : 'IEEE'}</span>
                 </label>
               ))}
             </div>
           </div>
 
-          {/* Similarity Threshold Slider */}
-          <div className="pt-5 space-y-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          {/* Similarity threshold */}
+          <div className="space-y-3 pt-5" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <div className="flex items-center justify-between">
-              <label htmlFor="threshold-range" className="text-xs font-semibold text-slate-300">
-                Semantic Similarity Threshold
+              <label htmlFor="threshold-range" className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Semantic similarity threshold
               </label>
-              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg text-blue-400"
-                style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)' }}>
+              <span
+                className="font-mono text-xs font-semibold px-2 py-0.5 rounded"
+                style={{
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
                 {similarityThreshold.toFixed(2)}
               </span>
             </div>
 
-            <div className="relative">
-              <input id="threshold-range" type="range" min="0.20" max="0.80" step="0.05"
-                value={similarityThreshold}
-                onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
-                className="w-full h-2 rounded-full appearance-none cursor-pointer accent-blue-500"
-                style={{ background: `linear-gradient(to right, #3b82f6 ${thresholdPct}%, rgba(255,255,255,0.08) ${thresholdPct}%)` }}
-              />
+            <input
+              id="threshold-range"
+              type="range"
+              min="0.20"
+              max="0.80"
+              step="0.05"
+              value={similarityThreshold}
+              onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
+              className="w-full h-1 rounded-full appearance-none cursor-pointer"
+              style={{
+                background: `linear-gradient(to right, var(--text-secondary) ${thresholdPct}%, var(--border-subtle) ${thresholdPct}%)`,
+                accentColor: 'var(--text-primary)',
+              }}
+            />
+
+            <div className="flex justify-between text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
+              <span>0.20 (lenient)</span>
+              <span style={{ color: 'var(--text-muted)' }}>0.50 recommended</span>
+              <span>0.80 (strict)</span>
             </div>
 
-            <div className="flex justify-between text-2xs font-mono text-slate-600">
-              <span>0.20 (Lenient)</span>
-              <span className="text-blue-500">0.50 (Recommended)</span>
-              <span>0.80 (Strict)</span>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-3 rounded-xl text-2xs text-slate-400 leading-relaxed"
-              style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.12)' }}>
-              <Info className="w-3.5 h-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
-              <span>Citations verified via API but scoring below this threshold will be flagged as <strong className="text-amber-400">SUSPICIOUS</strong> (context mismatch).</span>
+            <div
+              className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-2xs leading-relaxed"
+              style={{
+                background: 'rgba(255,255,255,0.02)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-xmuted)' }} />
+              <span>
+                Citations verified via API but scoring below this threshold are flagged as{' '}
+                <strong style={{ color: 'var(--status-suspicious)' }}>SUSPICIOUS</strong> (context mismatch).
+              </span>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Notifications */}
-        <div className="glass rounded-2xl p-6 space-y-5">
-          <SectionHeader icon={<Bell className="w-4 h-4" />} title="Notifications" />
+        {/* ── Notifications ── */}
+        <section className="py-7" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+          <div className="flex items-center gap-2 mb-5">
+            <Bell className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+            <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Notifications</h2>
+          </div>
 
-          <div className="space-y-4">
+          <div className="space-y-0">
             {[
-              { id: 'notify-complete', label: 'Analysis completed alert', desc: 'Show in-app notification when essay processing finishes', checked: notifyOnComplete, onChange: setNotifyOnComplete },
-              { id: 'notify-email', label: 'Email notifications', desc: `Receive summary audit reports at ${email}`, checked: emailNotification, onChange: setEmailNotification },
+              {
+                id: 'notify-complete',
+                label: 'Analysis completed',
+                desc: 'Show in-app notification when essay processing finishes',
+                checked: notifyOnComplete,
+                onChange: setNotifyOnComplete,
+              },
+              {
+                id: 'notify-email',
+                label: 'Email notifications',
+                desc: `Receive summary reports at ${email}`,
+                checked: emailNotification,
+                onChange: setEmailNotification,
+              },
             ].map((item, i) => (
-              <label key={item.id} htmlFor={item.id}
-                className={`flex items-center justify-between gap-4 cursor-pointer ${i > 0 ? 'pt-4' : ''}`}
-                style={i > 0 ? { borderTop: '1px solid rgba(255,255,255,0.06)' } : undefined}>
+              <label
+                key={item.id}
+                htmlFor={item.id}
+                className="flex items-center justify-between gap-4 cursor-pointer py-4"
+                style={i > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined}
+              >
                 <div>
-                  <p className="text-sm font-semibold text-slate-200">{item.label}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
+                  <p className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{item.label}</p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{item.desc}</p>
                 </div>
                 <Toggle id={item.id} checked={item.checked} onChange={item.onChange} />
               </label>
             ))}
           </div>
-        </div>
+        </section>
 
-        {/* Save */}
-        <div className="flex justify-end">
-          <Button type="submit" loading={isSaving} leftIcon={<Save className="w-4 h-4" />}>
-            Save Settings
+        {/* Save button */}
+        <div className="pt-6 flex justify-end">
+          <Button
+            id="settings-save-btn"
+            type="submit"
+            loading={isSaving}
+            leftIcon={<Save className="w-3.5 h-3.5" />}
+          >
+            Save settings
           </Button>
         </div>
       </form>

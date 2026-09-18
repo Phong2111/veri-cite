@@ -5,9 +5,7 @@ import {
   AlertTriangle,
   XCircle,
   FileCheck2,
-  ArrowUpRight,
   ChevronRight,
-  TrendingUp,
 } from 'lucide-react';
 import { FileUpload } from '../components/documents/FileUpload';
 import { StatCard } from '../components/ui/StatCard';
@@ -25,7 +23,7 @@ const getGreeting = () => {
 };
 
 const getIntegrityColor = (score: number) =>
-  score >= 80 ? '#34d399' : score >= 65 ? '#fbbf24' : '#fb7185';
+  score >= 80 ? 'var(--status-verified)' : score >= 65 ? 'var(--status-suspicious)' : 'var(--status-hallucinated)';
 
 export const Dashboard: React.FC = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -66,58 +64,70 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Hero Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* ── Page header ── */}
+      <div className="page-header flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'rgba(99,102,241,0.8)' }}>
+          <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--text-xmuted)' }}>
             {getGreeting()}
           </p>
-          <h1 className="font-display text-3xl font-bold text-white tracking-tight">
-            {mockCurrentUser.name.split(' ')[0]} 👋
+          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            {mockCurrentUser.name.split(' ')[0]}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-500 max-w-lg">
-            Citation integrity checker for academic essays — detect hallucinated and misattributed sources instantly.
+          <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Citation integrity checker for academic essays.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => navigate('/documents')}
-          rightIcon={<TrendingUp className="w-3.5 h-3.5" />}>
-          View all documents
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => navigate('/documents')}
+          rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+        >
+          All documents
         </Button>
       </div>
 
-      {/* Upload Section */}
-      <section>
-        <div className="flex items-center gap-3 mb-4">
-          <h2 className="text-sm font-display font-bold text-slate-200 uppercase tracking-wide">Analyze New Essay</h2>
-          <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
-          <span className="text-2xs px-2.5 py-1 rounded-full font-medium text-blue-400"
-            style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)' }}>
-            PDF text-based
+      {/* ── Upload section ── */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+            Analyze essay
+          </h2>
+          <div className="flex-1 section-divider" />
+          <span
+            className="text-2xs px-2 py-0.5 rounded font-mono"
+            style={{
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-xmuted)',
+            }}
+          >
+            PDF
           </span>
         </div>
         <FileUpload onAnalyze={handleAnalyzeEssay} isLoading={isAnalyzing} />
       </section>
 
-      {/* Stats Overview */}
-      <section>
-        <div className="flex items-center gap-3 mb-4">
-          <h2 className="text-sm font-display font-bold text-slate-200 uppercase tracking-wide">
-            Citation Overview
+      {/* ── Stats ── */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+            Overview
           </h2>
-          <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+          <div className="flex-1 section-divider" />
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard
-            label="Total Checked"
+            label="Total Citations"
             value={stats.totalCitations || 32}
-            sublabel={`across ${documents.length || 3} essays`}
+            sublabel={`${documents.length || 3} essays analyzed`}
             variant="default"
             icon={<FileCheck2 className="w-4 h-4" />}
           />
           <StatCard
             label="Verified"
             value={stats.verified || 27}
-            sublabel="authentic & accurate"
+            sublabel="authentic sources"
             variant="verified"
             icon={<CheckCircle2 className="w-4 h-4" />}
           />
@@ -131,33 +141,48 @@ export const Dashboard: React.FC = () => {
           <StatCard
             label="Hallucinated"
             value={stats.hallucinated || 1}
-            sublabel="no matching source"
+            sublabel="no source found"
             variant="hallucinated"
             icon={<XCircle className="w-4 h-4" />}
           />
         </div>
       </section>
 
-      {/* Recent Analyses */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
+      {/* ── Recent analyses ── */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-display font-bold text-slate-200 uppercase tracking-wide">Recent Analyses</h2>
-            <div className="h-px w-16" style={{ background: 'rgba(255,255,255,0.06)' }} />
+            <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
+              Recent analyses
+            </h2>
+            <div className="h-px w-12 section-divider" />
           </div>
-          <Button variant="ghost" size="xs" onClick={() => navigate('/documents')}
-            rightIcon={<ArrowUpRight className="w-3.5 h-3.5" />}>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => navigate('/documents')}
+            rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+          >
             View all
           </Button>
         </div>
 
-        <div className="glass rounded-2xl overflow-hidden">
+        <div
+          className="rounded-xl overflow-hidden"
+          style={{ border: '1px solid var(--border-subtle)' }}
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                  {['Document', 'Analyzed', 'Citations', 'Verified', 'Suspicious', 'Hallucinated', 'Integrity', ''].map((h, i) => (
-                    <th key={i} className={`py-3 px-4 text-2xs font-semibold uppercase tracking-wider text-slate-500 ${i > 2 && i < 7 ? 'text-center' : i === 7 ? 'text-right' : 'text-left'}`}>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.015)' }}>
+                  {['Document', 'Date', 'Citations', 'Verified', 'Flagged', 'Integrity', ''].map((h, i) => (
+                    <th
+                      key={i}
+                      className={`py-2.5 px-4 font-medium text-2xs uppercase tracking-wider ${
+                        i > 1 && i < 6 ? 'text-center' : i === 6 ? 'text-right' : 'text-left'
+                      }`}
+                      style={{ color: 'var(--text-xmuted)' }}
+                    >
                       {h}
                     </th>
                   ))}
@@ -168,39 +193,47 @@ export const Dashboard: React.FC = () => {
                   <tr
                     key={doc.id}
                     onClick={() => navigate(`/reports/${doc.id}`)}
-                    className="table-row-dark cursor-pointer group"
+                    className="table-row cursor-pointer group"
                   >
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-200 truncate max-w-[200px] group-hover:text-blue-400 transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="font-medium truncate max-w-[180px] transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
                         {doc.filename}
                       </div>
-                      <span className="text-2xs text-slate-600">{doc.fileSize}</span>
+                      <span className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>{doc.fileSize}</span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">{doc.uploadDate}</td>
-                    <td className="py-3.5 px-4 text-center font-mono font-semibold text-slate-300">{doc.totalCitations}</td>
-                    <td className="py-3.5 px-4 text-center font-bold text-emerald-400">{doc.verified}</td>
-                    <td className="py-3.5 px-4 text-center font-bold text-amber-400">{doc.suspicious}</td>
-                    <td className="py-3.5 px-4 text-center font-bold text-rose-400">{doc.hallucinated}</td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-bold font-mono text-sm" style={{ color: getIntegrityColor(doc.integrityScore) }}>
+                    <td className="py-3 px-4 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                      {doc.uploadDate}
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono" style={{ color: 'var(--text-secondary)' }}>
+                      {doc.totalCitations}
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-semibold" style={{ color: 'var(--status-verified)' }}>
+                      {doc.verified}
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-semibold" style={{ color: 'var(--status-suspicious)' }}>
+                      {doc.suspicious + doc.hallucinated}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-semibold text-xs" style={{ color: getIntegrityColor(doc.integrityScore) }}>
                           {doc.integrityScore}%
                         </span>
-                        <div className="w-14 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                        <div className="w-12 h-1 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
                           <div
-                            className="h-full rounded-full transition-all"
+                            className="h-full rounded-full"
                             style={{ width: `${doc.integrityScore}%`, background: getIntegrityColor(doc.integrityScore) }}
                           />
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/reports/${doc.id}`); }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-400 transition-colors group-hover:text-blue-400"
+                        className="inline-flex items-center gap-1 text-2xs font-medium transition-colors group-hover:text-white"
+                        style={{ color: 'var(--text-muted)' }}
                       >
-                        <span>Report</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        Report
+                        <ChevronRight className="w-3 h-3" />
                       </button>
                     </td>
                   </tr>
@@ -210,8 +243,8 @@ export const Dashboard: React.FC = () => {
           </div>
 
           {documents.length === 0 && (
-            <div className="py-16 text-center text-slate-600 text-sm">
-              No documents analyzed yet. Upload your first essay above.
+            <div className="py-14 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+              No documents analyzed yet. Upload an essay above.
             </div>
           )}
         </div>

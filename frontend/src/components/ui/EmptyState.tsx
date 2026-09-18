@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from './Button';
+import { Plus } from 'lucide-react';
 
 interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -16,21 +17,31 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLabel,
   onAction,
 }) => (
-  <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
+  <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
     {icon && (
-      <div className="p-5 rounded-3xl text-slate-600 animate-float"
-        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+      <div
+        className="p-4 rounded-xl"
+        style={{
+          background: 'rgba(255,255,255,0.03)',
+          border: '1px solid var(--border-subtle)',
+          color: 'var(--text-xmuted)',
+        }}
+      >
         {icon}
       </div>
     )}
-    <div className="space-y-2">
-      <h3 className="text-base font-display font-semibold text-slate-300">{title}</h3>
+    <div className="space-y-1.5">
+      <h3 className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
+        {title}
+      </h3>
       {description && (
-        <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">{description}</p>
+        <p className="text-xs leading-relaxed max-w-xs mx-auto" style={{ color: 'var(--text-muted)' }}>
+          {description}
+        </p>
       )}
     </div>
     {actionLabel && onAction && (
-      <Button variant="outline" size="sm" onClick={onAction} className="mt-2">
+      <Button variant="secondary" size="sm" onClick={onAction} leftIcon={<Plus className="w-3.5 h-3.5" />}>
         {actionLabel}
       </Button>
     )}

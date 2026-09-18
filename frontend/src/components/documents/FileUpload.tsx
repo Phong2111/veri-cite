@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, FileText, AlertCircle, X, Zap, Shield, Cpu } from 'lucide-react';
+import { UploadCloud, FileText, AlertCircle, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 interface FileUploadProps {
@@ -16,11 +16,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onAnalyze, isLoading = f
   const handleFile = (file: File) => {
     setError(null);
     if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
-      setError('Please select a valid PDF file. Other formats are not supported.');
+      setError('Please select a valid PDF file.');
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
-      setError('File is too large. Maximum supported essay size is 25 MB.');
+      setError('File too large. Maximum size is 25 MB.');
       return;
     }
     setSelectedFile(file);
@@ -38,14 +38,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onAnalyze, isLoading = f
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const features = [
-    { icon: <Shield className="w-3.5 h-3.5" />, text: 'APA & IEEE citation formats' },
-    { icon: <Cpu className="w-3.5 h-3.5" />, text: 'Neuro-symbolic AI analysis' },
-    { icon: <Zap className="w-3.5 h-3.5" />, text: '3-layer verification pipeline' },
-  ];
-
   return (
-    <div className="w-full space-y-3">
+    <div className="w-full space-y-2.5">
       <input
         type="file"
         ref={fileInputRef}
@@ -60,99 +54,109 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onAnalyze, isLoading = f
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={(e) => { e.preventDefault(); setDragOver(false); }}
           onClick={() => fileInputRef.current?.click()}
-          className={`upload-zone rounded-2xl cursor-pointer p-10 flex flex-col items-center justify-center text-center gap-4 transition-all duration-300 ${dragOver ? 'drag-over' : ''}`}
-          style={{ minHeight: '220px' }}
+          className={`upload-zone cursor-pointer px-8 py-10 flex flex-col items-center justify-center text-center gap-4 ${dragOver ? 'drag-over' : ''}`}
+          style={{ minHeight: '180px' }}
         >
-          {/* Floating upload icon */}
-          <div className="relative">
-            <div
-              className={`p-5 rounded-3xl transition-all duration-300 ${dragOver ? 'animate-float' : ''}`}
-              style={{
-                background: dragOver
-                  ? 'rgba(59,130,246,0.2)'
-                  : 'rgba(59,130,246,0.08)',
-                border: '1px solid rgba(59,130,246,0.25)',
-              }}
-            >
-              <UploadCloud className={`w-10 h-10 transition-colors duration-300 ${dragOver ? 'text-blue-400' : 'text-blue-500/70'}`} />
-            </div>
-            {/* Pulse rings when dragging */}
-            {dragOver && (
-              <>
-                <div className="absolute inset-0 rounded-3xl border border-blue-500/30 animate-ping" />
-              </>
-            )}
+          <div
+            className="p-3.5 rounded-xl transition-all duration-200"
+            style={{
+              background: dragOver ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <UploadCloud
+              className="w-7 h-7 transition-colors duration-200"
+              style={{ color: dragOver ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+            />
           </div>
 
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-200">
-              {dragOver ? 'Drop it here!' : 'Drag & drop your essay PDF'}
+            <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+              {dragOver ? 'Release to upload' : 'Drag PDF here or click to browse'}
             </p>
-            <p className="text-xs text-slate-500">
-              or{' '}
-              <span className="text-blue-400 underline underline-offset-2 cursor-pointer hover:text-blue-300 transition-colors">
-                browse files
-              </span>
-              {' '}— max 25 MB
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              APA and IEEE formats · Max 25 MB
             </p>
           </div>
 
-          {/* Feature chips */}
-          <div className="flex flex-wrap gap-2 justify-center">
-            {features.map((f, i) => (
-              <div key={i} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-medium text-slate-500"
-                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                <span className="text-slate-600">{f.icon}</span>
-                {f.text}
-              </div>
+          {/* Capability chips */}
+          <div className="flex flex-wrap gap-1.5 justify-center">
+            {['APA 7th', 'IEEE', 'CrossRef', 'Semantic Scholar'].map((tag) => (
+              <span
+                key={tag}
+                className="text-2xs px-2 py-0.5 rounded font-mono"
+                style={{
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-xmuted)',
+                }}
+              >
+                {tag}
+              </span>
             ))}
           </div>
         </div>
       ) : (
-        <div className="glass rounded-2xl p-5 space-y-4 animate-slide-up">
+        <div
+          className="p-4 rounded-xl flex flex-col gap-3 animate-slide-up"
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
+        >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="p-3 rounded-2xl flex-shrink-0"
-                style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)' }}>
-                <FileText className="w-6 h-6 text-blue-400" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="p-2.5 rounded-lg flex-shrink-0"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-subtle)' }}
+              >
+                <FileText className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-200 truncate">{selectedFile.name}</p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                  {selectedFile.name}
+                </p>
+                <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                  <span className="ml-2 text-emerald-400">✓ Ready for analysis</span>
+                  <span className="ml-2" style={{ color: 'var(--status-verified)' }}>Ready</span>
                 </p>
               </div>
             </div>
             <button
               onClick={clearFile}
               disabled={isLoading}
-              className="p-1.5 rounded-xl text-slate-600 hover:text-slate-300 hover:bg-white/8 transition-colors flex-shrink-0"
+              className="p-1 rounded transition-colors flex-shrink-0"
+              style={{ color: 'var(--text-muted)' }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="pt-3 flex items-center justify-between"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-            <span className="text-2xs text-slate-500">
-              Extracts in-text citations & references list
+          <div className="flex items-center justify-between pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+            <span className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
+              Extracts in-text citations and reference list
             </span>
             <Button
-              size="md"
+              id="analyze-essay-btn"
+              size="sm"
               onClick={() => onAnalyze(selectedFile)}
               loading={isLoading}
             >
-              {isLoading ? 'Analyzing…' : 'Analyze Essay'}
+              {isLoading ? 'Analyzing' : 'Analyze essay'}
             </Button>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2.5 p-3.5 rounded-xl text-xs"
-          style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.2)', color: '#fb7185' }}>
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div
+          className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs"
+          style={{
+            background: 'rgba(239,68,68,0.07)',
+            border: '1px solid rgba(239,68,68,0.18)',
+            color: 'var(--status-hallucinated)',
+          }}
+        >
+          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
