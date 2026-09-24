@@ -51,7 +51,7 @@ class CacheManager:
             return
 
         self._settings = settings or get_settings()
-        self._db_path = Path(self._settings.SQLITE_CACHE_DB_PATH)
+        self._db_path = self._settings.cache_db_path
         self._ttl_days = self._settings.CACHE_TTL_DAYS
         self._conn_lock = threading.Lock()
 

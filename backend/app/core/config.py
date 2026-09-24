@@ -62,8 +62,18 @@ class Settings(BaseSettings):
     # ─── Helpers ──────────────────────────────────────────────────────
     @property
     def cache_db_path(self) -> Path:
-        """Trả về Path object cho SQLite cache database."""
-        return Path(self.SQLITE_CACHE_DB_PATH)
+        """Trả về Path object cho SQLite cache database.
+
+        Nếu SQLITE_CACHE_DB_PATH là relative path, resolve nó relative
+        đến thư mục backend/ (thư mục chứa package backend.app),
+        không phải CWD — tránh lỗi khi uvicorn chạy từ project root.
+        """
+        raw = Path(self.SQLITE_CACHE_DB_PATH)
+        if raw.is_absolute():
+            return raw
+        # __file__ = backend/app/core/config.py  → .parents[2] = backend/
+        backend_dir = Path(__file__).resolve().parents[2]
+        return backend_dir / raw
 
     @property
     def semantic_scholar_rate(self) -> float:

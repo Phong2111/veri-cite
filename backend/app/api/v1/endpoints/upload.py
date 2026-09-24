@@ -7,6 +7,7 @@ directly to the report without an extra round-trip.
 
 import logging
 import traceback
+from typing import Any, Dict
 
 from fastapi import APIRouter, File, UploadFile, HTTPException
 
@@ -23,6 +24,64 @@ from backend.app.schemas.api_response import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+@router.get(
+    "/health/pipeline",
+    summary="Diagnose pipeline component health",
+    tags=["System"],
+)
+async def pipeline_health() -> Dict[str, Any]:
+    """
+    Kiểm tra từng thành phần của pipeline:
+    - PyMuPDF (pdf_extractor)
+    - SQLite cache
+    - sentence-transformers model
+    - NLI model
+    """
+    status: Dict[str, Any] = {}
+
+    # 1. PyMuPDF
+    try:
+        import pymupdf  # noqa
+        status["pymupdf"] = {"ok": True, "version": pymupdf.__version__}
+    except Exception as e:
+        status["pymupdf"] = {"ok": False, "error": str(e)}
+
+    # 2. SQLite cache
+    try:
+        from backend.app.db.session import CacheManager
+        cache = CacheManager()
+        stats = cache.stats()
+        status["sqlite_cache"] = {"ok": True, "stats": stats}
+    except Exception as e:
+        status["sqlite_cache"] = {"ok": False, "error": str(e), "trace": traceback.format_exc()}
+
+    # 3. Sentence-Transformers Embedder
+    try:
+        from backend.app.modules.neuro_checker.embedder import TextEmbedder
+        embedder = TextEmbedder()
+        vec = embedder.encode("test sentence", normalize=True)
+        status["embedder"] = {"ok": True, "dim": int(vec.shape[0])}
+    except Exception as e:
+        status["embedder"] = {"ok": False, "error": str(e), "trace": traceback.format_exc()}
+
+    # 4. NLI Checker
+    try:
+        from backend.app.core.config import get_settings
+        settings = get_settings()
+        if settings.NLI_ENABLED:
+            from backend.app.modules.neuro_checker.nli_checker import NLIChecker
+            nli = NLIChecker()
+            result = nli.check_entailment("The sky is blue.", "It is a clear day.")
+            status["nli"] = {"ok": True, "label": result.label}
+        else:
+            status["nli"] = {"ok": True, "note": "disabled in config"}
+    except Exception as e:
+        status["nli"] = {"ok": False, "error": str(e), "trace": traceback.format_exc()}
+
+    overall_ok = all(v.get("ok", False) for v in status.values())
+    return {"overall": "healthy" if overall_ok else "degraded", "components": status}
 
 
 @router.post(
@@ -79,10 +138,21 @@ async def upload_and_analyze(file: UploadFile = File(...)):
             run_neuro_checker=True,
         )
     except Exception as e:
-        logger.error("Pipeline error for %s: %s\n%s", file.filename, e, traceback.format_exc())
+        tb = traceback.format_exc()
+        logger.error(
+            "Pipeline error for %s:\n  Type: %s\n  Message: %s\n  Traceback:\n%s",
+            file.filename,
+            type(e).__name__,
+            str(e),
+            tb,
+        )
         raise HTTPException(
             status_code=500,
-            detail=f"Analysis pipeline failed: {str(e)}",
+            detail={
+                "error": type(e).__name__,
+                "message": str(e),
+                "hint": "Check /health/pipeline for component diagnostics",
+            },
         )
 
     # Transform to frontend-compatible full report format

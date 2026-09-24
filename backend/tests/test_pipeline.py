@@ -5,13 +5,13 @@ Integration tests cho Pipeline xử lý khép kín (DocumentPipelineService).
 from unittest.mock import MagicMock
 import pytest
 
-from backend.app.core.constants import APISource, CitationStyle, ErrorType, VerificationStatus
+from backend.app.core.constants import APISource, ErrorType, VerificationStatus
+from backend.app.schemas.citation import CitationStyle, ReferenceEntry
 from backend.app.modules.decision_engine import DecisionEngine
 from backend.app.modules.neuro_checker.similarity import SimilarityChecker, SimilarityResult
 from backend.app.modules.parser import CitationMapper, InTextParser, PDFExtractor, ReferenceListParser
 from backend.app.modules.validator.base import ExternalPaperRecord
 from backend.app.modules.validator.verification_service import VerificationResult, VerificationService
-from backend.app.schemas.citation import ReferenceEntry
 from backend.app.schemas.document import ExtractedDocument
 from backend.app.services.pipeline_service import DocumentPipelineService
 

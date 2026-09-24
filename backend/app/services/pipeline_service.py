@@ -16,8 +16,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
 from backend.app.core.config import Settings, get_settings
-from backend.app.core.constants import CitationStyle, ErrorType, VerificationStatus
+from backend.app.core.constants import ErrorType, VerificationStatus
 from backend.app.core.logging import get_logger
+from backend.app.schemas.citation import CitationStyle, InTextCitation, ReferenceEntry
 from backend.app.modules.decision_engine import (
     DecisionEngine,
     DecisionInput,
@@ -32,7 +33,6 @@ from backend.app.modules.parser.intext_parser import InTextParser
 from backend.app.modules.parser.pdf_extractor import PDFExtractor
 from backend.app.modules.parser.ref_list_parser import ReferenceListParser
 from backend.app.modules.validator.verification_service import VerificationService
-from backend.app.schemas.citation import InTextCitation, ReferenceEntry
 from backend.app.schemas.document import ExtractedDocument
 from backend.app.schemas.report import (
     CitationVerificationReport,
