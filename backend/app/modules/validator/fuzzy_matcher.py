@@ -104,19 +104,27 @@ def _normalize_author_name(name: str) -> str:
     Chuẩn hóa tên tác giả về dạng 'lastname firstinitial'.
 
     Ví dụ:
-        "Vaswani, Ashish" → "vaswani a"
-        "Ashish Vaswani"  → "vaswani a"
-        "A. Vaswani"      → "vaswani a"
+        "Vaswani, Ashish"   → "vaswani a"
+        "Ashish Vaswani"    → "vaswani a"
+        "A. Vaswani"        → "vaswani a"
+        "Mikolov et al."    → "mikolov"
+        "Hastie, T. et al." → "hastie t"
     """
     if not name:
         return ""
 
-    # Quan trọng: kiểm tra comma TRƯỚC khi strip punctuation
     raw_lower = name.strip().lower()
+    # Loại bỏ "et al." và các biến thể tương tự trước khi phân tích họ tên
+    raw_lower = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", raw_lower).strip().rstrip(".,; ")
+    if not raw_lower:
+        return ""
+
     has_comma = "," in raw_lower
 
     # Normalize (loại bỏ punctuation, collapse whitespace)
-    cleaned = _normalize_text(name)
+    cleaned = _normalize_text(raw_lower)
+    if not cleaned:
+        return ""
 
     if has_comma:
         # Format "Last, First" — split trên raw (trước normalize)
@@ -187,19 +195,35 @@ class FuzzyMatcher:
                 details="Empty title(s)",
             )
 
-        # Jaro-Winkler similarity (0-1)
+        # 1. Jaro-Winkler similarity (0-1)
         jw_score = JaroWinkler.normalized_similarity(norm_local, norm_external)
 
-        # Cho title dài, bổ sung token sort ratio
-        # (handle trường hợp thứ tự từ khác nhau)
-        if len(norm_local) > 50 or len(norm_external) > 50:
-            token_sort = fuzz.token_sort_ratio(norm_local, norm_external) / 100.0
-            # Lấy max của 2 phương pháp
-            final_score = max(jw_score, token_sort)
-            method = f"max(JW={jw_score:.3f}, TokenSort={token_sort:.3f})"
+        # 2. Token sort ratio (handle trường hợp thứ tự từ khác nhau)
+        token_sort = fuzz.token_sort_ratio(norm_local, norm_external) / 100.0
+
+        # 3. Token set ratio + Partial ratio (handle trường hợp một bên chứa phụ đề / edition / subtitle)
+        # Chỉ áp dụng khi bên ngắn hơn có ít nhất 12 ký tự và >= 2 từ
+        short_len = min(len(norm_local), len(norm_external))
+        words_count = min(len(norm_local.split()), len(norm_external.split()))
+        if short_len >= 12 and words_count >= 2:
+            token_set = fuzz.token_set_ratio(norm_local, norm_external) / 100.0
+            partial = fuzz.partial_ratio(norm_local, norm_external) / 100.0
         else:
-            final_score = jw_score
-            method = f"JW={jw_score:.3f}"
+            token_set = 0.0
+            partial = 0.0
+
+        # Nếu một bên là cụm từ con thực sự xuất hiện trong bên kia (subtitle / edition)
+        if token_set >= 0.90 and partial >= 0.85 and short_len >= 12 and words_count >= 2:
+            final_score = token_set
+            method = f"TokenSet={token_set:.3f} (partial={partial:.2f})"
+        else:
+            # Nếu token_sort quá thấp (<0.7), không tin cậy hoàn toàn vào JW prefix bonus
+            if token_sort < 0.70 and words_count >= 3:
+                final_score = token_sort
+                method = f"TokenSort={token_sort:.3f}"
+            else:
+                final_score = max(jw_score, token_sort)
+                method = f"max(JW={jw_score:.3f}, TokenSort={token_sort:.3f})"
 
         is_match = final_score >= self._title_threshold
 
@@ -284,11 +308,17 @@ class FuzzyMatcher:
                     f"{loc_name}↔{norm_external[best_idx]}={best_score:.2f}"
                 )
 
-        max_count = max(len(norm_local), len(norm_external))
-        overlap_ratio = matched_count / max_count if max_count > 0 else 0.0
-
-        # Yêu cầu ít nhất 50% overlap
-        is_match = overlap_ratio >= 0.5
+        # Trong thực tế học thuật, trích dẫn thường chỉ ghi 1-3 tác giả chính (hoặc et al.),
+        # trong khi cơ sở dữ liệu học thuật lưu toàn bộ danh sách tác giả (có thể 10-20 người).
+        # Nếu local ít tác giả hơn external, ta đánh giá dựa trên tỷ lệ tác giả local được tìm thấy.
+        if len(norm_local) <= len(norm_external):
+            overlap_ratio = matched_count / len(norm_local) if norm_local else 0.0
+            is_match = overlap_ratio >= 0.5
+            denom_desc = f"{matched_count}/{len(norm_local)} local"
+        else:
+            overlap_ratio = matched_count / len(norm_local) if norm_local else 0.0
+            is_match = (matched_count / len(norm_external) >= 0.5) and (overlap_ratio >= 0.5)
+            denom_desc = f"{matched_count}/{len(norm_local)} local (ext={len(norm_external)})"
 
         return MatchResult(
             field_name="authors",
@@ -297,7 +327,7 @@ class FuzzyMatcher:
             local_value=", ".join(local),
             external_value=", ".join(external),
             details=(
-                f"matched={matched_count}/{max_count} | "
+                f"matched={denom_desc} | "
                 f"pairs: {'; '.join(match_details[:5])}"
             ),
         )

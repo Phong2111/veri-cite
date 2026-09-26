@@ -5,6 +5,7 @@
 ---
 
 ## 📑 Mục lục
+
 1. [Giới thiệu tổng quan](#1-giới-thiệu-tổng-quan)
 2. [Những thứ cần chuẩn bị (Prerequisites)](#2-những-thứ-cần-chuẩn-bị-prerequisites)
    - [2.1. Yêu cầu hệ thống](#21-yêu-cầu-hệ-thống)
@@ -26,6 +27,7 @@
 ## 1. Giới thiệu tổng quan
 
 VeriCite kết hợp 3 tầng xử lý (**Neuro-Symbolic Architecture**) để kiểm tra tính xác thực của tài liệu tham khảo:
+
 1. **Tầng 1 (Symbolic Parser):** Dùng biểu thức chính quy (Regex) và phân tích cú pháp để bóc tách trích dẫn trong văn bản (*In-text citations*) và danh mục tài liệu tham khảo (*Reference List*) chuẩn IEEE, APA 7... từ file PDF.
 2. **Tầng 2 (Link/Existence Validator):** Truy vấn chéo các cơ sở dữ liệu học thuật mở (**CrossRef**, **Semantic Scholar**, **OpenAlex**, **arXiv**) để xác thực xem bài báo / tác giả / DOI có tồn tại trên thực tế không.
 3. **Tầng 3 (Neuro Similarity Checker):** Dùng mô hình Sentence-BERT (Embeddings) để so sánh độ tương đồng ngữ nghĩa giữa câu trích dẫn trong bài với tóm tắt (Abstract) của nguồn thực tế nhằm phát hiện trường hợp trích dẫn đúng nguồn nhưng sai ngữ cảnh.
@@ -35,6 +37,7 @@ VeriCite kết hợp 3 tầng xử lý (**Neuro-Symbolic Architecture**) để k
 ## 2. Những thứ cần chuẩn bị (Prerequisites)
 
 ### 2.1. Yêu cầu hệ thống
+
 - **Hệ điều hành:** Windows 10/11, macOS, hoặc Linux.
 - **Python:** Phiên bản **Python 3.10+** (khuyến nghị Python 3.11 hoặc 3.12 / 3.13).
 - **Node.js & npm:** (Tùy chọn) Node 18+ nếu muốn chạy phần `frontend/`.
@@ -45,6 +48,7 @@ VeriCite kết hợp 3 tầng xử lý (**Neuro-Symbolic Architecture**) để k
 Mở terminal tại thư mục gốc của dự án (`veri-cite`):
 
 #### Trên Windows (PowerShell / CMD):
+
 ```powershell
 # Tạo môi trường ảo tên .venv
 python -m venv .venv
@@ -57,6 +61,7 @@ python -m venv .venv
 ```
 
 #### Trên Linux / macOS:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -79,6 +84,7 @@ pip install -r backend/requirements.txt
 ```
 
 Nếu chạy thêm các script benchmark sinh dữ liệu với LLM hoặc mô hình embedding, cài thêm:
+
 ```bash
 pip install openai sentence-transformers scikit-learn
 ```
@@ -107,6 +113,7 @@ OPENAI_MODEL=gpt-4o-mini
 ### 2.5. Chuẩn bị dữ liệu Benchmark
 
 Dự án đã có sẵn dữ liệu benchmark trong thư mục `benchmarks/`:
+
 - `benchmarks/data/scicite.tar.gz`: Tập dữ liệu trích dẫn khoa học SciCite.
 - `benchmarks/ground_truth_dataset.json`: Dữ liệu Ground Truth gồm 30–50 bài test gắn nhãn (`VERIFIED`, `SUSPICIOUS`, `HALLUCINATED`).
 - `benchmarks/scicite_cs_samples.json`: Các mẫu citation ngành Khoa học Máy tính đã lọc.
@@ -122,6 +129,7 @@ Dự án đã có sẵn dữ liệu benchmark trong thư mục `benchmarks/`:
 Hệ thống kiểm thử sử dụng `pytest` để kiểm tra độ chính xác của các parser, validator và luồng xử lý.
 
 #### Chạy toàn bộ test suites:
+
 > ⚠️ **Quan trọng:** Luôn chạy lệnh `python -m pytest` từ thư mục gốc của dự án (`veri-cite`) để Python nhận diện đúng module `backend`.
 
 ```bash
@@ -129,11 +137,13 @@ python -m pytest
 ```
 
 #### Chạy chi tiết (Verbose) kèm in log:
+
 ```bash
 python -m pytest -v -s
 ```
 
 #### Chạy riêng từng module kiểm thử:
+
 ```bash
 # Kiểm thử bóc tách References (IEEE, APA, DOI, Unicode quotes, gãy dòng)
 python -m pytest backend/tests/test_parser.py -v
@@ -146,6 +156,7 @@ python -m pytest backend/tests/test_neuro.py -v
 ```
 
 #### Chạy một test case cụ thể:
+
 ```bash
 # Kiểm thử riêng bộ phân tích chuẩn IEEE
 python -m pytest backend/tests/test_parser.py -k "test_parse_ieee_standard" -v
@@ -175,6 +186,7 @@ Dự án cung cấp script tự động tải các bài báo học thuật theo 
 ```bash
 python benchmarks/scripts/download_papers.py
 ```
+
 - Các file PDF sau khi tải về sẽ được lưu tự động tại `benchmarks/raw_pdfs/`.
 - File manifest ghi nhận metadata sẽ được lưu tại `benchmarks/dataset_manifest.json`.
 
@@ -200,16 +212,20 @@ Khởi chạy server backend cục bộ:
 ```bash
 uvicorn backend.main:app --reload --port 8000
 ```
+
 Hoặc:
+
 ```bash
 python backend/main.py
 ```
 
 Truy cập giao diện tài liệu tương tác để test API thủ công qua trình duyệt:
+
 - **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc)
 
 Các endpoint kiểm thử chính:
+
 - `POST /api/v1/upload`: Tải file PDF tiểu luận lên hệ thống.
 - `POST /api/v1/analyze/{doc_id}`: Bắt đầu tiến trình phân tích bóc tách và đối soát.
 - `GET /api/v1/reports/{doc_id}`: Nhận kết quả báo cáo JSON / giải thích trực quan.
@@ -249,24 +265,28 @@ veri-cite/
 ## 5. Các lỗi thường gặp và cách khắc phục (Troubleshooting)
 
 ### ❌ Lỗi 1: `ModuleNotFoundError: No module named 'backend'`
+
 - **Nguyên nhân:** Chạy lệnh `pytest` trực tiếp mà không có đường dẫn module trong `PYTHONPATH`.
 - **Cách khắc phục:** Luôn chạy bằng lệnh:
   ```bash
   python -m pytest
   ```
-  hoặc thiết lập biến môi trường trước khi chạy:
-  - Trên PowerShell: `$env:PYTHONPATH="."`
+
+  hoặc thiết lập biến môi trường trước khi chạy:- Trên PowerShell: `$env:PYTHONPATH="."`
   - Trên Linux/macOS: `export PYTHONPATH=.`
 
 ### ❌ Lỗi 2: `SKIPPED [1] backend/tests/test_parser.py: Chưa có file PDF trong benchmarks/raw_pdfs...`
+
 - **Nguyên nhân:** Chưa có file PDF mẫu nào để chạy kiểm thử tích hợp thực tế.
 - **Cách khắc phục:** Chạy lệnh tải bài báo từ arXiv:
   ```bash
   python benchmarks/scripts/download_papers.py
   ```
+
   sau đó chạy lại `python -m pytest`.
 
 ### ❌ Lỗi 3: `UnicodeEncodeError` hoặc lỗi font tiếng Việt trên terminal Windows
+
 - **Nguyên nhân:** Console Windows sử dụng bảng mã mặc định không phải UTF-8.
 - **Cách khắc phục:** Chạy lệnh sau trên PowerShell trước khi chạy script:
   ```powershell
@@ -275,6 +295,7 @@ veri-cite/
   ```
 
 ### ❌ Lỗi 4: `RateLimitError` khi gọi API (OpenAI / Semantic Scholar)
-- **Cách khắc phục:** 
+
+- **Cách khắc phục:**
   - Với Semantic Scholar: Hệ thống tự động chuyển vùng dự phòng sang CrossRef hoặc OpenAlex API.
   - Với OpenAI: Đảm bảo tài khoản OpenAI còn quota khả dụng hoặc cấu hình endpoint `OPENAI_BASE_URL` trong `.env`.

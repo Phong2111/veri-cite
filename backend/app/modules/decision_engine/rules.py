@@ -157,11 +157,13 @@ class NeuroSymbolicRuleEngine:
 
         # ---------------------------------------------------------------------
         # 3. RULE_01_FABRICATED (Ưu tiên: Nguồn bịa đặt hoàn toàn - Type 1)
+        #    CHỈ khi verification_service trả về HALLUCINATED (deprecated path)
+        #    hoặc khi có đủ bằng chứng tích cực rằng source bịa đặt.
         # ---------------------------------------------------------------------
-        if v_res and (
-            v_res.status == VerificationStatus.HALLUCINATED
-            or v_res.error_type == ErrorType.TYPE_1_FABRICATED
-        ):
+        if v_res and v_res.status == VerificationStatus.HALLUCINATED:
+            # Đây là legacy path — verification_service hiện chỉ trả
+            # HALLUCINATED khi có positive evidence rất mạnh (DOI tồn tại
+            # nhưng resolve ra kết quả khác hoàn toàn).
             return RuleDecision(
                 verdict=VerificationStatus.HALLUCINATED,
                 error_type=ErrorType.TYPE_1_FABRICATED,
@@ -171,11 +173,40 @@ class NeuroSymbolicRuleEngine:
                 primary_reason="Nguồn tài liệu không tồn tại trên các cơ sở dữ liệu học thuật mở (CrossRef, Semantic Scholar, OpenAlex).",
                 matched_conditions=[
                     "v_res.status == HALLUCINATED",
-                    "sources_checked_exhausted",
+                    "positive_evidence_of_fabrication",
                 ],
                 metadata={
                     "ref_id": ref.ref_id,
                     "sources_checked": [s.value if hasattr(s, "value") else str(s) for s in v_res.sources_checked],
+                },
+            )
+
+        # ---------------------------------------------------------------------
+        # 3b. RULE_UNVERIFIED (Tra cứu thất bại / không tìm thấy)
+        #     KHÔNG tự động coi là HALLUCINATED.
+        # ---------------------------------------------------------------------
+        if v_res and v_res.status == VerificationStatus.UNVERIFIED:
+            return RuleDecision(
+                verdict=VerificationStatus.UNVERIFIED,
+                error_type=None,
+                rule_id="RULE_03B_UNVERIFIED",
+                rule_name="Verification Incomplete — Source Not Confirmed",
+                confidence=max(0.5, v_res.confidence),
+                primary_reason=(
+                    "Không thể xác minh sự tồn tại của nguồn tài liệu qua các cơ sở dữ liệu "
+                    "học thuật mở. Nguyên nhân có thể do: lỗi API, giới hạn tốc độ, nguồn "
+                    "không được index (sách, dataset, government report), hoặc thông tin tra "
+                    "cứu không đủ chính xác. Không có bằng chứng cho thấy nguồn bị bịa đặt."
+                ),
+                matched_conditions=[
+                    "v_res.status == UNVERIFIED",
+                    f"sources_checked={[s.value if hasattr(s, 'value') else str(s) for s in v_res.sources_checked]}",
+                    f"api_errors={any(a.error_message for a in v_res.lookup_details if not a.cached)}",
+                ],
+                metadata={
+                    "ref_id": ref.ref_id,
+                    "sources_checked": [s.value if hasattr(s, "value") else str(s) for s in v_res.sources_checked],
+                    "lookup_attempts": len(v_res.lookup_details),
                 },
             )
 

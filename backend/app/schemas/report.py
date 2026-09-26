@@ -137,6 +137,9 @@ class DocumentVerificationReport(BaseModel):
     unverifiable_count: int = Field(
         default=0, description="Số citation xám (UNVERIFIABLE)"
     )
+    unverified_count: int = Field(
+        default=0, description="Số citation xám nhạt (UNVERIFIED — không xác minh được do API error/coverage)"
+    )
 
     integrity_score: float = Field(
         default=0.0,

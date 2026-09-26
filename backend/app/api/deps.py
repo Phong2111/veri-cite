@@ -79,6 +79,7 @@ def _map_status(status_str: str) -> str:
         "SUSPICIOUS": "SUSPICIOUS",
         "METADATA_MISMATCH": "METADATA_MISMATCH",
         "UNVERIFIABLE": "UNVERIFIABLE",
+        "UNVERIFIED": "UNVERIFIED",
     }
     raw = str(status_str).upper().replace(" ", "_")
     return mapping.get(raw, "UNVERIFIABLE")
@@ -175,6 +176,7 @@ def transform_report_to_response(
         hallucinated=doc_report.hallucinated_count,
         metadataMismatch=doc_report.metadata_mismatch_count,
         unverifiable=doc_report.unverifiable_count,
+        unverified=getattr(doc_report, "unverified_count", 0),
         integrityScore=max(0, min(100, round(doc_report.integrity_score))),
         citations=citations,
         createdAt=now_str,

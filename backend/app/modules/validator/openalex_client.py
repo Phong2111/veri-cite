@@ -251,17 +251,25 @@ class OpenAlexClient(AcademicAPIClient):
             logger.debug("OpenAlex: title quá ngắn, bỏ qua")
             return None
 
-        # Build filter string
-        filter_parts = [f"title.search:{title.strip()}"]
+        # Clean title for search: remove commas and special punctuation
+        # OpenAlex uses commas to separate filters, so removing literal commas avoids HTTP 400
+        clean_title = re.sub(r"[,;:\'\"()\[\]]+", " ", title).strip()
+        clean_title = re.sub(r"\s+", " ", clean_title)
+        filter_parts = [f"title.search:{clean_title}"]
 
         if authors and len(authors) > 0:
-            first_author = authors[0].split(",")[0].strip()
-            if first_author and len(first_author) > 1:
-                filter_parts.append(f"author.search:{first_author}")
+            first_author = authors[0]
+            raw_clean = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", first_author, flags=re.I)
+            raw_clean = re.sub(r"[^\w\s]", " ", raw_clean).strip()
+            parts = raw_clean.split()
+            if parts:
+                surname = parts[-1] if len(parts[-1]) >= len(parts[0]) else parts[0]
+                if len(surname) > 1:
+                    filter_parts.append(f"raw_author_name.search:{surname}")
 
         params: Dict[str, Any] = {
             "filter": ",".join(filter_parts),
-            "per_page": 3,
+            "per_page": 5,
             "select": (
                 "id,doi,title,authorships,publication_year,"
                 "primary_location,abstract_inverted_index"
@@ -276,19 +284,79 @@ class OpenAlexClient(AcademicAPIClient):
 
         url = f"{_BASE_URL}/works"
         data = self._request(url, params=params)
-        if data is None:
-            return None
+        results = (data or {}).get("results", [])
 
-        results = data.get("results", [])
+        # Fallback to title-only if author filter returned no results
+        if not results and len(filter_parts) > 1:
+            logger.info("OpenAlex: 0 results with author filter, retrying with title only")
+            params["filter"] = f"title.search:{clean_title}"
+            data = self._request(url, params=params)
+            results = (data or {}).get("results", [])
+
         if not results:
             logger.info("OpenAlex: no results for title '%s'", title[:60])
             return None
 
-        record = self._parse_work(results[0])
+        # Choose best candidate by token overlap
+        query_norm = self._quick_normalize(title)
+        best_record = None
+        best_score = -1.0
+
+        for item in results:
+            rec = self._parse_work(item)
+            cand_norm = self._quick_normalize(rec.title)
+            score = self._token_overlap(query_norm, cand_norm)
+            if score > best_score:
+                best_score = score
+                best_record = rec
+
+        # Fallback: nếu score thấp (< 0.6) và title có subtitle / edition
+        if (best_record is None or best_score < 0.6) and (" - " in title or ": " in title or "–" in title or "Edition" in title):
+            cleaned_t = re.sub(r"\s*[-–,]\s*\d+\w*\s+Edition.*$", "", title, flags=re.I).strip()
+            main_title = re.split(r"\s+[-–:]\s+", cleaned_t)[0].strip()
+            if main_title and len(main_title) >= 8 and main_title != title:
+                logger.info("OpenAlex: retry search with main title '%s'", main_title[:60])
+                clean_main = re.sub(r"[,;:\'\"()\[\]]+", " ", main_title).strip()
+                clean_main = re.sub(r"\s+", " ", clean_main)
+                params["filter"] = f"title.search:{clean_main}"
+                data = self._request(url, params=params)
+                if data:
+                    retry_items = data.get("results", [])
+                    main_norm = self._quick_normalize(main_title)
+                    for item in retry_items:
+                        rec = self._parse_work(item)
+                        cand_norm = self._quick_normalize(rec.title)
+                        score = self._token_overlap(main_norm, cand_norm)
+                        if score > best_score:
+                            best_score = score
+                            best_record = rec
+
+        if best_record is None:
+            return None
+
         logger.info(
-            "OpenAlex title found: '%s' (%s) | total=%d",
-            record.title[:60],
-            record.year,
-            data.get("meta", {}).get("count", 0),
+            "OpenAlex title found: '%s' (%s, match_score=%.2f) | total=%d",
+            best_record.title[:60],
+            best_record.year,
+            best_score,
+            data.get("meta", {}).get("count", 0) if data else 0,
         )
-        return record
+        return best_record
+
+    @staticmethod
+    def _quick_normalize(text: str) -> set:
+        """Normalize title to token set for quick overlap scoring."""
+        text = re.sub(r"[^\w\s]", " ", text.lower())
+        tokens = set(text.split())
+        stop = {"a", "an", "the", "of", "and", "in", "for", "to", "on", "with", "is", "at", "by"}
+        return tokens - stop
+
+    @staticmethod
+    def _token_overlap(set_a: set, set_b: set) -> float:
+        """Jaccard-like overlap between two token sets."""
+        if not set_a or not set_b:
+            return 0.0
+        intersection = set_a & set_b
+        union = set_a | set_b
+        return len(intersection) / len(union) if union else 0.0
+

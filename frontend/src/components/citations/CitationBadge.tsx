@@ -12,6 +12,7 @@ const badgeConfig: Record<CitationStatus, { label: string; cls: string }> = {
   HALLUCINATED:      { label: 'Hallucinated',  cls: 'badge-hallucinated' },
   METADATA_MISMATCH: { label: 'Mismatch',      cls: 'badge-mismatch' },
   UNVERIFIABLE:      { label: 'Unverifiable',  cls: 'badge-unverifiable' },
+  UNVERIFIED:        { label: 'Unverified',    cls: 'badge-unverified' },
 };
 
 export const CitationBadge: React.FC<CitationBadgeProps> = ({ status, size = 'md' }) => {

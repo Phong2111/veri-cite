@@ -222,8 +222,8 @@ class CrossRefClient(AcademicAPIClient):
 
         Endpoint: GET /works?query.bibliographic={title}&query.author={author}
 
-        Trả về kết quả đầu tiên có score cao nhất.
-        CrossRef tự xếp hạng theo relevance.
+        So khớp sơ bộ title trong danh sách kết quả để chọn candidate
+        phù hợp nhất thay vì luôn lấy items[0].
         """
         if not title or len(title.strip()) < 5:
             logger.debug("CrossRef: title quá ngắn, bỏ qua")
@@ -231,7 +231,7 @@ class CrossRefClient(AcademicAPIClient):
 
         params: Dict[str, Any] = {
             "query.bibliographic": title.strip(),
-            "rows": 3,
+            "rows": 5,
             "select": (
                 "DOI,title,author,published-print,published-online,"
                 "issued,container-title,abstract,URL"
@@ -261,10 +261,70 @@ class CrossRefClient(AcademicAPIClient):
             logger.info("CrossRef: no results for title '%s'", title[:60])
             return None
 
-        # Lấy kết quả đầu tiên (highest relevance score)
-        record = self._parse_work(items[0])
+        # Chọn candidate có title khớp nhất thay vì luôn lấy items[0].
+        # CrossRef relevance ranking không phải lúc nào cũng chính xác
+        # (ví dụ: sách trả về chapter thay vì toàn bộ cuốn sách).
+        query_norm = self._quick_normalize(title)
+        best_record = None
+        best_score = -1.0
+
+        for item in items:
+            record = self._parse_work(item)
+            candidate_norm = self._quick_normalize(record.title)
+
+            # Tính token overlap nhanh
+            score = self._token_overlap(query_norm, candidate_norm)
+            logger.debug(
+                "CrossRef candidate: '%s' → score=%.2f",
+                record.title[:60], score,
+            )
+            if score > best_score:
+                best_score = score
+                best_record = record
+
+        # Fallback: nếu score thấp (< 0.6) và title có subtitle / edition, thử tìm theo main title
+        if (best_record is None or best_score < 0.6) and (" - " in title or ": " in title or "–" in title or "Edition" in title):
+            cleaned_title = re.sub(r"\s*[-–,]\s*\d+\w*\s+Edition.*$", "", title, flags=re.I).strip()
+            main_title = re.split(r"\s+[-–:]\s+", cleaned_title)[0].strip()
+            if main_title and len(main_title) >= 8 and main_title != title:
+                logger.info("CrossRef: retry search with main title '%s'", main_title[:60])
+                params["query.bibliographic"] = main_title
+                data = self._request(url, params=params)
+                if data:
+                    retry_items = data.get("message", {}).get("items", [])
+                    main_norm = self._quick_normalize(main_title)
+                    for item in retry_items:
+                        record = self._parse_work(item)
+                        cand_norm = self._quick_normalize(record.title)
+                        score = self._token_overlap(main_norm, cand_norm)
+                        if score > best_score:
+                            best_score = score
+                            best_record = record
+
+        if best_record is None:
+            return None
+
         logger.info(
-            "CrossRef title found: '%s' | score context from CrossRef",
-            record.title[:60],
+            "CrossRef title found: '%s' (match_score=%.2f) | candidates=%d",
+            best_record.title[:60], best_score, len(items),
         )
-        return record
+        return best_record
+
+    @staticmethod
+    def _quick_normalize(text: str) -> set:
+        """Normalize title to token set for quick overlap scoring."""
+        text = re.sub(r"[^\w\s]", " ", text.lower())
+        tokens = set(text.split())
+        # Remove common stop words
+        stop = {"a", "an", "the", "of", "and", "in", "for", "to", "on", "with", "is", "at", "by"}
+        return tokens - stop
+
+    @staticmethod
+    def _token_overlap(set_a: set, set_b: set) -> float:
+        """Jaccard-like overlap between two token sets."""
+        if not set_a or not set_b:
+            return 0.0
+        intersection = set_a & set_b
+        union = set_a | set_b
+        return len(intersection) / len(union) if union else 0.0
+

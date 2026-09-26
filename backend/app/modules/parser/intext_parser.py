@@ -65,16 +65,16 @@ class InTextParser:
 
     # --- IEEE ---
 
-    # Bắt ngoặc vuông chứa ít nhất một chữ số, có thể có dấu phẩy/gạch ngang
+    # Bắt ngoặc vuông chứa ít nhất một số nguyên dương, có thể có dấu phẩy/gạch ngang
     # Matches: [1], [1, 2], [1,2,3], [1-3], [1, 3–5], [1,3-5,7]
-    # KHÔNG match: [word], [a], [Fig. 1], [Table 2]
+    # KHÔNG match: [word], [a], [Fig. 1], [Table 2], [0, 1] (khoảng toán học)
     IEEE_BRACKET_RE = re.compile(
-        r'\[((\d+)(?:\s*[,;\s]\s*\d+|\s*[-–]\s*\d+)*)\]'
+        r'\[(([1-9]\d*)(?:\s*[,;\s]\s*[1-9]\d*|\s*[-–]\s*[1-9]\d*)*)\]'
     )
 
     # Tách range (3-5, 2–7) hoặc số đơn lẻ trong nội dung bracket
-    IEEE_RANGE_RE = re.compile(r'(\d+)\s*[-–]\s*(\d+)')
-    IEEE_SINGLE_NUM_RE = re.compile(r'(\d+)')
+    IEEE_RANGE_RE = re.compile(r'([1-9]\d*)\s*[-–]\s*([1-9]\d*)')
+    IEEE_SINGLE_NUM_RE = re.compile(r'([1-9]\d*)')
 
     # --- APA Parenthetical ---
 

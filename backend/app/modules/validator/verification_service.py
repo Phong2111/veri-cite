@@ -237,6 +237,8 @@ class VerificationService:
         Dừng ngay khi tìm thấy ở một nguồn.
         """
         query_key = f"{title.strip().lower()}||{'|'.join(a.lower() for a in authors[:3])}"
+        best_candidate: Optional[ExternalPaperRecord] = None
+        best_title_score: float = -1.0
 
         for client in self._clients:
             source = client.source_name
@@ -259,7 +261,13 @@ class VerificationService:
                 lookup_details.append(attempt)
 
                 if cached["found"] and cached["data"]:
-                    return ExternalPaperRecord(**cached["data"])
+                    cand = ExternalPaperRecord(**cached["data"])
+                    tm = self._fuzzy.compare_titles(title, cand.title)
+                    if tm.is_match:
+                        return cand
+                    if tm.score > best_title_score:
+                        best_title_score = tm.score
+                        best_candidate = cand
                 continue
 
             # Gọi API thật
@@ -283,7 +291,26 @@ class VerificationService:
                 )
 
                 if record is not None:
-                    return record
+                    tm = self._fuzzy.compare_titles(title, record.title)
+                    if tm.is_match:
+                        logger.info(
+                            "Title lookup match at %s: '%s' (score=%.2f)",
+                            source.value,
+                            record.title[:60],
+                            tm.score,
+                        )
+                        return record
+
+                    # Nếu không khớp hoàn toàn, lưu candidate tốt nhất và thử tiếp client khác
+                    logger.debug(
+                        "Title lookup at %s returned '%s' with low score %.2f, trying other sources",
+                        source.value,
+                        record.title[:60],
+                        tm.score,
+                    )
+                    if tm.score > best_title_score:
+                        best_title_score = tm.score
+                        best_candidate = record
 
             except Exception as exc:
                 attempt = LookupAttempt(
@@ -297,7 +324,7 @@ class VerificationService:
                 lookup_details.append(attempt)
                 logger.error("Title lookup error at %s: %s", source.value, exc)
 
-        return None
+        return best_candidate
 
     # ─── Classification Logic ─────────────────────────────────────────
 
@@ -311,24 +338,63 @@ class VerificationService:
         """
         Phân loại kết quả tra cứu:
 
-        - Không tìm thấy ở bất kỳ nguồn nào → TYPE_1_FABRICATED
-        - Tìm thấy + metadata khớp hoàn toàn → passed (chuyển Tầng 3)
+        - Không tìm thấy + có API errors → UNVERIFIED (lỗi hệ thống)
+        - Không tìm thấy + tất cả APIs clean → UNVERIFIED (chưa đủ bằng chứng)
+        - Tìm thấy + metadata khớp hoàn toàn → VERIFIED (chuyển Tầng 3)
         - Tìm thấy + metadata lệch → TYPE_2_METADATA
         - Không đủ dữ liệu để tra cứu → UNVERIFIABLE
+
+        Lưu ý: HALLUCINATED chỉ được kết luận bởi Decision Engine
+        khi có đủ positive evidence, KHÔNG phải tại đây.
         """
         if record is None:
-            # Không tìm thấy ở bất kỳ nguồn nào → nghi ngờ bịa đặt
-            return VerificationResult(
-                ref_id=ref.ref_id,
-                status=VerificationStatus.HALLUCINATED,
-                error_type=ErrorType.TYPE_1_FABRICATED,
-                matched_record=None,
-                metadata_comparison=None,
-                sources_checked=sources_checked,
-                abstract_text=None,
-                lookup_details=lookup_details,
-                confidence=0.85,
+            # Phân tích lookup_details để xác định nguyên nhân
+            had_api_errors = any(
+                (not att.success and att.error_message and not att.cached)
+                for att in lookup_details
             )
+            total_lookups = len([a for a in lookup_details if not a.cached])
+            successful_lookups = len([a for a in lookup_details if a.success and not a.cached])
+
+            if had_api_errors or total_lookups == 0:
+                # Có lỗi API (429, timeout, network error, v.v.) hoặc
+                # không có lookup nào thực sự được thực hiện
+                # → KHÔNG THỂ kết luận source là bịa đặt
+                logger.warning(
+                    "ref_id=%s: lookup failed with API errors or no lookups performed "
+                    "(total=%d, errors=%s) → UNVERIFIED",
+                    ref.ref_id, total_lookups, had_api_errors,
+                )
+                return VerificationResult(
+                    ref_id=ref.ref_id,
+                    status=VerificationStatus.UNVERIFIED,
+                    error_type=None,
+                    matched_record=None,
+                    metadata_comparison=None,
+                    sources_checked=sources_checked,
+                    abstract_text=None,
+                    lookup_details=lookup_details,
+                    confidence=0.0,
+                )
+            else:
+                # Tất cả APIs trả về clean NOT_FOUND (200 nhưng không tìm thấy)
+                # → Có thể do provider coverage hạn chế, hoặc source thật sự
+                # không tồn tại. Đặt UNVERIFIED, để Decision Engine quyết định.
+                logger.info(
+                    "ref_id=%s: not found across %d sources (no API errors) → UNVERIFIED",
+                    ref.ref_id, len(sources_checked),
+                )
+                return VerificationResult(
+                    ref_id=ref.ref_id,
+                    status=VerificationStatus.UNVERIFIED,
+                    error_type=None,
+                    matched_record=None,
+                    metadata_comparison=None,
+                    sources_checked=sources_checked,
+                    abstract_text=None,
+                    lookup_details=lookup_details,
+                    confidence=0.3,
+                )
 
         # Tìm thấy → fuzzy match metadata
         comparison = self._fuzzy.compare_metadata(
@@ -383,17 +449,18 @@ class VerificationService:
             )
 
         # NO_MATCH — tìm thấy paper nhưng không phải paper đúng
-        # → coi như không tìm thấy, đánh dấu hallucinated
+        # → coi như chưa xác minh được (candidate sai),
+        # KHÔNG đủ bằng chứng để kết luận HALLUCINATED
         return VerificationResult(
             ref_id=ref.ref_id,
-            status=VerificationStatus.HALLUCINATED,
-            error_type=ErrorType.TYPE_1_FABRICATED,
+            status=VerificationStatus.UNVERIFIED,
+            error_type=None,
             matched_record=None,
             metadata_comparison=comparison,
             sources_checked=sources_checked,
             abstract_text=None,
             lookup_details=lookup_details,
-            confidence=0.7,
+            confidence=0.2,
         )
 
     # ─── Public Interface ─────────────────────────────────────────────

@@ -193,8 +193,11 @@ class ExplanationGenerator:
             stat_parts.append(f"{hallucinated} nguồn bịa đặt")
         if mismatch > 0:
             stat_parts.append(f"{mismatch} nguồn sai lệch siêu dữ liệu")
-        if suspicious > 0:
-            stat_parts.append(f"{suspicious} trích dẫn sai ngữ cảnh/nghi vấn")
+        context_suspicious = max(0, suspicious - orphan_backward)
+        if context_suspicious > 0:
+            stat_parts.append(f"{context_suspicious} trích dẫn sai ngữ cảnh")
+        if orphan_backward > 0:
+            stat_parts.append(f"{orphan_backward} tài liệu tham khảo mồ côi (chưa trích dẫn trong thân bài)")
         if unverifiable > 0:
             stat_parts.append(f"{unverifiable} nguồn thiếu dữ liệu tra cứu")
 
@@ -204,8 +207,6 @@ class ExplanationGenerator:
         anomaly_parts = []
         if ghost_forward > 0:
             anomaly_parts.append(f"{ghost_forward} trích dẫn ma trong thân bài")
-        if orphan_backward > 0:
-            anomaly_parts.append(f"{orphan_backward} tài liệu tham khảo mồ côi (chưa trích dẫn)")
         if anomaly_parts:
             paragraphs.append(f"Bổ sung: Phát hiện {' và '.join(anomaly_parts)}.")
 

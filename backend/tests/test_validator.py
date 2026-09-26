@@ -634,7 +634,7 @@ class TestVerificationService:
         assert result.abstract_text is not None
 
     def test_verify_type1_not_found(self, service, mock_crossref, mock_s2, mock_openalex):
-        """Không tìm thấy ở bất kỳ nguồn nào → TYPE_1_FABRICATED."""
+        """Không tìm thấy ở bất kỳ nguồn nào → UNVERIFIED (chưa đủ bằng chứng kết luận fabricated)."""
         mock_crossref.search_by_doi.return_value = None
         mock_s2.search_by_doi.return_value = None
         mock_openalex.search_by_doi.return_value = None
@@ -645,8 +645,8 @@ class TestVerificationService:
         ref = self._make_ref()
         result = service.verify_reference(ref)
 
-        assert result.status == VerificationStatus.HALLUCINATED
-        assert result.error_type == ErrorType.TYPE_1_FABRICATED
+        assert result.status == VerificationStatus.UNVERIFIED
+        assert result.error_type is None
 
     def test_verify_type2_metadata_mismatch(self, service, mock_crossref):
         """Tìm thấy nhưng metadata lệch → TYPE_2_METADATA."""

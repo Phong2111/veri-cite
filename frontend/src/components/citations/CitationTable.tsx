@@ -37,7 +37,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
       .sort((a, b) => {
         if (sortBy === 'similarity') return (b.semanticSimilarity ?? -1) - (a.semanticSimilarity ?? -1);
         if (sortBy === 'status') {
-          const p: Record<CitationStatus, number> = { HALLUCINATED: 3, SUSPICIOUS: 2, METADATA_MISMATCH: 1, UNVERIFIABLE: 0, VERIFIED: -1 };
+          const p: Record<CitationStatus, number> = { HALLUCINATED: 3, SUSPICIOUS: 2, METADATA_MISMATCH: 1, UNVERIFIED: 0, UNVERIFIABLE: 0, VERIFIED: -1 };
           return p[b.status] - p[a.status];
         }
         return 0;

@@ -23,6 +23,9 @@ class VerificationStatus(str, Enum):
     UNVERIFIABLE = "UNVERIFIABLE"
     """Xám — Không đủ thông tin để tra cứu (thiếu title, thiếu author…)."""
 
+    UNVERIFIED = "UNVERIFIED"
+    """Xám nhạt — Tra cứu không thành công do lỗi API / rate limit / coverage hạn chế. Không có bằng chứng bịa đặt."""
+
     PENDING = "PENDING"
     """Chưa kiểm tra — đang chờ xử lý."""
 

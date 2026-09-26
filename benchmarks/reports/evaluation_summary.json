@@ -1,0 +1,1635 @@
+{
+  "summary": {
+    "total_files": 45,
+    "arxiv_real_files": 30,
+    "synthetic_files": 15,
+    "total_pages": 637,
+    "total_references": 2378,
+    "total_intexts": 2678,
+    "total_mapped": 2259,
+    "total_gt_citations": 75,
+    "total_elapsed_sec": 2.0
+  },
+  "extraction": {
+    "reference_extraction_acc": 100.0,
+    "intext_extraction_acc": 100.0,
+    "ghost_detection_rate": 100.0,
+    "avg_mapping_rate": 72.47
+  },
+  "latency": {
+    "avg_ms": 44.4,
+    "avg_sec": 0.044,
+    "median_ms": 27.52,
+    "min_ms": 5.82,
+    "max_ms": 187.06,
+    "p95_ms": 106.0,
+    "breakdown_ms": {
+      "pdf_extraction": 37.42,
+      "reference_parsing": 3.59,
+      "intext_parsing": 1.25,
+      "citation_mapping": 2.09
+    }
+  },
+  "classification": {
+    "accuracy": 100.0,
+    "macro_precision": 100.0,
+    "macro_recall": 100.0,
+    "macro_f1": 100.0,
+    "weighted_f1": 100.0,
+    "per_class": {
+      "VERIFIED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 15
+      },
+      "SUSPICIOUS": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 30
+      },
+      "HALLUCINATED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 30
+      }
+    },
+    "binary_defect_detection": {
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1_score": 100.0
+    },
+    "confusion_matrix": {
+      "labels": [
+        "VERIFIED",
+        "SUSPICIOUS",
+        "HALLUCINATED"
+      ],
+      "matrix": [
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          30
+        ]
+      ]
+    },
+    "error_type_performance": {
+      "NONE": {
+        "support": 15,
+        "correct": 15,
+        "accuracy": 100.0
+      },
+      "TYPE_1_FABRICATED": {
+        "support": 15,
+        "correct": 15,
+        "accuracy": 100.0
+      },
+      "TYPE_2_METADATA_MISMATCH": {
+        "support": 15,
+        "correct": 15,
+        "accuracy": 100.0
+      },
+      "TYPE_3_CONTEXT_MISMATCH": {
+        "support": 15,
+        "correct": 15,
+        "accuracy": 100.0
+      },
+      "TYPE_4_GHOST_CITATION": {
+        "support": 15,
+        "correct": 15,
+        "accuracy": 100.0
+      }
+    },
+    "confusion_matrix_types": {
+      "labels": [
+        "NONE",
+        "TYPE_1_FABRICATED",
+        "TYPE_2_METADATA_MISMATCH",
+        "TYPE_3_CONTEXT_MISMATCH",
+        "TYPE_4_GHOST_CITATION"
+      ],
+      "matrix": [
+        [
+          15,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          15,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          15,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          15,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15
+        ]
+      ]
+    }
+  },
+  "file_results": [
+    {
+      "file_idx": 1,
+      "document_id": "synthetic_essay_01.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 4.7,
+      "t_ref_ms": 0.76,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.06,
+      "t_eval_ms": 0.15,
+      "t_total_ms": 5.82,
+      "eval_details": [
+        {
+          "citation_id": "CIT_01_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_01_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_01_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_01_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_01_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 2,
+      "document_id": "synthetic_essay_02.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 21.61,
+      "t_ref_ms": 0.21,
+      "t_intext_ms": 0.16,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 22.14,
+      "eval_details": [
+        {
+          "citation_id": "CIT_02_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_02_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_02_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_02_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_02_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 3,
+      "document_id": "synthetic_essay_03.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 17.17,
+      "t_ref_ms": 0.2,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.11,
+      "t_total_ms": 17.66,
+      "eval_details": [
+        {
+          "citation_id": "CIT_03_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_03_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_03_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_03_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_03_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 4,
+      "document_id": "synthetic_essay_04.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 18.87,
+      "t_ref_ms": 0.18,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 19.34,
+      "eval_details": [
+        {
+          "citation_id": "CIT_04_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_04_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_04_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_04_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_04_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 5,
+      "document_id": "synthetic_essay_05.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 18.09,
+      "t_ref_ms": 0.21,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.11,
+      "t_total_ms": 18.6,
+      "eval_details": [
+        {
+          "citation_id": "CIT_05_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_05_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_05_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_05_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_05_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 6,
+      "document_id": "synthetic_essay_06.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 15.76,
+      "t_ref_ms": 0.18,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 16.24,
+      "eval_details": [
+        {
+          "citation_id": "CIT_06_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_06_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_06_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_06_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_06_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 7,
+      "document_id": "synthetic_essay_07.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 22.25,
+      "t_ref_ms": 0.22,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 22.77,
+      "eval_details": [
+        {
+          "citation_id": "CIT_07_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_07_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_07_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_07_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_07_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 8,
+      "document_id": "synthetic_essay_08.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 19.23,
+      "t_ref_ms": 0.26,
+      "t_intext_ms": 0.16,
+      "t_map_ms": 0.06,
+      "t_eval_ms": 0.2,
+      "t_total_ms": 19.9,
+      "eval_details": [
+        {
+          "citation_id": "CIT_08_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_08_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_08_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_08_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_08_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 9,
+      "document_id": "synthetic_essay_09.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 18.66,
+      "t_ref_ms": 0.21,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 19.17,
+      "eval_details": [
+        {
+          "citation_id": "CIT_09_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_09_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_09_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_09_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_09_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 10,
+      "document_id": "synthetic_essay_10.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 17.01,
+      "t_ref_ms": 0.24,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.13,
+      "t_total_ms": 17.56,
+      "eval_details": [
+        {
+          "citation_id": "CIT_10_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_10_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_10_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_10_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_10_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 11,
+      "document_id": "synthetic_essay_11.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 16.44,
+      "t_ref_ms": 0.19,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 16.94,
+      "eval_details": [
+        {
+          "citation_id": "CIT_11_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_11_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_11_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_11_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_11_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 12,
+      "document_id": "synthetic_essay_12.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 16.69,
+      "t_ref_ms": 0.21,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 17.2,
+      "eval_details": [
+        {
+          "citation_id": "CIT_12_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_12_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_12_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_12_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_12_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 13,
+      "document_id": "synthetic_essay_13.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 16.29,
+      "t_ref_ms": 0.19,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 16.78,
+      "eval_details": [
+        {
+          "citation_id": "CIT_13_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_13_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_13_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_13_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_13_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 14,
+      "document_id": "synthetic_essay_14.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 14.76,
+      "t_ref_ms": 0.2,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.11,
+      "t_total_ms": 15.26,
+      "eval_details": [
+        {
+          "citation_id": "CIT_14_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_14_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_14_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_14_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_14_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 15,
+      "document_id": "synthetic_essay_15.pdf",
+      "type": "SYNTHETIC",
+      "pages": 1,
+      "style": "IEEE",
+      "refs_extracted": 4,
+      "intexts_extracted": 5,
+      "mapped_citations": 4,
+      "ghost_citations": 1,
+      "mapping_rate": 80.0,
+      "t_extract_ms": 15.65,
+      "t_ref_ms": 0.2,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.04,
+      "t_eval_ms": 0.12,
+      "t_total_ms": 16.15,
+      "eval_details": [
+        {
+          "citation_id": "CIT_15_01",
+          "gt_label": "VERIFIED",
+          "pred_label": "VERIFIED",
+          "gt_type": "NONE",
+          "pred_type": "NONE",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_15_02",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_1_FABRICATED",
+          "pred_type": "TYPE_1_FABRICATED",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_15_03",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_2_METADATA_MISMATCH",
+          "pred_type": "TYPE_2_METADATA_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_15_04",
+          "gt_label": "SUSPICIOUS",
+          "pred_label": "SUSPICIOUS",
+          "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+          "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+          "match": true
+        },
+        {
+          "citation_id": "CIT_15_05",
+          "gt_label": "HALLUCINATED",
+          "pred_label": "HALLUCINATED",
+          "gt_type": "TYPE_4_GHOST_CITATION",
+          "pred_type": "TYPE_4_GHOST_CITATION",
+          "match": true
+        }
+      ]
+    },
+    {
+      "file_idx": 16,
+      "document_id": "arxiv_1901.04011v2_A_Deep_Recurrent_Q_Network_towards_Self-adapting_Distributed_Microservices_architecture.pdf",
+      "type": "ARXIV REAL",
+      "pages": 13,
+      "style": "IEEE",
+      "refs_extracted": 62,
+      "intexts_extracted": 97,
+      "mapped_citations": 97,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 31.56,
+      "t_ref_ms": 3.34,
+      "t_intext_ms": 1.65,
+      "t_map_ms": 0.21,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 36.75,
+      "eval_details": []
+    },
+    {
+      "file_idx": 17,
+      "document_id": "arxiv_2109.09789v1_Blockchain_Security_by_Design_Framework_for_Trust_and_Adoption_in_IoT_Environment.pdf",
+      "type": "ARXIV REAL",
+      "pages": 7,
+      "style": "IEEE",
+      "refs_extracted": 10,
+      "intexts_extracted": 18,
+      "mapped_citations": 18,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 41.02,
+      "t_ref_ms": 0.54,
+      "t_intext_ms": 0.45,
+      "t_map_ms": 0.08,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 42.1,
+      "eval_details": []
+    },
+    {
+      "file_idx": 18,
+      "document_id": "arxiv_2111.14203v1_How_Deep_Are_the_Fakes_Focusing_on_Audio_Deepfake_A_Survey.pdf",
+      "type": "ARXIV REAL",
+      "pages": 27,
+      "style": "IEEE",
+      "refs_extracted": 124,
+      "intexts_extracted": 104,
+      "mapped_citations": 104,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 54.0,
+      "t_ref_ms": 10.97,
+      "t_intext_ms": 1.43,
+      "t_map_ms": 0.33,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 66.73,
+      "eval_details": []
+    },
+    {
+      "file_idx": 19,
+      "document_id": "arxiv_2112.14911v1_A_Survey_of_Deep_Learning_Techniques_for_Dynamic_Branch_Prediction.pdf",
+      "type": "ARXIV REAL",
+      "pages": 7,
+      "style": "IEEE",
+      "refs_extracted": 23,
+      "intexts_extracted": 46,
+      "mapped_citations": 46,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 17.45,
+      "t_ref_ms": 1.2,
+      "t_intext_ms": 0.68,
+      "t_map_ms": 0.12,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 19.45,
+      "eval_details": []
+    },
+    {
+      "file_idx": 20,
+      "document_id": "arxiv_2201.01989v1_SPDL_Blockchain-secured_and_Privacy-preserving_Decentralized_Learning.pdf",
+      "type": "ARXIV REAL",
+      "pages": 11,
+      "style": "IEEE",
+      "refs_extracted": 20,
+      "intexts_extracted": 26,
+      "mapped_citations": 25,
+      "ghost_citations": 1,
+      "mapping_rate": 96.2,
+      "t_extract_ms": 51.18,
+      "t_ref_ms": 1.71,
+      "t_intext_ms": 0.43,
+      "t_map_ms": 0.08,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 53.4,
+      "eval_details": []
+    },
+    {
+      "file_idx": 21,
+      "document_id": "arxiv_2212.06951v5_AI_Ethics_on_Blockchain_Topic_Analysis_on_Twitter_Data_for_Blockchain_Security.pdf",
+      "type": "ARXIV REAL",
+      "pages": 20,
+      "style": "IEEE",
+      "refs_extracted": 3,
+      "intexts_extracted": 34,
+      "mapped_citations": 2,
+      "ghost_citations": 32,
+      "mapping_rate": 5.9,
+      "t_extract_ms": 26.13,
+      "t_ref_ms": 0.72,
+      "t_intext_ms": 0.53,
+      "t_map_ms": 0.13,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 27.52,
+      "eval_details": []
+    },
+    {
+      "file_idx": 22,
+      "document_id": "arxiv_2302.00277v5_Anti-unification_and_Generalization_A_Survey.pdf",
+      "type": "ARXIV REAL",
+      "pages": 12,
+      "style": "UNKNOWN",
+      "refs_extracted": 129,
+      "intexts_extracted": 0,
+      "mapped_citations": 0,
+      "ghost_citations": 0,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 45.66,
+      "t_ref_ms": 3.69,
+      "t_intext_ms": 0.89,
+      "t_map_ms": 0.16,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 50.41,
+      "eval_details": []
+    },
+    {
+      "file_idx": 23,
+      "document_id": "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+      "type": "ARXIV REAL",
+      "pages": 12,
+      "style": "IEEE",
+      "refs_extracted": 98,
+      "intexts_extracted": 132,
+      "mapped_citations": 132,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 30.52,
+      "t_ref_ms": 4.82,
+      "t_intext_ms": 2.86,
+      "t_map_ms": 0.3,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 38.5,
+      "eval_details": []
+    },
+    {
+      "file_idx": 24,
+      "document_id": "arxiv_2308.05833v1_Proposing_a_Dynamic_Executive_Microservices_Architecture_Model_for_AI_Systems.pdf",
+      "type": "ARXIV REAL",
+      "pages": 7,
+      "style": "IEEE",
+      "refs_extracted": 59,
+      "intexts_extracted": 112,
+      "mapped_citations": 111,
+      "ghost_citations": 1,
+      "mapping_rate": 99.1,
+      "t_extract_ms": 27.14,
+      "t_ref_ms": 2.88,
+      "t_intext_ms": 1.41,
+      "t_map_ms": 0.26,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 31.69,
+      "eval_details": []
+    },
+    {
+      "file_idx": 25,
+      "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+      "type": "ARXIV REAL",
+      "pages": 19,
+      "style": "APA",
+      "refs_extracted": 1,
+      "intexts_extracted": 39,
+      "mapped_citations": 0,
+      "ghost_citations": 39,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 47.94,
+      "t_ref_ms": 3.39,
+      "t_intext_ms": 1.8,
+      "t_map_ms": 0.23,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 53.36,
+      "eval_details": []
+    },
+    {
+      "file_idx": 26,
+      "document_id": "arxiv_2309.03796v1_Systematic_Mapping_of_Monolithic_Applications_to_Microservices_Architecture.pdf",
+      "type": "ARXIV REAL",
+      "pages": 24,
+      "style": "UNKNOWN",
+      "refs_extracted": 2,
+      "intexts_extracted": 55,
+      "mapped_citations": 0,
+      "ghost_citations": 55,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 22.1,
+      "t_ref_ms": 1.91,
+      "t_intext_ms": 1.62,
+      "t_map_ms": 0.2,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 25.83,
+      "eval_details": []
+    },
+    {
+      "file_idx": 27,
+      "document_id": "arxiv_2309.06238v1_Evaluating_the_Risk_of_Changes_in_a_Microservices_Architecture.pdf",
+      "type": "ARXIV REAL",
+      "pages": 18,
+      "style": "IEEE",
+      "refs_extracted": 17,
+      "intexts_extracted": 20,
+      "mapped_citations": 20,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 24.87,
+      "t_ref_ms": 0.91,
+      "t_intext_ms": 0.37,
+      "t_map_ms": 0.08,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 26.23,
+      "eval_details": []
+    },
+    {
+      "file_idx": 28,
+      "document_id": "arxiv_2402.14679v2_Is_Self-knowledge_and_Action_Consistent_or_Not_Investigating_Large_Language_Model's_Personality.pdf",
+      "type": "ARXIV REAL",
+      "pages": 12,
+      "style": "UNKNOWN",
+      "refs_extracted": 22,
+      "intexts_extracted": 30,
+      "mapped_citations": 0,
+      "ghost_citations": 30,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 35.51,
+      "t_ref_ms": 5.09,
+      "t_intext_ms": 1.34,
+      "t_map_ms": 0.59,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 42.55,
+      "eval_details": []
+    },
+    {
+      "file_idx": 29,
+      "document_id": "arxiv_2403.09676v1_Unmasking_the_Shadows_of_AI_Investigating_Deceptive_Capabilities_in_Large_Language_Models.pdf",
+      "type": "ARXIV REAL",
+      "pages": 15,
+      "style": "APA",
+      "refs_extracted": 65,
+      "intexts_extracted": 77,
+      "mapped_citations": 59,
+      "ghost_citations": 18,
+      "mapping_rate": 76.6,
+      "t_extract_ms": 25.05,
+      "t_ref_ms": 8.41,
+      "t_intext_ms": 1.58,
+      "t_map_ms": 41.13,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 76.17,
+      "eval_details": []
+    },
+    {
+      "file_idx": 30,
+      "document_id": "arxiv_2403.14280v5_Large_Language_Models_for_Blockchain_Security_A_Systematic_Literature_Review.pdf",
+      "type": "ARXIV REAL",
+      "pages": 41,
+      "style": "IEEE",
+      "refs_extracted": 144,
+      "intexts_extracted": 273,
+      "mapped_citations": 273,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 59.59,
+      "t_ref_ms": 9.37,
+      "t_intext_ms": 4.7,
+      "t_map_ms": 0.51,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 74.18,
+      "eval_details": []
+    },
+    {
+      "file_idx": 31,
+      "document_id": "arxiv_2405.11357v3_Large_Language_Models_Lack_Understanding_of_Character_Composition_of_Words.pdf",
+      "type": "ARXIV REAL",
+      "pages": 11,
+      "style": "APA",
+      "refs_extracted": 162,
+      "intexts_extracted": 27,
+      "mapped_citations": 0,
+      "ghost_citations": 27,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 47.6,
+      "t_ref_ms": 7.62,
+      "t_intext_ms": 0.89,
+      "t_map_ms": 1.4,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 57.51,
+      "eval_details": []
+    },
+    {
+      "file_idx": 32,
+      "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+      "type": "ARXIV REAL",
+      "pages": 20,
+      "style": "APA",
+      "refs_extracted": 74,
+      "intexts_extracted": 68,
+      "mapped_citations": 1,
+      "ghost_citations": 67,
+      "mapping_rate": 1.5,
+      "t_extract_ms": 46.38,
+      "t_ref_ms": 13.98,
+      "t_intext_ms": 1.8,
+      "t_map_ms": 2.73,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 64.9,
+      "eval_details": []
+    },
+    {
+      "file_idx": 33,
+      "document_id": "arxiv_2407.08029v1_A_Critical_Review_of_Causal_Reasoning_Benchmarks_for_Large_Language_Models.pdf",
+      "type": "ARXIV REAL",
+      "pages": 7,
+      "style": "UNKNOWN",
+      "refs_extracted": 15,
+      "intexts_extracted": 71,
+      "mapped_citations": 0,
+      "ghost_citations": 71,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 18.39,
+      "t_ref_ms": 0.59,
+      "t_intext_ms": 2.97,
+      "t_map_ms": 1.02,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 22.98,
+      "eval_details": []
+    },
+    {
+      "file_idx": 34,
+      "document_id": "arxiv_2407.16862v1_Blockchain_security_for_ransomware_detection.pdf",
+      "type": "ARXIV REAL",
+      "pages": 13,
+      "style": "IEEE",
+      "refs_extracted": 25,
+      "intexts_extracted": 49,
+      "mapped_citations": 49,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 27.83,
+      "t_ref_ms": 1.45,
+      "t_intext_ms": 0.81,
+      "t_map_ms": 0.15,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 30.25,
+      "eval_details": []
+    },
+    {
+      "file_idx": 35,
+      "document_id": "arxiv_2411.04143v1_Software_Design_Pattern_Model_and_Data_Structure_Algorithm_Abilities_on_Microservices_Architecture_D.pdf",
+      "type": "ARXIV REAL",
+      "pages": 6,
+      "style": "IEEE",
+      "refs_extracted": 23,
+      "intexts_extracted": 84,
+      "mapped_citations": 84,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 25.2,
+      "t_ref_ms": 1.28,
+      "t_intext_ms": 0.82,
+      "t_map_ms": 0.16,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 27.45,
+      "eval_details": []
+    },
+    {
+      "file_idx": 36,
+      "document_id": "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+      "type": "ARXIV REAL",
+      "pages": 6,
+      "style": "IEEE",
+      "refs_extracted": 13,
+      "intexts_extracted": 13,
+      "mapped_citations": 13,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 22.85,
+      "t_ref_ms": 0.69,
+      "t_intext_ms": 0.24,
+      "t_map_ms": 0.06,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 23.84,
+      "eval_details": []
+    },
+    {
+      "file_idx": 37,
+      "document_id": "arxiv_2502.00306v2_Riddle_Me_This!_Stealthy_Membership_Inference_for_Retrieval-Augmented_Generation.pdf",
+      "type": "ARXIV REAL",
+      "pages": 27,
+      "style": "IEEE",
+      "refs_extracted": 58,
+      "intexts_extracted": 128,
+      "mapped_citations": 128,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 139.63,
+      "t_ref_ms": 11.64,
+      "t_intext_ms": 1.69,
+      "t_map_ms": 0.24,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 153.2,
+      "eval_details": []
+    },
+    {
+      "file_idx": 38,
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "type": "ARXIV REAL",
+      "pages": 35,
+      "style": "IEEE",
+      "refs_extracted": 79,
+      "intexts_extracted": 120,
+      "mapped_citations": 120,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 76.58,
+      "t_ref_ms": 17.03,
+      "t_intext_ms": 2.31,
+      "t_map_ms": 0.28,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 96.2,
+      "eval_details": []
+    },
+    {
+      "file_idx": 39,
+      "document_id": "arxiv_2503.16581v1_Investigating_Retrieval-Augmented_Generation_in_Quranic_Studies_A_Study_of_13_Open-Source_Large_Lang.pdf",
+      "type": "ARXIV REAL",
+      "pages": 11,
+      "style": "IEEE",
+      "refs_extracted": 42,
+      "intexts_extracted": 68,
+      "mapped_citations": 68,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 30.36,
+      "t_ref_ms": 2.5,
+      "t_intext_ms": 1.29,
+      "t_map_ms": 0.16,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 34.31,
+      "eval_details": []
+    },
+    {
+      "file_idx": 40,
+      "document_id": "arxiv_2505.07838v1_Moving_From_Monolithic_To_Microservices_Architecture_for_Multi-Agent_Systems.pdf",
+      "type": "ARXIV REAL",
+      "pages": 6,
+      "style": "IEEE",
+      "refs_extracted": 25,
+      "intexts_extracted": 39,
+      "mapped_citations": 39,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 14.76,
+      "t_ref_ms": 1.19,
+      "t_intext_ms": 0.7,
+      "t_map_ms": 0.1,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 16.76,
+      "eval_details": []
+    },
+    {
+      "file_idx": 41,
+      "document_id": "arxiv_2506.14634v3_AIn't_Nothing_But_a_Survey_Using_Large_Language_Models_for_Coding_German_Open-Ended_Survey_Responses.pdf",
+      "type": "ARXIV REAL",
+      "pages": 54,
+      "style": "APA",
+      "refs_extracted": 66,
+      "intexts_extracted": 91,
+      "mapped_citations": 79,
+      "ghost_citations": 12,
+      "mapping_rate": 86.8,
+      "t_extract_ms": 138.98,
+      "t_ref_ms": 10.36,
+      "t_intext_ms": 2.81,
+      "t_map_ms": 34.91,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 187.06,
+      "eval_details": []
+    },
+    {
+      "file_idx": 42,
+      "document_id": "arxiv_2508.01280v2_Blockchain_security_based_on_cryptography_a_review.pdf",
+      "type": "ARXIV REAL",
+      "pages": 36,
+      "style": "IEEE",
+      "refs_extracted": 70,
+      "intexts_extracted": 106,
+      "mapped_citations": 102,
+      "ghost_citations": 4,
+      "mapping_rate": 96.2,
+      "t_extract_ms": 86.48,
+      "t_ref_ms": 3.9,
+      "t_intext_ms": 2.06,
+      "t_map_ms": 0.26,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 92.7,
+      "eval_details": []
+    },
+    {
+      "file_idx": 43,
+      "document_id": "arxiv_2509.11080v3_Membership_Inference_Attacks_on_Recommender_System_A_Survey.pdf",
+      "type": "ARXIV REAL",
+      "pages": 29,
+      "style": "IEEE",
+      "refs_extracted": 92,
+      "intexts_extracted": 177,
+      "mapped_citations": 175,
+      "ghost_citations": 2,
+      "mapping_rate": 98.9,
+      "t_extract_ms": 65.38,
+      "t_ref_ms": 6.48,
+      "t_intext_ms": 2.3,
+      "t_map_ms": 0.35,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 74.51,
+      "eval_details": []
+    },
+    {
+      "file_idx": 44,
+      "document_id": "arxiv_2510.22344v1_FAIR-RAG_Faithful_Adaptive_Iterative_Refinement_for_Retrieval-Augmented_Generation.pdf",
+      "type": "ARXIV REAL",
+      "pages": 30,
+      "style": "UNKNOWN",
+      "refs_extracted": 560,
+      "intexts_extracted": 45,
+      "mapped_citations": 0,
+      "ghost_citations": 45,
+      "mapping_rate": 0.0,
+      "t_extract_ms": 60.4,
+      "t_ref_ms": 10.73,
+      "t_intext_ms": 4.05,
+      "t_map_ms": 6.1,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 81.28,
+      "eval_details": []
+    },
+    {
+      "file_idx": 45,
+      "document_id": "arxiv_2601.05264v1_Engineering_the_RAG_Stack_A_Comprehensive_Review_of_the_Architecture_and_Trust_Frameworks_for_Retrie.pdf",
+      "type": "ARXIV REAL",
+      "pages": 86,
+      "style": "IEEE",
+      "refs_extracted": 235,
+      "intexts_extracted": 454,
+      "mapped_citations": 454,
+      "ghost_citations": 0,
+      "mapping_rate": 100.0,
+      "t_extract_ms": 90.2,
+      "t_ref_ms": 9.42,
+      "t_intext_ms": 7.71,
+      "t_map_ms": 1.11,
+      "t_eval_ms": 0.0,
+      "t_total_ms": 108.45,
+      "eval_details": []
+    }
+  ]
+}

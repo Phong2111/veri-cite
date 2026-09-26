@@ -3,7 +3,8 @@ export type CitationStatus =
   | 'SUSPICIOUS'
   | 'HALLUCINATED'
   | 'METADATA_MISMATCH'
-  | 'UNVERIFIABLE';
+  | 'UNVERIFIABLE'
+  | 'UNVERIFIED';
 
 export type CitationStyle = 'APA' | 'IEEE' | 'UNKNOWN';
 
@@ -39,7 +40,7 @@ export interface InTextCitation {
 
 export interface SearchAttempt {
   source: string;
-  status: 'FOUND' | 'NOT_FOUND';
+  status: 'FOUND' | 'NOT_FOUND' | 'API_ERROR';
   details?: string;
 }
 
@@ -86,6 +87,7 @@ export interface AnalysisReport {
   hallucinated: number;
   metadataMismatch?: number;
   unverifiable?: number;
+  unverified?: number;
   integrityScore: number; // 0 - 100
   citations: Citation[];
   createdAt: string;

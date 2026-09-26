@@ -123,17 +123,21 @@ class DecisionEngine:
 
         verified_count = sum(1 for c in citations if c.final_status == VerificationStatus.VERIFIED)
         suspicious_count = sum(1 for c in citations if c.final_status == VerificationStatus.SUSPICIOUS)
+        context_suspicious_count = sum(
+            1 for c in citations if c.final_status == VerificationStatus.SUSPICIOUS and not c.is_orphan
+        )
         hallucinated_count = sum(1 for c in citations if c.final_status == VerificationStatus.HALLUCINATED)
         mismatch_count = sum(1 for c in citations if c.final_status == VerificationStatus.METADATA_MISMATCH)
         unverifiable_count = sum(1 for c in citations if c.final_status == VerificationStatus.UNVERIFIABLE)
+        unverified_count = sum(1 for c in citations if c.final_status == VerificationStatus.UNVERIFIED)
 
         score, breakdown, verdict_status = self.score_calculator.calculate_score(
             total_references=total_references,
             verified_count=verified_count,
-            suspicious_count=suspicious_count,
+            suspicious_count=context_suspicious_count,
             hallucinated_count=hallucinated_count,
             metadata_mismatch_count=mismatch_count,
-            unverifiable_count=unverifiable_count,
+            unverifiable_count=unverifiable_count + unverified_count,
             ghost_forward_count=ghost_forward_count,
             orphan_backward_count=orphan_backward_count,
         )
@@ -144,7 +148,7 @@ class DecisionEngine:
             suspicious=suspicious_count,
             hallucinated=hallucinated_count,
             mismatch=mismatch_count,
-            unverifiable=unverifiable_count,
+            unverifiable=unverifiable_count + unverified_count,
             ghost_forward=ghost_forward_count,
             orphan_backward=orphan_backward_count,
             integrity_score=score,
@@ -159,6 +163,7 @@ class DecisionEngine:
             hallucinated_count=hallucinated_count,
             metadata_mismatch_count=mismatch_count,
             unverifiable_count=unverifiable_count,
+            unverified_count=unverified_count,
             integrity_score=score,
             ghost_citations_count=ghost_forward_count,
             orphan_references_count=orphan_backward_count,

@@ -63,6 +63,7 @@ class AnalysisReportResponse(BaseModel):
     hallucinated: int
     metadataMismatch: Optional[int] = 0
     unverifiable: Optional[int] = 0
+    unverified: Optional[int] = 0
     integrityScore: int  # 0-100
     citations: List[CitationResponse] = Field(default_factory=list)
     createdAt: str

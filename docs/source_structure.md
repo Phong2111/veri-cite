@@ -8,7 +8,10 @@ automated-citation-hallucination-checker/
 │
 ├── docs/                              # Tài liệu đồ án, sơ đồ kiến trúc, báo cáo
 │   ├── architecture.md
-│   └── api_spec.md
+│   ├── api_spec.md
+│   ├── test_documentation.md          # Tài liệu kế hoạch & đặc tả kiểm thử chi tiết
+│   ├── ui_documentation.md            # Tài liệu thiết kế giao diện Redesign v2.0
+│   └── docs.md                        # Đề cương chi tiết đồ án
 │
 ├── benchmarks/                        # Dữ liệu phục vụ đánh giá (Evaluation)
 │   ├── ground_truth_dataset.json      # Tập test 30-50 bài (thật + giả gắn nhãn)

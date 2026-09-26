@@ -103,12 +103,15 @@ class SemanticScholarClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
-                    wait = self._backoff_factor * (2 ** attempt)
+                    # S2 free tier: 1 req/s. Use longer initial wait.
+                    wait = max(3.0, self._backoff_factor * (2 ** attempt))
                     logger.warning(
                         "S2 rate limited (429), retrying in %.1fs (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
                     time.sleep(wait)
+                    # Reset rate limit timer so next attempt respects interval
+                    self._last_request_time = time.monotonic()
                     continue
 
                 logger.warning(

@@ -11,8 +11,9 @@ import {
   FileText,
   Search,
   Cpu,
+  HelpCircle,
 } from 'lucide-react';
-import { Citation } from '../../types';
+import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
 import { Button } from '../ui/Button';
 
@@ -38,12 +39,13 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
   const metaPercent = citation.metadataSimilarity !== undefined
     ? Math.round(citation.metadataSimilarity * 100) : null;
 
-  const statusConfig = {
+  const statusConfig: Record<CitationStatus, { color: string; bg: string; border: string; icon: React.ReactNode; label: string }> = {
     VERIFIED:          { color: 'var(--status-verified)',    bg: 'var(--status-verified-bg)',    border: 'var(--status-verified-border)',    icon: <CheckCircle2 className="w-4 h-4" />, label: 'Source and context verified' },
     SUSPICIOUS:        { color: 'var(--status-suspicious)',  bg: 'var(--status-suspicious-bg)',  border: 'var(--status-suspicious-border)',  icon: <AlertTriangle className="w-4 h-4" />, label: 'Possible context mismatch' },
     HALLUCINATED:      { color: 'var(--status-hallucinated)',bg: 'var(--status-hallucinated-bg)',border: 'var(--status-hallucinated-border)',icon: <XCircle className="w-4 h-4" />, label: 'Fabricated citation detected' },
     METADATA_MISMATCH: { color: 'var(--status-mismatch)',   bg: 'rgba(249,115,22,0.07)',        border: 'rgba(249,115,22,0.18)',           icon: <AlertTriangle className="w-4 h-4" />, label: 'Metadata mismatch detected' },
     UNVERIFIABLE:      { color: 'var(--text-muted)',         bg: 'rgba(255,255,255,0.03)',        border: 'var(--border-subtle)',            icon: <Search className="w-4 h-4" />, label: 'Unverifiable source' },
+    UNVERIFIED:        { color: '#94a3b8',                  bg: 'rgba(148,163,184,0.05)',       border: 'rgba(148,163,184,0.18)',          icon: <HelpCircle className="w-4 h-4" />, label: 'Unverified source (API error/coverage)' },
   };
 
   const cfg = statusConfig[citation.status] || statusConfig.UNVERIFIABLE;
