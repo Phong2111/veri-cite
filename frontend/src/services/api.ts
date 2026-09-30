@@ -20,6 +20,38 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 // Delay utility to simulate realistic network latency
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * fetchWithRetry — wraps fetch with exponential-backoff retry.
+ *
+ * Handles ERR_EMPTY_RESPONSE that occurs when the backend is still starting up
+ * (e.g. pre-warming ML models in the lifespan hook). Retries up to `maxRetries`
+ * times with increasing wait intervals before giving up.
+ */
+async function fetchWithRetry(
+  input: RequestInfo,
+  init?: RequestInit,
+  maxRetries = 4,
+): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(input, init);
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        const wait = 1000 * 2 ** attempt; // 1s, 2s, 4s, 8s
+        console.warn(
+          `[api] fetch failed (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${wait}ms…`,
+          err,
+        );
+        await delay(wait);
+      }
+    }
+  }
+  throw lastError;
+}
+
 export const api = {
   /**
    * User Authentication
@@ -64,7 +96,7 @@ export const api = {
       await delay(150);
       return mockCurrentUser;
     }
-    const response = await fetch(`${API_BASE_URL}/auth/me`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/auth/me`);
     if (!response.ok) throw new Error('Failed to fetch user');
     return response.json();
   },
@@ -77,7 +109,7 @@ export const api = {
       await delay(300);
       return [...mockDocuments];
     }
-    const response = await fetch(`${API_BASE_URL}/documents`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents`);
     if (!response.ok) throw new Error('Failed to fetch documents');
     return response.json();
   },
@@ -87,7 +119,7 @@ export const api = {
       await delay(200);
       return mockDocuments.find((d) => d.id === id);
     }
-    const response = await fetch(`${API_BASE_URL}/documents/${id}`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents/${id}`);
     if (!response.ok) throw new Error('Document not found');
     return response.json();
   },
@@ -107,7 +139,7 @@ export const api = {
         mockReports['doc-1'];
       return report;
     }
-    const response = await fetch(`${API_BASE_URL}/reports/${reportOrDocId}`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}`);
     if (!response.ok) throw new Error('Failed to fetch analysis report');
     return response.json();
   },
@@ -117,7 +149,7 @@ export const api = {
       await delay(250);
       return [...mockDocuments];
     }
-    const response = await fetch(`${API_BASE_URL}/history`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/history`);
     if (!response.ok) throw new Error('Failed to fetch history');
     return response.json();
   },
@@ -180,7 +212,7 @@ export const api = {
 
     const formData = new FormData();
     formData.append('file', file);
-    const response = await fetch(`${API_BASE_URL}/documents/upload`, {
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents/upload`, {
       method: 'POST',
       body: formData,
     });
@@ -196,7 +228,7 @@ export const api = {
       await delay(150);
       return { ...mockSettings };
     }
-    const response = await fetch(`${API_BASE_URL}/settings`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/settings`);
     if (!response.ok) throw new Error('Failed to fetch settings');
     return response.json();
   },
@@ -207,7 +239,7 @@ export const api = {
       Object.assign(mockSettings, newSettings);
       return { ...mockSettings };
     }
-    const response = await fetch(`${API_BASE_URL}/settings`, {
+    const response = await fetchWithRetry(`${API_BASE_URL}/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newSettings),
