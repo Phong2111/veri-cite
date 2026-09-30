@@ -122,6 +122,21 @@ async def upload_and_analyze(file: UploadFile = File(...)):
     if len(pdf_bytes) == 0:
         raise HTTPException(status_code=400, detail="Empty file uploaded")
 
+    # BUG-010 FIX: Enforce 50MB file size ceiling to prevent memory exhaustion DoS
+    MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB
+    if len(pdf_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File too large: {len(pdf_bytes) / (1024*1024):.1f} MB. Maximum allowed is 50 MB.",
+        )
+
+    # BUG-010 FIX: Validate PDF magic bytes (%PDF-) to reject fake PDFs
+    if not pdf_bytes[:5] == b"%PDF-":
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file: not a valid PDF (missing %PDF- header). Please upload a genuine PDF file.",
+        )
+
     # Compute file size string
     size_mb = len(pdf_bytes) / (1024 * 1024)
     if size_mb >= 1.0:

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,12 +14,21 @@ import {
 } from 'lucide-react';
 import { mockCurrentUser } from '../mocks/mockData';
 import { useTheme } from '../contexts/ThemeContext';
+import { api } from '../services/api';
+import { User } from '../types';
 
 export const MainLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // BUG-009 FIX: Use dynamic user from API instead of hardcoded mock.
+  // Fall back to mockCurrentUser while loading.
+  const [currentUser, setCurrentUser] = useState<User>(mockCurrentUser);
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
+
+  useEffect(() => {
+    api.getCurrentUser().then(setCurrentUser).catch(() => {});
+  }, []);
 
   const handleLogout = () => navigate('/login');
 
@@ -191,17 +200,17 @@ export const MainLayout: React.FC = () => {
             style={{ background: 'rgba(128,128,128,0.05)', border: '1px solid var(--border-subtle)' }}
           >
             <img
-              src={mockCurrentUser.avatar}
-              alt={mockCurrentUser.name}
+              src={currentUser.avatar}
+              alt={currentUser.name}
               className="w-6 h-6 rounded-full object-cover flex-shrink-0"
               style={{ border: '1px solid var(--border-subtle)' }}
             />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                {mockCurrentUser.name}
+                {currentUser.name}
               </p>
               <p className="text-2xs truncate" style={{ color: 'var(--text-xmuted)' }}>
-                {mockCurrentUser.role}
+                {currentUser.role}
               </p>
             </div>
             <button

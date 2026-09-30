@@ -12,8 +12,7 @@ import { StatCard } from '../components/ui/StatCard';
 import { Button } from '../components/ui/Button';
 import { AnalysisProgressModal } from '../components/analysis/AnalysisProgressModal';
 import { api } from '../services/api';
-import { DocumentItem, AnalysisStepId } from '../types';
-import { mockCurrentUser } from '../mocks/mockData';
+import { DocumentItem, AnalysisStepId, User } from '../types';
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -27,6 +26,7 @@ const getIntegrityColor = (score: number) =>
 
 export const Dashboard: React.FC = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState<AnalysisStepId>('extract');
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -35,6 +35,8 @@ export const Dashboard: React.FC = () => {
 
   useEffect(() => {
     api.getDocuments().then(setDocuments);
+    // BUG-009 FIX: Fetch real user instead of using hardcoded mockCurrentUser
+    api.getCurrentUser().then(setCurrentUser).catch(() => {});
   }, []);
 
   const stats = React.useMemo(() => {
@@ -71,7 +73,7 @@ export const Dashboard: React.FC = () => {
             {getGreeting()}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            {mockCurrentUser.name.split(' ')[0]}
+            {currentUser ? currentUser.name.split(' ')[0] : '...'}
           </h1>
           <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
             Citation integrity checker for academic essays.

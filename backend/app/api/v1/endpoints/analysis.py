@@ -34,6 +34,44 @@ async def list_documents():
     return get_document_list()
 
 
+@router.get(
+    "/documents/{document_id}",
+    response_model=DocumentListItem,
+    summary="Get a single analyzed document by ID",
+    tags=["Documents"],
+)
+async def get_document(document_id: str):
+    """
+    Return a single document list entry by ID.
+
+    BUG-013 FIX: Frontend calls GET /documents/{id} but this endpoint
+    was previously missing, causing 404/405 errors.
+    """
+    from fastapi import HTTPException
+    doc_list = get_document_list()
+    for doc in doc_list:
+        if doc.id == document_id:
+            return doc
+    # Also check report store — report id == document id in current design
+    from backend.app.api.deps import get_report_store
+    store = get_report_store()
+    if document_id in store:
+        report = store[document_id]
+        return DocumentListItem(
+            id=report.id,
+            filename=report.filename,
+            fileSize=report.fileSize,
+            uploadDate=report.uploadDate,
+            status=report.status,
+            totalCitations=report.totalCitations,
+            verified=report.verified,
+            suspicious=report.suspicious,
+            hallucinated=report.hallucinated,
+            integrityScore=report.integrityScore,
+        )
+    raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found.")
+
+
 # ─── History ────────────────────────────────────────────────────────────────
 
 @router.get(

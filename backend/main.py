@@ -17,9 +17,39 @@ from backend.app.api.v1.router import api_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan — startup/shutdown events."""
-    # Startup: pre-warm services if needed
+    import asyncio
+    import logging
+
+    _log = logging.getLogger("vericite.startup")
+
+    # Pre-warm ML models in background thread to avoid blocking event loop
+    loop = asyncio.get_event_loop()
+
+    def _prewarm_models():
+        try:
+            _log.info("Pre-warming TextEmbedder ...")
+            from backend.app.modules.neuro_checker.embedder import TextEmbedder
+            embedder = TextEmbedder()
+            embedder._load_model()
+            _log.info("TextEmbedder ready.")
+        except Exception as exc:
+            _log.warning("TextEmbedder pre-warm failed: %s", exc)
+
+        try:
+            from backend.app.core.config import get_settings
+            if get_settings().NLI_ENABLED:
+                _log.info("Pre-warming NLIChecker ...")
+                from backend.app.modules.neuro_checker.nli_checker import NLIChecker
+                nli = NLIChecker()
+                nli._load_model()
+                _log.info("NLIChecker ready.")
+        except Exception as exc:
+            _log.warning("NLIChecker pre-warm failed: %s", exc)
+
+    await loop.run_in_executor(None, _prewarm_models)
+
     yield
-    # Shutdown: cleanup
+    # Shutdown: cleanup (nothing to do for now)
 
 
 def create_app() -> FastAPI:

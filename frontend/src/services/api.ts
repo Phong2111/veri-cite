@@ -149,13 +149,33 @@ export const api = {
 
       // Return simulated newly analyzed report
       const baseReport = mockReports['doc-1'];
-      return {
+      const newReport: AnalysisReport = {
         ...baseReport,
         id: `rep-${Date.now()}`,
+        documentId: `doc-${Date.now()}`,
         filename: file.name,
         fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
         uploadDate: 'Just now',
       };
+
+      // BUG-008 FIX: Add newly analyzed document to mockDocuments so it
+      // appears in the Documents list when the user navigates back.
+      mockDocuments.unshift({
+        id: newReport.id,
+        filename: newReport.filename,
+        fileSize: newReport.fileSize ?? `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        uploadDate: newReport.uploadDate,
+        status: 'COMPLETED',
+        totalCitations: newReport.totalCitations,
+        verified: newReport.verified,
+        suspicious: newReport.suspicious,
+        hallucinated: newReport.hallucinated,
+        integrityScore: newReport.integrityScore,
+      });
+      // Also register in mockReports so getAnalysisReport(id) works
+      mockReports[newReport.id] = newReport;
+
+      return newReport;
     }
 
     const formData = new FormData();
