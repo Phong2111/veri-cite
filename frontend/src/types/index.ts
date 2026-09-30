@@ -1,0 +1,132 @@
+export type CitationStatus =
+  | 'VERIFIED'
+  | 'SUSPICIOUS'
+  | 'HALLUCINATED'
+  | 'METADATA_MISMATCH'
+  | 'UNVERIFIABLE'
+  | 'UNVERIFIED';
+
+export type CitationStyle = 'APA' | 'IEEE' | 'UNKNOWN';
+
+export type ErrorType = 'TYPE_1' | 'TYPE_2' | 'TYPE_3'; // TYPE_1: Fabricated, TYPE_2: Metadata, TYPE_3: Context
+
+export type APISource = 'crossref' | 'semantic_scholar' | 'openalex' | 'arxiv';
+
+export type DocumentStatus = 'COMPLETED' | 'PROCESSING' | 'FAILED';
+
+export interface ReferenceEntry {
+  ref_id: string;
+  raw_text: string;
+  style?: CitationStyle;
+  authors: string[];
+  year?: number;
+  title?: string;
+  venue?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  doi?: string;
+  url?: string;
+}
+
+export interface InTextCitation {
+  citation_id: string;
+  marker: string;
+  claim_sentence: string;
+  page_number?: number;
+  matched_ref_id?: string;
+  confidence?: number;
+}
+
+export interface SearchAttempt {
+  source: string;
+  status: 'FOUND' | 'NOT_FOUND' | 'API_ERROR';
+  details?: string;
+}
+
+export interface Citation {
+  id: string;
+  ref_id: string;
+  marker: string; // e.g. [1] or (Vaswani et al., 2017)
+  citationText: string;
+  authors: string[];
+  year?: number;
+  title: string;
+  venue?: string;
+  doi?: string;
+  url?: string;
+  status: CitationStatus;
+  errorType?: ErrorType;
+
+  // Forensic verification metrics
+  existenceVerified: boolean;
+  apiSource?: string;
+  metadataSimilarity?: number; // 0.0 - 1.0 (e.g. 0.92)
+  semanticSimilarity?: number; // 0.0 - 1.0 (e.g. 0.43)
+  nliLabel?: 'entailment' | 'neutral' | 'contradiction';
+  confidence: number;
+
+  // Human explanations
+  explanation: string;
+  claimSentence: string;
+  sourceAbstract?: string;
+  searchAttempts?: SearchAttempt[];
+  decisionRule?: string;
+}
+
+export interface AnalysisReport {
+  id: string;
+  documentId: string;
+  filename: string;
+  fileSize?: string;
+  uploadDate: string;
+  status: DocumentStatus;
+  totalCitations: number;
+  verified: number;
+  suspicious: number;
+  hallucinated: number;
+  metadataMismatch?: number;
+  unverifiable?: number;
+  unverified?: number;
+  integrityScore: number; // 0 - 100
+  citations: Citation[];
+  createdAt: string;
+}
+
+export interface DocumentItem {
+  id: string;
+  filename: string;
+  fileSize: string;
+  uploadDate: string;
+  status: DocumentStatus;
+  totalCitations: number;
+  verified: number;
+  suspicious: number;
+  hallucinated: number;
+  integrityScore: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  role: string;
+  department: string;
+}
+
+export interface AnalysisSettings {
+  citationStyle: CitationStyle;
+  similarityThreshold: number; // e.g. 0.50
+  notifyOnComplete: boolean;
+  emailNotification: boolean;
+}
+
+export type AnalysisStepId = 'extract' | 'verify' | 'compare' | 'report';
+
+export interface AnalysisStep {
+  id: AnalysisStepId;
+  label: string;
+  description: string;
+  status: 'pending' | 'active' | 'completed' | 'failed';
+}

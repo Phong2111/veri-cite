@@ -29,3 +29,6 @@ models/
 
 # OS
 Thumbs.db
+
+#dev_support
+/dev_support

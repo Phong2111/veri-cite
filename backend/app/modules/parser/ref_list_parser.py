@@ -280,16 +280,43 @@ class ReferenceListParser:
             authors_part = text[:quote_match.start()].strip().rstrip(",")
             remainder = text[quote_match.end():].strip().lstrip(",.")
         else:
-            # Không có ngoặc kép: Thử tách bằng dấu chấm đầu tiên sau phần tác giả
-            parts = re.split(r'\.\s+', text, maxsplit=2)
-            if len(parts) >= 2:
-                authors_part = parts[0].strip()
-                title = parts[1].strip()
-                remainder = parts[2].strip() if len(parts) > 2 else ""
+            # 2. Kiểm tra nếu có năm trong ngoặc (YYYY) hoặc [YYYY]
+            # (rất phổ biến khi bài viết dùng số [N] nhưng nội dung theo APA hoặc hybrid)
+            year_match_inline = re.search(r"[\(\[]((?:19|20)\d{2}[a-z]?)[\)\]]", text)
+            if year_match_inline:
+                year = int(year_match_inline.group(1)[:4])
+                authors_part = text[:year_match_inline.start()].strip().rstrip(".,; ")
+                remainder = text[year_match_inline.end():].strip().lstrip(".,;: ")
+
+                # Tách title và venue từ remainder
+                t_match = re.search(r"^(.*?)(?<!\b[A-Z])\.\s+([A-Z].*)$", remainder)
+                if t_match:
+                    title = t_match.group(1).strip()
+                    remainder = t_match.group(2).strip()
+                else:
+                    c_match = re.search(
+                        r"^(.*?),\s*(?:Springer|AMLbook|Addison|Wiley|O'Reilly|MIT Press|Elsevier|Academic Press|Prentice Hall|McGraw|[1-9]\w*\s+Edition|Proceedings|IEEE|ACM)",
+                        remainder,
+                        re.I,
+                    )
+                    if c_match:
+                        title = c_match.group(1).strip()
+                        remainder = remainder[len(title):].strip().lstrip(",. ")
+                    else:
+                        parts = remainder.split(".")
+                        title = parts[0].strip()
+                        remainder = ".".join(parts[1:]).strip() if len(parts) > 1 else ""
             else:
-                authors_part = ""
-                title = text
-                remainder = ""
+                # Không có ngoặc kép lẫn năm trong ngoặc: tách bằng dấu chấm nhưng tránh viết tắt
+                parts = re.split(r"(?<!\b[A-Z])\.\s+", text, maxsplit=2)
+                if len(parts) >= 2:
+                    authors_part = parts[0].strip()
+                    title = parts[1].strip()
+                    remainder = parts[2].strip() if len(parts) > 2 else ""
+                else:
+                    authors_part = ""
+                    title = text
+                    remainder = ""
 
         # Bóc tách Authors
         if authors_part:
@@ -370,8 +397,8 @@ class ReferenceListParser:
         issue = None
         pages = None
 
-        # 1. Tìm năm xuất bản trong ngoặc đơn: (YYYY) hoặc (YYYYa)
-        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", text)
+        # 1. Tìm năm xuất bản trong ngoặc đơn hoặc ngoặc vuông: (YYYY) hoặc [YYYY]
+        year_match = re.search(r"[\(\[]((?:19|20)\d{2}[a-z]?)[\)\]]", text)
         if year_match:
             year_str = year_match.group(1)
             # Lấy 4 số đầu làm int
@@ -396,9 +423,18 @@ class ReferenceListParser:
                 title = title_match.group(1).strip()
                 venue_part = title_match.group(2).strip()
             else:
-                # Nếu không có dấu chấm rõ ràng
-                title = remainder.split(".")[0].strip()
-                venue_part = remainder[len(title):].strip().lstrip(". ")
+                c_match = re.search(
+                    r"^(.*?),\s*(?:Springer|AMLbook|Addison|Wiley|O'Reilly|MIT Press|Elsevier|Academic Press|Prentice Hall|McGraw|[1-9]\w*\s+Edition|Proceedings|IEEE|ACM)",
+                    remainder,
+                    re.I,
+                )
+                if c_match:
+                    title = c_match.group(1).strip()
+                    venue_part = remainder[len(title):].strip().lstrip(",. ")
+                else:
+                    # Nếu không có dấu chấm rõ ràng
+                    title = remainder.split(".")[0].strip()
+                    venue_part = remainder[len(title):].strip().lstrip(". ")
 
             if venue_part:
                 # Tách pages: ưu tiên dải trang có dấu gạch ngang (ví dụ 5998-6008 hoặc 770-778)

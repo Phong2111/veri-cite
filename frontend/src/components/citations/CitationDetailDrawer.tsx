@@ -1,0 +1,322 @@
+import React, { useState } from 'react';
+import {
+  X,
+  ExternalLink,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  ChevronDown,
+  ChevronUp,
+  BookOpen,
+  FileText,
+  Search,
+  Cpu,
+  HelpCircle,
+} from 'lucide-react';
+import { Citation, CitationStatus } from '../../types';
+import { CitationBadge } from './CitationBadge';
+import { Button } from '../ui/Button';
+
+interface CitationDetailDrawerProps {
+  citation: Citation | null;
+  citationIndex?: number;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
+  citation,
+  citationIndex = 1,
+  isOpen,
+  onClose,
+}) => {
+  const [showTechnical, setShowTechnical] = useState(false);
+
+  if (!isOpen || !citation) return null;
+
+  const simPercent = citation.semanticSimilarity !== undefined
+    ? Math.round(citation.semanticSimilarity * 100) : null;
+  const metaPercent = citation.metadataSimilarity !== undefined
+    ? Math.round(citation.metadataSimilarity * 100) : null;
+
+  const statusConfig: Record<CitationStatus, { color: string; bg: string; border: string; icon: React.ReactNode; label: string }> = {
+    VERIFIED:          { color: 'var(--status-verified)',    bg: 'var(--status-verified-bg)',    border: 'var(--status-verified-border)',    icon: <CheckCircle2 className="w-4 h-4" />, label: 'Source and context verified' },
+    SUSPICIOUS:        { color: 'var(--status-suspicious)',  bg: 'var(--status-suspicious-bg)',  border: 'var(--status-suspicious-border)',  icon: <AlertTriangle className="w-4 h-4" />, label: 'Possible context mismatch' },
+    HALLUCINATED:      { color: 'var(--status-hallucinated)',bg: 'var(--status-hallucinated-bg)',border: 'var(--status-hallucinated-border)',icon: <XCircle className="w-4 h-4" />, label: 'Fabricated citation detected' },
+    METADATA_MISMATCH: { color: 'var(--status-mismatch)',   bg: 'rgba(249,115,22,0.07)',        border: 'rgba(249,115,22,0.18)',           icon: <AlertTriangle className="w-4 h-4" />, label: 'Metadata mismatch detected' },
+    UNVERIFIABLE:      { color: 'var(--text-muted)',         bg: 'rgba(255,255,255,0.03)',        border: 'var(--border-subtle)',            icon: <Search className="w-4 h-4" />, label: 'Unverifiable source' },
+    UNVERIFIED:        { color: '#94a3b8',                  bg: 'rgba(148,163,184,0.05)',       border: 'rgba(148,163,184,0.18)',          icon: <HelpCircle className="w-4 h-4" />, label: 'Unverified source (API error/coverage)' },
+  };
+
+  const cfg = statusConfig[citation.status] || statusConfig.UNVERIFIABLE;
+  const simColor = simPercent === null
+    ? 'var(--text-muted)'
+    : simPercent >= 70 ? 'var(--status-verified)'
+    : simPercent >= 45 ? 'var(--status-suspicious)'
+    : 'var(--status-hallucinated)';
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 animate-fade-in"
+        style={{ background: 'rgba(0,0,0,0.7)' }}
+        onClick={onClose}
+      />
+
+      {/* Drawer */}
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+        <div
+          className="w-screen max-w-xl flex flex-col animate-slide-left"
+          style={{
+            background: 'var(--bg-surface)',
+            borderLeft: '1px solid var(--border-subtle)',
+            boxShadow: '-20px 0 60px rgba(0,0,0,0.4)',
+          }}
+        >
+          {/* Header */}
+          <div
+            className="px-5 py-3.5 flex items-center justify-between flex-shrink-0"
+            style={{ borderBottom: '1px solid var(--border-subtle)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="font-mono text-2xs font-medium px-2 py-0.5 rounded"
+                style={{
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                #{citationIndex}
+              </span>
+              <CitationBadge status={citation.status} />
+            </div>
+            <button
+              id="drawer-close-btn"
+              onClick={onClose}
+              className="p-1.5 rounded-md transition-colors"
+              style={{ color: 'var(--text-muted)' }}
+              aria-label="Close"
+              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
+
+            {/* Title + Authors */}
+            <div>
+              <h3 className="text-sm font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>
+                {citation.title}
+              </h3>
+              <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                {citation.authors.join(', ')}{citation.year ? ` · ${citation.year}` : ''}
+              </p>
+              {citation.venue && (
+                <p className="text-2xs italic mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {citation.venue}
+                </p>
+              )}
+            </div>
+
+            {/* Verification grid */}
+            <div
+              className="rounded-xl p-4"
+              style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-subtle)' }}
+            >
+              <p className="text-2xs font-medium uppercase tracking-widest mb-3" style={{ color: 'var(--text-xmuted)' }}>
+                Integrity verification
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { label: 'Source found', value: citation.existenceVerified ? 'Yes' : 'No', color: citation.existenceVerified ? 'var(--status-verified)' : 'var(--status-hallucinated)' },
+                  { label: 'Author match', value: citation.existenceVerified ? 'Yes' : '—', color: citation.existenceVerified ? 'var(--status-verified)' : 'var(--text-muted)' },
+                  { label: 'Title match', value: metaPercent !== null && metaPercent > 0 ? `${metaPercent}%` : '—', color: 'var(--text-secondary)' },
+                  { label: 'Semantic sim.', value: simPercent !== null ? `${simPercent}%` : '—', color: simColor },
+                ].map((item, i) => (
+                  <div
+                    key={i}
+                    className="p-3 rounded-lg text-center"
+                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}
+                  >
+                    <span className="block text-2xs mb-1" style={{ color: 'var(--text-xmuted)' }}>{item.label}</span>
+                    <span className="text-xs font-mono font-semibold" style={{ color: item.color }}>{item.value}</span>
+                  </div>
+                ))}
+              </div>
+
+              {simPercent !== null && (
+                <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                  <div className="flex justify-between text-xs mb-2">
+                    <span style={{ color: 'var(--text-muted)' }}>Semantic similarity score</span>
+                    <span className="font-mono font-semibold" style={{ color: simColor }}>{simPercent}%</span>
+                  </div>
+                  <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{ width: `${simPercent}%`, background: simColor }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-2xs font-mono mt-1.5" style={{ color: 'var(--text-xmuted)' }}>
+                    <span>0%</span>
+                    <span>threshold: 50%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Verdict note */}
+            <div
+              className="p-4 rounded-xl"
+              style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}
+            >
+              <div className="flex items-center gap-2 mb-2 text-xs font-medium" style={{ color: cfg.color }}>
+                {cfg.icon}
+                <span>{cfg.label}</span>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {citation.explanation}
+              </p>
+            </div>
+
+            {/* In-text claim */}
+            <div
+              className="rounded-xl overflow-hidden"
+              style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}
+            >
+              <div
+                className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium"
+                style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                In-text context
+              </div>
+              <blockquote
+                className="px-4 py-3 text-xs italic leading-relaxed"
+                style={{
+                  borderLeft: '2px solid var(--border-default)',
+                  margin: '12px',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                "{citation.claimSentence}"
+              </blockquote>
+            </div>
+
+            {/* Source or search attempts */}
+            {citation.sourceAbstract ? (
+              <div
+                className="rounded-xl overflow-hidden"
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}
+              >
+                <div
+                  className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium"
+                  style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Source abstract
+                </div>
+                <p className="px-4 py-3 text-xs leading-relaxed max-h-36 overflow-y-auto" style={{ color: 'var(--text-muted)' }}>
+                  {citation.sourceAbstract}
+                </p>
+              </div>
+            ) : (
+              <div
+                className="rounded-xl overflow-hidden"
+                style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)' }}
+              >
+                <div
+                  className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium"
+                  style={{ borderBottom: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  Database search (no match)
+                </div>
+                <div className="p-3 space-y-1.5">
+                  {(citation.searchAttempts || [
+                    { source: 'Semantic Scholar API', status: 'NOT_FOUND' },
+                    { source: 'CrossRef REST API', status: 'NOT_FOUND' },
+                    { source: 'OpenAlex API', status: 'NOT_FOUND' },
+                  ]).map((attempt, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg"
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{attempt.source}</span>
+                      <span className="text-2xs font-medium flex items-center gap-1" style={{ color: 'var(--status-hallucinated)' }}>
+                        <XCircle className="w-3 h-3" /> No record
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Technical details (collapsible) */}
+            <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border-subtle)' }}>
+              <button
+                onClick={() => setShowTechnical(!showTechnical)}
+                className="w-full px-4 py-3 flex items-center justify-between text-xs font-medium transition-colors"
+                style={{
+                  background: 'rgba(255,255,255,0.02)',
+                  color: showTechnical ? 'var(--text-secondary)' : 'var(--text-muted)',
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <Cpu className="w-3.5 h-3.5" />
+                  Technical analysis details
+                </span>
+                {showTechnical ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+
+              {showTechnical && (
+                <div className="px-4 py-3 space-y-0" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                  {[
+                    ['API source', citation.apiSource || 'N/A (Unresolved)'],
+                    ['Matching method', 'Levenshtein + Sentence-BERT (MiniLM-L6-v2)'],
+                    ['Metadata score', citation.metadataSimilarity?.toFixed(2) ?? '0.00'],
+                    ['Semantic cosine', citation.semanticSimilarity?.toFixed(2) ?? '0.00'],
+                    ['Threshold used', '0.50'],
+                    ['Decision rule', citation.decisionRule || 'RULE_EVALUATED'],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="flex justify-between items-center py-2 text-xs"
+                      style={{ borderBottom: '1px solid var(--border-subtle)' }}
+                    >
+                      <span style={{ color: 'var(--text-muted)' }}>{label}</span>
+                      <span className="font-mono text-2xs" style={{ color: 'var(--text-secondary)' }}>{value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div
+            className="px-5 py-3.5 flex items-center justify-between gap-3 flex-shrink-0"
+            style={{ borderTop: '1px solid var(--border-subtle)' }}
+          >
+            <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
+            {citation.url || citation.doi ? (
+              <a href={citation.url || `https://doi.org/${citation.doi}`} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" rightIcon={<ExternalLink className="w-3.5 h-3.5" />}>
+                  View source
+                </Button>
+              </a>
+            ) : (
+              <Button size="sm" disabled>Source unavailable</Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,53 @@
+# ─── VeriCite Docker Compose ────────────────────────────────────────────────
+# 2 containers: frontend (Vite + React) + backend (FastAPI + uvicorn)
+# Hot-reload enabled via volume mounts — code changes auto-update on refresh
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ── Backend: FastAPI + Neuro-Symbolic Pipeline ──────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vericite-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source code for hot-reload (uvicorn --reload watches this)
+      - ./backend:/app/backend
+    env_file:
+      - ./backend/.env
+    environment:
+      - PYTHONPATH=/app
+      - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Frontend: Vite + React + TailwindCSS ────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vericite-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      # Mount source code for HMR (Vite watches file changes)
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/tailwind.config.js:/app/tailwind.config.js
+      - ./frontend/postcss.config.js:/app/postcss.config.js
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+      # Don't mount node_modules — use the container's installed version
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      - VITE_API_URL=http://localhost:8000/api/v1
+      - VITE_USE_MOCK=false
+    restart: unless-stopped
