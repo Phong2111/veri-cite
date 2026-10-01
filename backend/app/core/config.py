@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     SQLITE_CACHE_DB_PATH: str = "data/api_cache.db"
     CACHE_TTL_DAYS: int = 30
 
+    # ─── SQLite Documents / Reports Store ────────────────────────────
+    SQLITE_DOCS_DB_PATH: str = "data/documents.db"
+
     # ─── Rate Limiting (requests per second) ──────────────────────────
     CROSSREF_RATE_LIMIT: float = 5.0
     SEMANTIC_SCHOLAR_RATE_LIMIT: float = 1.0
@@ -72,6 +75,18 @@ class Settings(BaseSettings):
         if raw.is_absolute():
             return raw
         # __file__ = backend/app/core/config.py  → .parents[2] = backend/
+        backend_dir = Path(__file__).resolve().parents[2]
+        return backend_dir / raw
+
+    @property
+    def docs_db_path(self) -> Path:
+        """Trả về Path object cho SQLite document/report database.
+
+        Cùng logic resolve với cache_db_path — relative to backend/.
+        """
+        raw = Path(self.SQLITE_DOCS_DB_PATH)
+        if raw.is_absolute():
+            return raw
         backend_dir = Path(__file__).resolve().parents[2]
         return backend_dir / raw
 

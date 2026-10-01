@@ -9,12 +9,11 @@ import logging
 import traceback
 from typing import Any, Dict
 
-from fastapi import APIRouter, File, UploadFile, HTTPException
+from fastapi import APIRouter, File, Request, UploadFile, HTTPException
 
 from backend.app.api.deps import (
-    get_document_list,
+    get_document_store,
     get_pipeline_service,
-    get_report_store,
     transform_report_to_response,
 )
 from backend.app.schemas.api_response import (
@@ -24,6 +23,9 @@ from backend.app.schemas.api_response import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Hard ceiling — never load more than this into RAM from a single upload.
+_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024  # 50 MB
 
 
 @router.get(
@@ -90,20 +92,22 @@ async def pipeline_health() -> Dict[str, Any]:
     summary="Upload PDF essay and run citation verification pipeline",
     tags=["Documents"],
 )
-async def upload_and_analyze(file: UploadFile = File(...)):
+async def upload_and_analyze(request: Request, file: UploadFile = File(...)):
     """
     Upload a student essay PDF and run the full Neuro-Symbolic verification pipeline.
 
-    Steps:
-    1. Extract text & references (Tầng 1 — Symbolic Parser)
-    2. Verify source existence across academic databases (Tầng 2 — Existence Validator)
-    3. Compute semantic similarity & NLI (Tầng 3 — Neuro Checker)
-    4. Decision Engine → generate verification report
+    Upload protection order (BUG-010 full fix):
+    1. Filename / extension check  — no I/O cost
+    2. Content-Length header check — reject oversized file BEFORE reading
+    3. Capped stream-read (MAX+1)  — hard RAM ceiling even without Content-Length
+    4. Empty-file check
+    5. PDF magic-bytes (%PDF-)     — reject fake PDFs
+    6. Run pipeline
 
     Returns the full AnalysisReportResponse (matching frontend AnalysisReport type),
     so the caller can navigate directly to /reports/{id} with the full data.
     """
-    # Validate file type
+    # ── Step 1: Filename / extension ────────────────────────────────────────
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename provided")
 
@@ -113,38 +117,60 @@ async def upload_and_analyze(file: UploadFile = File(...)):
             detail=f"Only PDF files are supported. Got: {file.filename}",
         )
 
-    # Read PDF bytes
+    # ── Step 2: Content-Length header check (zero RAM cost) ─────────────────
+    # Clients that send Content-Length let us reject before reading a single byte.
+    raw_cl = request.headers.get("content-length")
+    if raw_cl is not None:
+        try:
+            declared_size = int(raw_cl)
+        except ValueError:
+            declared_size = None
+
+        if declared_size is not None and declared_size > _MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"File too large: declared {declared_size / (1024 * 1024):.1f} MB. "
+                    f"Maximum allowed is {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+                ),
+            )
+
+    # ── Step 3: Capped stream-read (RAM ceiling) ─────────────────────────────
+    # Read at most MAX+1 bytes so we can distinguish "exactly MAX" from "over MAX"
+    # without loading the entire oversized file into RAM.
     try:
-        pdf_bytes = await file.read()
+        pdf_bytes = await file.read(_MAX_UPLOAD_BYTES + 1)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to read file: {e}")
 
+    if len(pdf_bytes) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"File too large: exceeds {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
+                "Please upload a smaller PDF."
+            ),
+        )
+
+    # ── Step 4: Empty file ───────────────────────────────────────────────────
     if len(pdf_bytes) == 0:
         raise HTTPException(status_code=400, detail="Empty file uploaded")
 
-    # BUG-010 FIX: Enforce 50MB file size ceiling to prevent memory exhaustion DoS
-    MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB
-    if len(pdf_bytes) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File too large: {len(pdf_bytes) / (1024*1024):.1f} MB. Maximum allowed is 50 MB.",
-        )
-
-    # BUG-010 FIX: Validate PDF magic bytes (%PDF-) to reject fake PDFs
-    if not pdf_bytes[:5] == b"%PDF-":
+    # ── Step 5: PDF magic-bytes (%PDF-) ─────────────────────────────────────
+    if pdf_bytes[:5] != b"%PDF-":
         raise HTTPException(
             status_code=400,
-            detail="Invalid file: not a valid PDF (missing %PDF- header). Please upload a genuine PDF file.",
+            detail=(
+                "Invalid file: not a valid PDF (missing %PDF- header). "
+                "Please upload a genuine PDF file."
+            ),
         )
 
-    # Compute file size string
+    # ── Human-readable size string ───────────────────────────────────────────
     size_mb = len(pdf_bytes) / (1024 * 1024)
-    if size_mb >= 1.0:
-        file_size_str = f"{size_mb:.1f} MB"
-    else:
-        file_size_str = f"{len(pdf_bytes) / 1024:.0f} KB"
+    file_size_str = f"{size_mb:.1f} MB" if size_mb >= 1.0 else f"{len(pdf_bytes) / 1024:.0f} KB"
 
-    # Run pipeline
+    # ── Step 6: Run pipeline ─────────────────────────────────────────────────
     try:
         pipeline = get_pipeline_service()
         doc_report = pipeline.process_pdf_bytes(
@@ -170,19 +196,13 @@ async def upload_and_analyze(file: UploadFile = File(...)):
             },
         )
 
-    # Transform to frontend-compatible full report format
+    # ── Transform & persist ──────────────────────────────────────────────────
     report_resp = transform_report_to_response(
         doc_report=doc_report,
         filename=file.filename,
         file_size_str=file_size_str,
     )
 
-    # Store in memory for later retrieval via GET /reports/{id}
-    store = get_report_store()
-    store[report_resp.id] = report_resp
-
-    # Add summary entry to document list
-    doc_list = get_document_list()
     doc_item = DocumentListItem(
         id=report_resp.id,
         filename=report_resp.filename,
@@ -195,7 +215,10 @@ async def upload_and_analyze(file: UploadFile = File(...)):
         hallucinated=report_resp.hallucinated,
         integrityScore=report_resp.integrityScore,
     )
-    doc_list.insert(0, doc_item)
+
+    doc_store = get_document_store()
+    doc_store.save_document(doc_item)
+    doc_store.save_report(report_resp)
 
     logger.info(
         "Analysis completed: %s | Score: %d | Citations: %d",
@@ -204,5 +227,4 @@ async def upload_and_analyze(file: UploadFile = File(...)):
         report_resp.totalCitations,
     )
 
-    # Return the FULL report so frontend receives AnalysisReport shape
     return report_resp

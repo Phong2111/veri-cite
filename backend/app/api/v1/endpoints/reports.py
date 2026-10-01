@@ -4,7 +4,7 @@ Reports endpoint — trả chi tiết analysis report cho frontend.
 
 from fastapi import APIRouter, HTTPException
 
-from backend.app.api.deps import get_report_store
+from backend.app.api.deps import get_document_store
 from backend.app.schemas.api_response import AnalysisReportResponse
 
 router = APIRouter()
@@ -24,17 +24,14 @@ async def get_analysis_report(report_id: str):
     - Overall integrity score and status counts
     - Per-citation forensic details (existence, metadata, semantic similarity, NLI)
     - Decision engine explanations and recommendations
+
+    Backed by SQLite — survives backend restarts.
     """
-    store = get_report_store()
+    store = get_document_store()
+    report = store.get_report(report_id)
 
-    # Direct ID match
-    if report_id in store:
-        return store[report_id]
-
-    # Also try matching by documentId (frontend may use either)
-    for report in store.values():
-        if report.documentId == report_id:
-            return report
+    if report is not None:
+        return report
 
     raise HTTPException(
         status_code=404,

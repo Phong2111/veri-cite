@@ -2,13 +2,12 @@
 Dependency injection cho FastAPI endpoints.
 
 - DocumentPipelineService singleton (tránh load lại model ML mỗi request)
-- In-memory report store (thay DB cho demo/thesis)
+- DocumentStore singleton (SQLite-backed, bền vững qua restart)
 - Settings dependency
 """
 
 import uuid
 from datetime import datetime, timezone
-from functools import lru_cache
 from typing import Dict
 
 from backend.app.core.config import Settings, get_settings
@@ -25,24 +24,17 @@ from backend.app.schemas.report import (
 )
 
 
-# ─── In-memory stores (demo/thesis scope) ──────────────────────────────────
+# ─── DocumentStore (SQLite-backed) ─────────────────────────────────────────
 
-# report_id → AnalysisReportResponse
-_report_store: Dict[str, AnalysisReportResponse] = {}
+def get_document_store():
+    """Lazy-init singleton DocumentStore (SQLite persistence)."""
+    from backend.app.db.document_store import DocumentStore
+    return DocumentStore()
 
-# Ordered list for document listing / history
-_document_list: list[DocumentListItem] = []
 
-# Settings (mutable, in-memory)
+# ─── Settings (mutable, in-memory — thesis scope) ──────────────────────────
+
 _settings = SettingsResponse()
-
-
-def get_report_store() -> Dict[str, AnalysisReportResponse]:
-    return _report_store
-
-
-def get_document_list() -> list[DocumentListItem]:
-    return _document_list
 
 
 def get_mutable_settings() -> SettingsResponse:

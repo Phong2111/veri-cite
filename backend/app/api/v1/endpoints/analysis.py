@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from backend.app.api.deps import (
-    get_document_list,
+    get_document_store,
     get_mutable_settings,
     set_mutable_settings,
 )
@@ -30,8 +30,8 @@ router = APIRouter()
     tags=["Documents"],
 )
 async def list_documents():
-    """Return list of all previously analyzed documents (most recent first)."""
-    return get_document_list()
+    """Return list of all previously analyzed documents (most recent first). Backed by SQLite."""
+    return get_document_store().list_documents()
 
 
 @router.get(
@@ -46,21 +46,22 @@ async def get_document(document_id: str):
 
     BUG-013 FIX: Frontend calls GET /documents/{id} but this endpoint
     was previously missing, causing 404/405 errors.
+    Now backed by SQLite DocumentStore.
     """
     from fastapi import HTTPException
-    doc_list = get_document_list()
-    for doc in doc_list:
-        if doc.id == document_id:
-            return doc
-    # Also check report store — report id == document id in current design
-    from backend.app.api.deps import get_report_store
-    store = get_report_store()
-    if document_id in store:
-        report = store[document_id]
+    store = get_document_store()
+
+    doc = store.get_document(document_id)
+    if doc is not None:
+        return doc
+
+    # Fallback: try looking up via report (report id == document id in current design)
+    report = store.get_report(document_id)
+    if report is not None:
         return DocumentListItem(
             id=report.id,
             filename=report.filename,
-            fileSize=report.fileSize,
+            fileSize=report.fileSize or "",
             uploadDate=report.uploadDate,
             status=report.status,
             totalCitations=report.totalCitations,
@@ -81,8 +82,8 @@ async def get_document(document_id: str):
     tags=["History"],
 )
 async def get_history():
-    """Return complete audit trail of all analyzed student essays."""
-    return get_document_list()
+    """Return complete audit trail of all analyzed student essays. Backed by SQLite."""
+    return get_document_store().list_history()
 
 
 # ─── Settings ───────────────────────────────────────────────────────────────
