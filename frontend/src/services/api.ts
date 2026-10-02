@@ -1,6 +1,7 @@
 import {
   AnalysisReport,
   DocumentItem,
+  DocumentStats,
   User,
   AnalysisSettings,
   AnalysisStepId,
@@ -20,6 +21,57 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 // Delay utility to simulate realistic network latency
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * fetchWithRetry — wraps fetch with exponential-backoff retry.
+ *
+ * Handles ERR_EMPTY_RESPONSE that occurs when the backend is still starting up
+ * (e.g. pre-warming ML models in the lifespan hook). Retries up to `maxRetries`
+ * times with increasing wait intervals before giving up.
+ */
+/**
+ * Returns Authorization header with stored JWT token if present.
+ */
+function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem('auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
+ * fetchWithRetry — wraps fetch with exponential-backoff retry and auto JWT Bearer injection.
+ */
+async function fetchWithRetry(
+  input: RequestInfo,
+  init?: RequestInit,
+  maxRetries = 4,
+): Promise<Response> {
+  const authHeaders = getAuthHeaders();
+  const mergedInit: RequestInit = {
+    ...init,
+    headers: {
+      ...authHeaders,
+      ...(init?.headers || {}),
+    },
+  };
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(input, mergedInit);
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        const wait = 1000 * 2 ** attempt; // 1s, 2s, 4s, 8s
+        console.warn(
+          `[api] fetch failed (attempt ${attempt + 1}/${maxRetries + 1}), retrying in ${wait}ms…`,
+          err,
+        );
+        await delay(wait);
+      }
+    }
+  }
+  throw lastError;
+}
+
 export const api = {
   /**
    * User Authentication
@@ -38,7 +90,11 @@ export const api = {
       body: JSON.stringify({ email, password: _password }),
     });
     if (!response.ok) throw new Error('Invalid credentials');
-    return response.json();
+    const data = await response.json();
+    if (data.access_token) {
+      localStorage.setItem('auth_token', data.access_token);
+    }
+    return data;
   },
 
   async register(name: string, email: string, _password: string): Promise<User> {
@@ -56,7 +112,15 @@ export const api = {
       body: JSON.stringify({ name, email, password: _password }),
     });
     if (!response.ok) throw new Error('Registration failed');
-    return response.json();
+    const data = await response.json();
+    if (data.access_token) {
+      localStorage.setItem('auth_token', data.access_token);
+    }
+    return data;
+  },
+
+  logout(): void {
+    localStorage.removeItem('auth_token');
   },
 
   async getCurrentUser(): Promise<User> {
@@ -64,7 +128,7 @@ export const api = {
       await delay(150);
       return mockCurrentUser;
     }
-    const response = await fetch(`${API_BASE_URL}/auth/me`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/auth/me`);
     if (!response.ok) throw new Error('Failed to fetch user');
     return response.json();
   },
@@ -77,8 +141,32 @@ export const api = {
       await delay(300);
       return [...mockDocuments];
     }
-    const response = await fetch(`${API_BASE_URL}/documents`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents`);
     if (!response.ok) throw new Error('Failed to fetch documents');
+    return response.json();
+  },
+
+  async getDocumentStats(): Promise<DocumentStats> {
+    if (USE_MOCK) {
+      await delay(200);
+      const totalCitations = mockDocuments.reduce((a, d) => a + d.totalCitations, 0);
+      const verified = mockDocuments.reduce((a, d) => a + d.verified, 0);
+      const suspicious = mockDocuments.reduce((a, d) => a + d.suspicious, 0);
+      const hallucinated = mockDocuments.reduce((a, d) => a + d.hallucinated, 0);
+      const avgIntegrityScore = Math.round(
+        mockDocuments.reduce((a, d) => a + d.integrityScore, 0) / (mockDocuments.length || 1),
+      );
+      return {
+        totalDocuments: mockDocuments.length,
+        totalCitations,
+        verified,
+        suspicious,
+        hallucinated,
+        avgIntegrityScore,
+      };
+    }
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents/stats`);
+    if (!response.ok) throw new Error('Failed to fetch document stats');
     return response.json();
   },
 
@@ -87,7 +175,7 @@ export const api = {
       await delay(200);
       return mockDocuments.find((d) => d.id === id);
     }
-    const response = await fetch(`${API_BASE_URL}/documents/${id}`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents/${id}`);
     if (!response.ok) throw new Error('Document not found');
     return response.json();
   },
@@ -107,9 +195,31 @@ export const api = {
         mockReports['doc-1'];
       return report;
     }
-    const response = await fetch(`${API_BASE_URL}/reports/${reportOrDocId}`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}`);
     if (!response.ok) throw new Error('Failed to fetch analysis report');
     return response.json();
+  },
+
+  async exportReportPdf(reportId: string, filename?: string): Promise<void> {
+    if (USE_MOCK) {
+      await delay(400);
+      window.print();
+      return;
+    }
+    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportId}/export-pdf`);
+    if (!response.ok) {
+      throw new Error(`Failed to export PDF: ${response.statusText}`);
+    }
+    const blob = await response.blob();
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    const safeName = filename ? filename.replace(/\.[^/.]+$/, '') : reportId;
+    link.download = `VeriCite_${safeName}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(downloadUrl);
   },
 
   async getHistory(): Promise<DocumentItem[]> {
@@ -117,7 +227,7 @@ export const api = {
       await delay(250);
       return [...mockDocuments];
     }
-    const response = await fetch(`${API_BASE_URL}/history`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/history`);
     if (!response.ok) throw new Error('Failed to fetch history');
     return response.json();
   },
@@ -149,18 +259,151 @@ export const api = {
 
       // Return simulated newly analyzed report
       const baseReport = mockReports['doc-1'];
-      return {
+      const newReport: AnalysisReport = {
         ...baseReport,
         id: `rep-${Date.now()}`,
+        documentId: `doc-${Date.now()}`,
         filename: file.name,
         fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
         uploadDate: 'Just now',
       };
+
+      // BUG-008 FIX: Add newly analyzed document to mockDocuments so it
+      // appears in the Documents list when the user navigates back.
+      mockDocuments.unshift({
+        id: newReport.id,
+        filename: newReport.filename,
+        fileSize: newReport.fileSize ?? `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        uploadDate: newReport.uploadDate,
+        status: 'COMPLETED',
+        totalCitations: newReport.totalCitations,
+        verified: newReport.verified,
+        suspicious: newReport.suspicious,
+        hallucinated: newReport.hallucinated,
+        integrityScore: newReport.integrityScore,
+      });
+      // Also register in mockReports so getAnalysisReport(id) works
+      mockReports[newReport.id] = newReport;
+
+      return newReport;
     }
 
     const formData = new FormData();
     formData.append('file', file);
-    const response = await fetch(`${API_BASE_URL}/documents/upload`, {
+
+    // ── Real Backend: Asynchronous Job with SSE + Polling fallback ──────────
+    try {
+      const token = localStorage.getItem('auth_token');
+      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      const asyncResponse = await fetch(`${API_BASE_URL}/documents/upload-async`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: formData,
+      });
+
+      if (asyncResponse.ok) {
+        const jobData = await asyncResponse.json();
+        const jobId = jobData.job_id;
+
+        return await new Promise<AnalysisReport>((resolve, reject) => {
+          let isFinished = false;
+          let eventSource: EventSource | null = null;
+          let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+          const cleanup = () => {
+            if (eventSource) {
+              eventSource.close();
+              eventSource = null;
+            }
+            if (pollTimer) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+            }
+          };
+
+          const handleComplete = (result: AnalysisReport) => {
+            if (isFinished) return;
+            isFinished = true;
+            cleanup();
+            onStepChange?.('report', 100);
+            resolve(result);
+          };
+
+          const handleFail = (errorMsg: string) => {
+            if (isFinished) return;
+            isFinished = true;
+            cleanup();
+            reject(new Error(errorMsg || 'Analysis job failed'));
+          };
+
+          const handleProgressUpdate = (step: string, progress: number) => {
+            const validStep: AnalysisStepId =
+              step === 'extract' || step === 'verify' || step === 'compare' || step === 'report'
+                ? step
+                : 'extract';
+            onStepChange?.(validStep, progress);
+          };
+
+          const startPollingFallback = () => {
+            if (pollTimer || isFinished) return;
+            pollTimer = setInterval(async () => {
+              try {
+                const pollResp = await fetchWithRetry(`${API_BASE_URL}/jobs/${jobId}`);
+                if (!pollResp.ok) return;
+                const pollData = await pollResp.json();
+                handleProgressUpdate(pollData.step, pollData.progress);
+
+                if (pollData.status === 'completed' && pollData.result) {
+                  handleComplete(pollData.result);
+                } else if (pollData.status === 'failed') {
+                  handleFail(pollData.error);
+                }
+              } catch (e) {
+                console.error('Polling error', e);
+              }
+            }, 500);
+          };
+
+          // 1. Thử kết nối Server-Sent Events (SSE)
+          try {
+            const sseUrl = token
+              ? `${API_BASE_URL}/jobs/${jobId}/events?token=${encodeURIComponent(token)}`
+              : `${API_BASE_URL}/jobs/${jobId}/events`;
+            eventSource = new EventSource(sseUrl);
+            eventSource.onmessage = (event) => {
+              try {
+                const data = JSON.parse(event.data);
+                handleProgressUpdate(data.step, data.progress);
+
+                if (data.status === 'completed' && data.result) {
+                  handleComplete(data.result);
+                } else if (data.status === 'failed') {
+                  handleFail(data.error);
+                }
+              } catch (err) {
+                console.warn('Error parsing SSE event data:', err);
+              }
+            };
+
+            eventSource.onerror = () => {
+              // Khi SSE gặp sự cố hoặc kết nối bị đóng, chuyển ngay sang Polling
+              if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+              }
+              startPollingFallback();
+            };
+          } catch {
+            startPollingFallback();
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('Async upload failed or unsupported, fallback to sync upload:', e);
+    }
+
+    // ── Fallback: Monolithic Synchronous Upload ──────────────────────────────
+    const response = await fetchWithRetry(`${API_BASE_URL}/documents/upload`, {
       method: 'POST',
       body: formData,
     });
@@ -176,7 +419,7 @@ export const api = {
       await delay(150);
       return { ...mockSettings };
     }
-    const response = await fetch(`${API_BASE_URL}/settings`);
+    const response = await fetchWithRetry(`${API_BASE_URL}/settings`);
     if (!response.ok) throw new Error('Failed to fetch settings');
     return response.json();
   },
@@ -187,7 +430,7 @@ export const api = {
       Object.assign(mockSettings, newSettings);
       return { ...mockSettings };
     }
-    const response = await fetch(`${API_BASE_URL}/settings`, {
+    const response = await fetchWithRetry(`${API_BASE_URL}/settings`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newSettings),

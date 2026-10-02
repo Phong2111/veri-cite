@@ -2,7 +2,7 @@
 
 **Stack:** Python 3.13, FastAPI 0.141, Pydantic 2.13, PyMuPDF 1.28, SQLite, Sentence-Transformers 6.1, PyTorch 2.14.  
 **Auditor:** Senior Backend Engineer & Systems Architect.  
-**Status:** Audit & Defect Documentation Only. No code modifications applied.  
+**Status:** Audit & Architecture Documentation (Updated with Hotfix Resolutions).  
 **Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md)
 
 ---
@@ -11,11 +11,12 @@
 
 The backend codebase exhibits solid algorithmic foundations in symbolic parsing, regex-based bibliographic extraction, and neuro-symbolic rule evaluation. The separation of concerns between parsers, existence validators, similarity checkers, and the decision engine is conceptually sound.
 
-However, forensic verification against the active source code highlights four core architectural deficits:
-1. **The Database Persistence Mirage:** The repository appears to have a database model layer (`backend/app/db/models/`), but all model files are **0-byte empty files** (`document.py`, `citation.py`, `api_cache.py`). Document and report entities reside solely in volatile process memory (`deps.py:31-34`) [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)].
-2. **Synchronous Blocking Design:** The entire analysis pipeline executes synchronously inside a single HTTP request thread. Heavy network latency on provider fallback (up to 218s) blocks the ASGI worker, rendering the API unscalable [[FIND-07](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-07)].
-3. **API Contract Gaps:** Incomplete REST route implementation: frontend calls `GET /documents/{id}` but backend exposes only `GET /documents` and `GET /reports/{id}` [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04)].
-4. **Fragile Lifespan & ML Model Orchestration:** Machine learning models are instantiated lazily on first inference (~52s cold load) rather than pre-warmed during application startup [[FIND-08](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-08)].
+Recent hotfixes have addressed several of the initial core engineering deficits:
+- ✅ **Database Persistence Resolved [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)]:** Volatile in-memory dicts have been replaced by `DocumentStore` ([backend/app/db/document_store.py](file:///c:/Project/DACNTT/veri-cite/backend/app/db/document_store.py)), persisting documents and reports in SQLite (`documents.db`) inside a named Docker volume (`vericite_data`).
+- ✅ **API Contract Defect Resolved [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04)]:** The missing `GET /documents/{document_id}` endpoint was added to `analysis.py` backed by `DocumentStore`.
+- ✅ **Cold Start Eliminated [[FIND-08](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-08)]:** FastAPI lifespan startup hook now pre-warms `TextEmbedder` and `NLIChecker` at boot time.
+- ✅ **Upload Ingestion Guarded [[FIND-12](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-12)]:** Content-Length header rejection, 50MB ceiling, and `%PDF-` magic-bytes check now guard the upload endpoint.
+- 🔴 **Remaining Bottlenecks:** Synchronous blocking design [[FIND-05](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-05), [FIND-07](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-07)] and unauthenticated Semantic Scholar 1 req/s rate limits [[FIND-02](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-02)] remain open.
 
 ---
 
@@ -24,96 +25,73 @@ However, forensic verification against the active source code highlights four co
 ### Router Layout (`backend/app/api/v1/`):
 - `router.py`: Aggregates sub-routers with clean prefixing.
 - `endpoints/upload.py`:
-  - `POST /documents/upload`: Primary ingestion endpoint. Reads file bytes, executes `process_pdf_bytes`, transforms the report, inserts into in-memory storage, and returns `AnalysisReportResponse`.
-  - `GET /reports/{report_id}`: Retrieves cached report from `_report_store`.
+  - `POST /documents/upload`: Primary ingestion endpoint. Guarded by 50MB ceiling and magic byte checks, processes PDF, transforms report, saves to `DocumentStore`, and returns `AnalysisReportResponse`.
+  - `GET /reports/{report_id}`: Retrieves persisted report from `DocumentStore`.
   - `GET /health/pipeline`: Diagnoses health of PyMuPDF, SQLite cache, Embedder, and NLI.
 - `endpoints/analysis.py`:
-  - `GET /documents`: Returns `_document_list`.
-  - `GET /history`: Returns `_document_list`.
+  - `GET /documents`: Returns all documents from `DocumentStore.list_documents()`.
+  - `GET /documents/{document_id}`: Single document lookup backed by `DocumentStore.get_document()` [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04) - FIXED].
+  - `GET /history`: Returns audit history from `DocumentStore.list_history()`.
   - `GET /settings` & `PUT /settings`: Manages analysis parameters in memory.
   - `/auth/login`, `/auth/register`, `/auth/me`: Hardcoded demo mocks.
 - `backend/main.py`:
   - `GET /health`: Shallow liveness endpoint returning `{"status": "healthy"}` [[FIND-19](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-19)].
+  - `lifespan`: Pre-warms ML models before serving traffic [[FIND-08](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-08) - FIXED].
 
-### Deficiencies & Inconsistencies:
-1. **Missing `GET /documents/{id}` Route [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04)]:**
-   - In `frontend/src/services/api.ts:90`, the frontend client attempts to fetch single document metadata via `GET /documents/${id}`.
-   - The backend does not implement this route. The only single-item retrieval route is `GET /reports/{report_id}` in `upload.py`.
-2. **Synchronous Upload Execution [[FIND-05](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-05)]:**
-   - `POST /documents/upload` does not return a job ticket or 202 Accepted. It holds the HTTP socket open for 100–220+ seconds while waiting for external APIs.
-3. **Input Bounds & Exception Handling [[FIND-12](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-12)]:**
-   - In `upload.py:118`: `pdf_bytes = await file.read()` reads the entire file into RAM without a size ceiling check.
-   - Validation is limited to checking `file.filename.lower().endswith(".pdf")`.
-   - *Exception Handling Verification:* All pipeline execution is wrapped in `try...except Exception as e` in `upload.py:140-156`, logging tracebacks and returning HTTP 500 JSON. It does **not** cause an unhandled process termination.
+### Presentation Layer Assessment:
+1. **Resolved Contract Gap [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04)]:**
+   - `GET /documents/{document_id}` was implemented in `analysis.py:38-51`. It queries `DocumentStore.get_document()` with fallback to `get_report()`, returning HTTP 404 with structured detail if not found.
+2. **Synchronous Upload Execution [[FIND-05](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-05) - OPEN]:**
+   - `POST /documents/upload` does not return a job ticket or 202 Accepted. It holds the HTTP socket open while waiting for external APIs.
+3. **Guarded Ingestion Pipeline [[FIND-12](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-12) - FIXED]:**
+   - Enforces 50MB ceiling via `request.headers.get("content-length")` before stream reading.
+   - Reads with `await file.read(_MAX_UPLOAD_BYTES + 1)`.
+   - Validates `%PDF-` magic bytes, rejecting invalid payloads with HTTP 400.
 
 ---
 
-## 3. Dependency Injection & In-Memory Stores (`deps.py`)
+## 3. Dependency Injection & Storage Architecture (`deps.py`)
 
-In `backend/app/api/deps.py` lines 31–34:
+In `backend/app/api/deps.py`:
 ```python
-# report_id → AnalysisReportResponse
-_report_store: Dict[str, AnalysisReportResponse] = {}
-
-# Ordered list for document listing / history
-_document_list: list[DocumentListItem] = []
+def get_document_store() -> DocumentStore:
+    """Return the DocumentStore singleton."""
+    return DocumentStore()
 ```
-- **Architectural Violation:** Dependency injection is used to return global Python mutable variables rather than managed database sessions or persistent repositories.
-- **Concurrency Hazards:** `_report_store` and `_document_list` are not thread-safe or process-safe. If Uvicorn runs with multiple workers (`workers > 1`), each worker process maintains its own isolated dictionary, resulting in split-brain data where reports created on worker A return 404 Not Found on worker B [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)].
+- **Resolution [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)]:** Ephemeral global dicts `_report_store` and `_document_list` have been completely removed.
+- All endpoints now obtain the thread-safe `DocumentStore` singleton via dependency injection.
 
 ---
 
-## 4. Database Layer & Models Audit
+## 4. Database Layer & Persistence Audit
 
-### Files Under `backend/app/db/`:
-- `models/document.py` → **0 bytes (EMPTY)** [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)]
-- `models/citation.py` → **0 bytes (EMPTY)** [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)]
-- `models/api_cache.py` → **0 bytes (EMPTY)** [[FIND-01](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-01)]
-- `base.py`: Contains DDL for `api_cache` table and indexes.
-- `session.py`: Implements `CacheManager` class.
-
-### CacheManager Verification:
-- Manages an SQLite database (`data/api_cache.db`).
-- Table Schema:
-  ```sql
-  CREATE TABLE IF NOT EXISTS api_cache (
-      id            INTEGER PRIMARY KEY AUTOINCREMENT,
-      cache_key     TEXT    UNIQUE NOT NULL,
-      api_source    TEXT    NOT NULL,
-      lookup_type   TEXT    NOT NULL,
-      query_params  TEXT    NOT NULL,
-      response_data TEXT    NOT NULL,
-      found         INTEGER NOT NULL DEFAULT 0,
-      created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
-      expires_at    TEXT    NOT NULL
-  );
-  ```
-- **Evaluation:** The cache manager functions well for caching provider queries with SHA-256 hashed keys, connection-per-thread pattern, and JSON serialization.
-- **Test Coverage Clarification [[FIND-16](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-16)]:** Contrary to earlier audit claims that the entire DB has 0% test coverage, `CacheManager` is tested by 10 comprehensive unit tests in `tests/test_validator.py`. The 0% coverage applies exclusively to business document/report persistence.
+### Database Subsystems:
+1. **API Response Cache (`backend/app/db/session.py` - `CacheManager`):**
+   - Database: `data/api_cache.db` (`api_cache` table).
+   - Functions for caching external academic API queries by SHA-256 key with 30-day TTL.
+   - Covered by 10 unit tests in `tests/test_validator.py` [[FIND-16](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-16)].
+2. **Document & Report Store (`backend/app/db/document_store.py` - `DocumentStore`):**
+   - Database: `data/documents.db` (`documents` and `reports` tables).
+   - Schema:
+     - `documents`: `id`, `filename`, `file_size`, `upload_date`, `status`, `total_citations`, `verified`, `suspicious`, `hallucinated`, `integrity_score`, `created_at`.
+     - `reports`: `id`, `document_id` (FK), `report_json`, `created_at`.
+   - Features: WAL mode (`PRAGMA journal_mode=WAL`), foreign key enforcement, thread-local connection pool, indexed timestamps.
+   - Volume: Mounted via Docker named volume `vericite_data:/app/backend/data` in `docker-compose.yml`, ensuring data survives container recreation.
+   - Tested: Covered by integration tests in `backend/tests/test_api.py`.
 
 ---
 
 ## 5. Pipeline Service & Verification Service
 
 ### Pipeline Service (`services/pipeline_service.py`):
-- Orchestrates:
-  1. `pdf_extractor.extract_from_bytes()`
-  2. `ref_parser.parse_references()`
-  3. `intext_parser.parse()`
-  4. `citation_mapper.map_citations()`
-  5. `verification_service.verify_reference()` (for each reference)
-  6. `similarity_checker.compute_similarity()` & `nli_checker.check_entailment()`
-  7. `decision_engine.process_citation()`
-  8. `score_calculator.calculate_score()`
+- Orchestrates Stage 1 (PyMuPDF) $\to$ Stage 2 (Academic Verification) $\to$ Stage 3 (Neuro Similarity & NLI) $\to$ Stage 4 (Decision Engine) $\to$ Score Calculator.
 
 ### Verification Service Flow & Short-Circuiting (`modules/validator/verification_service.py`):
-- Implements cascading lookup:
-  - Cache $\to$ DOI lookup $\to$ Title+Author lookup.
+- Cascading lookup: Cache $\to$ DOI lookup $\to$ Title+Author lookup.
 - Priority order: CrossRef $\to$ Semantic Scholar $\to$ OpenAlex.
 - **Short-Circuiting Behavior [[FIND-07](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-07)]:**
-  - In `verification_service.py:293-303`: If CrossRef returns a candidate and `tm.is_match == True` ($\text{score} \ge 0.85$), **the service returns immediately**. Semantic Scholar and OpenAlex are **NOT called** for that reference.
-  - Previous claims that "all 3 providers are called for every reference" represent standalone benchmark conditions, not production pipeline execution.
-  - However, when a citation is fabricated or CrossRef fails to find an exact match, the service falls through to Semantic Scholar (incurring 429 delays) and OpenAlex sequentially.
+  - In `verification_service.py:293-303`: If CrossRef returns a candidate and `tm.is_match == True` ($\ge 0.85$), the service returns immediately. Secondary providers are skipped for that reference.
+  - Worst-case cascade latency occurs when citations are fabricated or miss CrossRef, triggering sequential fallback.
 
 ---
 
@@ -121,48 +99,55 @@ _document_list: list[DocumentListItem] = []
 
 ### CrossRef Client (`crossref_client.py`):
 - Stable rate limit (5 req/s).
-- Fallback search with cleaned main title for books with subtitles.
 - **False Positive Candidate Risk [[FIND-13](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-13)]:** BM25 keyword matching returns partial hits (~0.51 score) for completely fabricated titles. Retaining $\ge 0.85$ threshold is critical.
 
 ### Semantic Scholar Client (`semantic_scholar.py`):
 - **429 Bottleneck [[FIND-02](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-02)]:** Strict unauthenticated 1 req/s public limit triggers 429 backoff retries (3s + 4s + 8s = 15s).
-- S2 accounted for 115.57s when evaluated across 7 references in unauthenticated tests.
 
 ### OpenAlex Client (`openalex_client.py`):
 - Uses `raw_author_name.search:{surname}` filter.
-- **Mailto Omission [[FIND-03](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-03)]:** Default configuration leaves `OPENALEX_MAILTO: str = ""` empty in `config.py:31`, preventing requests from entering the polite pool.
+- **Mailto Handling [[FIND-03](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-03) - MITIGATED]:** Automatically caps rate at 1.0 req/s if unconfigured; includes mailto header and query parameter when set in `.env`.
 
 ---
 
-## 7. Neuro Checker Layer
+## 7. Neuro Checker Layer & Pre-Warming
 
 ### Embedder (`modules/neuro_checker/embedder.py`):
-- Loads `sentence-transformers/all-MiniLM-L6-v2`.
-- Cold load: **21.16s**; Inference: **16.64ms**.
-- Singleton pattern implemented via `__new__`, but initialized lazily on first query [[FIND-08](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-08)].
+- Model: `sentence-transformers/all-MiniLM-L6-v2` (384-dim).
+- Inference: **16.64ms** per sentence.
 
 ### NLI Checker (`modules/neuro_checker/nli_checker.py`):
-- Loads `cross-encoder/nli-MiniLM2-L6-H768`.
-- Cold load: **31.24s**; Inference: **21.17ms**.
-- Invoked only when similarity score falls in the gray zone ($0.45 \le \text{sim} < 0.65$).
-- Fast during inference (~37ms combined), but 52s cold-start inside HTTP request causes gateway timeouts.
+- Model: `cross-encoder/nli-MiniLM2-L6-H768`.
+- Inference: **21.17ms** per pair.
+
+### Lifespan Pre-Warming [[FIND-08](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-08) - FIXED]:
+- `backend/main.py:17-53` implements FastAPI `lifespan` hook executing `_prewarm_models()` via background executor at application boot time.
+- Models are resident in memory before incoming HTTP traffic is accepted, eliminating first-request timeout risks.
 
 ---
 
-## 8. Security, Authentication & Vulnerability Audit
+## 8. Security & Vulnerability Audit
 
 1. **Authentication & Authorization [[FIND-09](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-09)]:**
-   - In `analysis.py:95-153`:
-     ```python
-     _DEMO_USER = UserResponse(id="user-001", name="Vo Hoang Phong", email="phong.vo@university.edu", ...)
-     ```
-   - Endpoints `/auth/login`, `/auth/register`, `/auth/me` are hardcoded mocks that echo `_DEMO_USER`.
-   - **Access Control:** No authentication dependencies (`Depends`) exist on `/documents`, `/reports/{id}`, `/settings`, or `/documents/upload`.
-   - **Data Tenancy:** Data in `_report_store` and `_document_list` is shared globally in RAM with no `user_id` scoping.
-   - *Risk Distinction:* Acceptable for a controlled thesis demonstration, but a critical security gap for multi-user production.
-2. **Server-Side Request Forgery (SSRF) [[FIND-15](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-15)]:**
-   - **REFUTED.** Outgoing HTTP requests in all 3 clients call fixed API base URLs (`api.crossref.org`, `api.semanticscholar.org`, `api.openalex.org`). The application never fetches arbitrary student-supplied URLs.
-3. **SQL Injection:**
-   - SQLite queries in `base.py` and `session.py` use parameterized queries (`?`). SQL injection risk is **LOW**.
-4. **Supply Chain & Dependencies [[FIND-20](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-20)]:**
-   - No automated vulnerability scan reports (`pip-audit`, `safety`) are archived in the repository. Status is **UNVERIFIED**.
+   - `/auth/login`, `/auth/register`, `/auth/me` remain hardcoded demo mocks returning `_DEMO_USER`. Endpoints have no token verification. Acceptable for prototype/thesis demo; must be refactored with JWT for production.
+2. **SSRF [[FIND-15](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-15) - REFUTED]:**
+   - Outgoing HTTP calls use fixed base URLs only. No arbitrary URL fetching.
+3. **Ingestion Security [[FIND-12](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-12) - FIXED]:**
+   - 50MB ceiling and `%PDF-` magic-bytes check enforced.
+4. **Supply Chain [[FIND-20](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-20) - UNVERIFIED]:**
+   - Pinned dependencies in `requirements.txt`; automated scanner integration (`pip-audit`) recommended.
+
+---
+
+## 9. Automated Test Suite Status
+
+- **Total Backend Tests:** **167 Passed, 0 Failed** (in ~62s).
+- **Test Suite Breakdown:**
+  - `test_api.py`: **30 integration tests** (Upload validation, Document CRUD, Report lookup, History, Settings, Persistence restart).
+  - `test_decision_engine.py`: **15 unit tests**.
+  - `test_intext_mapper.py`: **41 unit tests**.
+  - `test_neuro.py`: **26 unit tests**.
+  - `test_parser.py`: **12 unit tests**.
+  - `test_pipeline.py`: **2 integration tests**.
+  - `test_validator.py`: **41 unit tests** (including 10 `CacheManager` tests).
+- **Result:** API Presentation Layer and Database Persistence gaps are completely closed.

@@ -7,23 +7,93 @@ directly to the report without an extra round-trip.
 
 import logging
 import traceback
-from typing import Any, Dict
+from typing import Any, Dict, Tuple, Union
 
-from fastapi import APIRouter, File, UploadFile, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import JSONResponse
 
 from backend.app.api.deps import (
-    get_document_list,
+    get_current_user,
+    get_document_store,
     get_pipeline_service,
-    get_report_store,
     transform_report_to_response,
 )
+from backend.app.core.config import get_settings
 from backend.app.schemas.api_response import (
     AnalysisReportResponse,
     DocumentListItem,
+    UserResponse,
 )
+from backend.app.services.job_manager import get_job_manager
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Hard ceiling — never load more than this into RAM from a single upload.
+_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024  # 50 MB
+
+
+async def _validate_and_read_pdf(request: Request, file: UploadFile) -> Tuple[bytes, str]:
+    """Validate upload parameters (BUG-010 protection) and read PDF bytes with size ceiling."""
+    # ── Step 1: Filename / extension ────────────────────────────────────────
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No filename provided")
+
+    if not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only PDF files are supported. Got: {file.filename}",
+        )
+
+    # ── Step 2: Content-Length header check (zero RAM cost) ─────────────────
+    raw_cl = request.headers.get("content-length")
+    if raw_cl is not None:
+        try:
+            declared_size = int(raw_cl)
+        except ValueError:
+            declared_size = None
+
+        if declared_size is not None and declared_size > _MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"File too large: declared {declared_size / (1024 * 1024):.1f} MB. "
+                    f"Maximum allowed is {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+                ),
+            )
+
+    # ── Step 3: Capped stream-read (RAM ceiling) ─────────────────────────────
+    try:
+        pdf_bytes = await file.read(_MAX_UPLOAD_BYTES + 1)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to read file: {e}")
+
+    if len(pdf_bytes) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"File too large: exceeds {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
+                "Please upload a smaller PDF."
+            ),
+        )
+
+    # ── Step 4: Empty file ───────────────────────────────────────────────────
+    if len(pdf_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Empty file uploaded")
+
+    # ── Step 5: PDF magic-bytes (%PDF-) ─────────────────────────────────────
+    if pdf_bytes[:5] != b"%PDF-":
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Invalid file: not a valid PDF (missing %PDF- header). "
+                "Please upload a genuine PDF file."
+            ),
+        )
+
+    size_mb = len(pdf_bytes) / (1024 * 1024)
+    file_size_str = f"{size_mb:.1f} MB" if size_mb >= 1.0 else f"{len(pdf_bytes) / 1024:.0f} KB"
+    return pdf_bytes, file_size_str
 
 
 @router.get(
@@ -68,7 +138,6 @@ async def pipeline_health() -> Dict[str, Any]:
 
     # 4. NLI Checker
     try:
-        from backend.app.core.config import get_settings
         settings = get_settings()
         if settings.NLI_ENABLED:
             from backend.app.modules.neuro_checker.nli_checker import NLIChecker
@@ -85,51 +154,88 @@ async def pipeline_health() -> Dict[str, Any]:
 
 
 @router.post(
+    "/documents/upload-async",
+    status_code=202,
+    summary="Upload PDF essay and start asynchronous analysis job with progress tracking",
+    tags=["Documents"],
+)
+async def upload_and_analyze_async(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: UserResponse = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """
+    Tải lên tệp PDF và khởi tạo tác vụ phân tích bất đồng bộ.
+    Trả về ngay HTTP 202 cùng job_id, stream_url (SSE), và poll_url.
+    """
+    pdf_bytes, file_size_str = await _validate_and_read_pdf(request, file)
+    job_mgr = get_job_manager()
+    job = job_mgr.create_job(filename=file.filename, file_size_str=file_size_str)
+    job_mgr.start_analysis_job(
+        job_id=job.job_id,
+        pdf_bytes=pdf_bytes,
+        filename=file.filename,
+        file_size_str=file_size_str,
+    )
+    return {
+        "job_id": job.job_id,
+        "filename": job.filename,
+        "status": job.status,
+        "step": job.step,
+        "progress": job.progress,
+        "message": job.message,
+        "poll_url": f"/api/v1/jobs/{job.job_id}",
+        "stream_url": f"/api/v1/jobs/{job.job_id}/events",
+    }
+
+
+@router.post(
     "/documents/upload",
-    response_model=AnalysisReportResponse,
     summary="Upload PDF essay and run citation verification pipeline",
     tags=["Documents"],
 )
-async def upload_and_analyze(file: UploadFile = File(...)):
+async def upload_and_analyze(
+    request: Request,
+    file: UploadFile = File(...),
+    async_mode: bool = Query(default=False, description="If True, returns 202 Accepted with job_id"),
+    current_user: UserResponse = Depends(get_current_user),
+):
     """
     Upload a student essay PDF and run the full Neuro-Symbolic verification pipeline.
 
-    Steps:
-    1. Extract text & references (Tầng 1 — Symbolic Parser)
-    2. Verify source existence across academic databases (Tầng 2 — Existence Validator)
-    3. Compute semantic similarity & NLI (Tầng 3 — Neuro Checker)
-    4. Decision Engine → generate verification report
-
-    Returns the full AnalysisReportResponse (matching frontend AnalysisReport type),
-    so the caller can navigate directly to /reports/{id} with the full data.
+    - Nếu async_mode=True: Trả về HTTP 202 với job_id (phục vụ SSE/Polling).
+    - Nếu async_mode=False (mặc định): Chờ pipeline hoàn thành và trả về AnalysisReportResponse đầy đủ.
     """
-    # Validate file type
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="No filename provided")
+    pdf_bytes, file_size_str = await _validate_and_read_pdf(request, file)
 
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Only PDF files are supported. Got: {file.filename}",
+    if async_mode:
+        job_mgr = get_job_manager()
+        job = job_mgr.create_job(filename=file.filename, file_size_str=file_size_str)
+        job_mgr.start_analysis_job(
+            job_id=job.job_id,
+            pdf_bytes=pdf_bytes,
+            filename=file.filename,
+            file_size_str=file_size_str,
+        )
+        return JSONResponse(
+            status_code=202,
+            content={
+                "job_id": job.job_id,
+                "filename": job.filename,
+                "status": job.status,
+                "step": job.step,
+                "progress": job.progress,
+                "message": job.message,
+                "poll_url": f"/api/v1/jobs/{job.job_id}",
+                "stream_url": f"/api/v1/jobs/{job.job_id}/events",
+            },
         )
 
-    # Read PDF bytes
-    try:
-        pdf_bytes = await file.read()
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to read file: {e}")
-
-    if len(pdf_bytes) == 0:
-        raise HTTPException(status_code=400, detail="Empty file uploaded")
-
-    # Compute file size string
+    # ── Human-readable size string ───────────────────────────────────────────
     size_mb = len(pdf_bytes) / (1024 * 1024)
-    if size_mb >= 1.0:
-        file_size_str = f"{size_mb:.1f} MB"
-    else:
-        file_size_str = f"{len(pdf_bytes) / 1024:.0f} KB"
+    file_size_str = f"{size_mb:.1f} MB" if size_mb >= 1.0 else f"{len(pdf_bytes) / 1024:.0f} KB"
 
-    # Run pipeline
+    # ── Step 6: Run pipeline ─────────────────────────────────────────────────
     try:
         pipeline = get_pipeline_service()
         doc_report = pipeline.process_pdf_bytes(
@@ -155,19 +261,13 @@ async def upload_and_analyze(file: UploadFile = File(...)):
             },
         )
 
-    # Transform to frontend-compatible full report format
+    # ── Transform & persist ──────────────────────────────────────────────────
     report_resp = transform_report_to_response(
         doc_report=doc_report,
         filename=file.filename,
         file_size_str=file_size_str,
     )
 
-    # Store in memory for later retrieval via GET /reports/{id}
-    store = get_report_store()
-    store[report_resp.id] = report_resp
-
-    # Add summary entry to document list
-    doc_list = get_document_list()
     doc_item = DocumentListItem(
         id=report_resp.id,
         filename=report_resp.filename,
@@ -180,7 +280,10 @@ async def upload_and_analyze(file: UploadFile = File(...)):
         hallucinated=report_resp.hallucinated,
         integrityScore=report_resp.integrityScore,
     )
-    doc_list.insert(0, doc_item)
+
+    doc_store = get_document_store()
+    doc_store.save_document(doc_item, user_id=current_user.id)
+    doc_store.save_report(report_resp)
 
     logger.info(
         "Analysis completed: %s | Score: %d | Citations: %d",
@@ -189,5 +292,4 @@ async def upload_and_analyze(file: UploadFile = File(...)):
         report_resp.totalCitations,
     )
 
-    # Return the FULL report so frontend receives AnalysisReport shape
     return report_resp

@@ -84,6 +84,19 @@ class DocumentListItem(BaseModel):
     integrityScore: int
 
 
+class DocumentStatsResponse(BaseModel):
+    """Aggregated statistics across all analyzed documents in DocumentStore."""
+
+    totalDocuments: int = Field(default=0, validation_alias="total_documents")
+    totalCitations: int = Field(default=0, validation_alias="total_citations")
+    verified: int = 0
+    suspicious: int = 0
+    hallucinated: int = 0
+    avgIntegrityScore: float = Field(default=0.0, validation_alias="avg_integrity_score")
+
+    model_config = {"populate_by_name": True}
+
+
 class SettingsResponse(BaseModel):
     """Maps to frontend `AnalysisSettings` type."""
 
@@ -102,6 +115,42 @@ class UserResponse(BaseModel):
     avatar: Optional[str] = None
     role: str = "lecturer"
     department: str = "Faculty of IT"
+    access_token: Optional[str] = None
+    token_type: Optional[str] = "bearer"
+
+
+class TokenResponse(BaseModel):
+    """JWT Token response for login and registration."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class UserInDB(BaseModel):
+    """Internal user representation with hashed password."""
+
+    id: str
+    name: str
+    email: str
+    hashed_password: str
+    avatar: Optional[str] = None
+    role: str = "lecturer"
+    department: str = "Faculty of Information Technology"
+    created_at: Optional[str] = None
+
+    def to_response(self, access_token: Optional[str] = None) -> UserResponse:
+        return UserResponse(
+            id=self.id,
+            name=self.name,
+            email=self.email,
+            avatar=self.avatar,
+            role=self.role,
+            department=self.department,
+            access_token=access_token,
+            token_type="bearer" if access_token else None,
+        )
+
 
 
 class UploadResponse(BaseModel):

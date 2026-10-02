@@ -15,11 +15,14 @@ services:
     volumes:
       # Mount source code for hot-reload (uvicorn --reload watches this)
       - ./backend:/app/backend
+      # Named volume for persistent SQLite databases (survives restarts)
+      - vericite_data:/app/backend/data
     env_file:
       - ./backend/.env
     environment:
       - PYTHONPATH=/app
       - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
+      - SQLITE_DOCS_DB_PATH=/app/backend/data/documents.db
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -51,3 +54,9 @@ services:
       - VITE_API_URL=http://localhost:8000/api/v1
       - VITE_USE_MOCK=false
     restart: unless-stopped
+
+# ─── Named volumes ────────────────────────────────────────────────────────────
+# vericite_data: persists backend/data/ SQLite databases across container restarts.
+# Even if the container is removed and recreated, data is retained.
+volumes:
+  vericite_data:

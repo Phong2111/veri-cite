@@ -13,6 +13,7 @@ Endpoints chính:
 """
 
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional
 
@@ -46,16 +47,30 @@ class OpenAlexClient(AcademicAPIClient):
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._last_request_time: float = 0.0
         self._mailto = self._settings.OPENALEX_MAILTO
+        self._rate_lock = threading.Lock()
 
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
-            "User-Agent": "VeriCite/1.0",
+            "User-Agent": (
+                f"VeriCite/1.0 (mailto:{self._mailto})"
+                if self._mailto
+                else "VeriCite/1.0 (https://github.com/veri-cite)"
+            ),
         }
 
         if self._mailto:
-            logger.info("OpenAlex client initialized with mailto=%s", self._mailto)
+            logger.info(
+                "OpenAlex client initialized with polite pool (mailto=%s, rate=%.0f req/s)",
+                self._mailto,
+                self._rate_limit,
+            )
         else:
-            logger.warning("OpenAlex client initialized WITHOUT mailto")
+            logger.warning(
+                "OpenAlex client initialized WITHOUT mailto — using anonymous pool (rate limited to 1 req/s). "
+                "Set OPENALEX_MAILTO=your@email.edu in .env to unlock 10 req/s polite pool."
+            )
+            # Downgrade rate to safe anonymous floor
+            self._rate_limit = min(self._rate_limit, 1.0)
 
     @property
     def source_name(self) -> APISource:
@@ -64,13 +79,15 @@ class OpenAlexClient(AcademicAPIClient):
     # ─── Rate Limiting ────────────────────────────────────────────────
 
     def _wait_for_rate_limit(self) -> None:
+        """Tuân thủ rate limit an toàn đa luồng."""
         if self._rate_limit <= 0:
             return
         min_interval = 1.0 / self._rate_limit
-        elapsed = time.monotonic() - self._last_request_time
-        if elapsed < min_interval:
-            time.sleep(min_interval - elapsed)
-        self._last_request_time = time.monotonic()
+        with self._rate_lock:
+            elapsed = time.monotonic() - self._last_request_time
+            if elapsed < min_interval:
+                time.sleep(min_interval - elapsed)
+            self._last_request_time = time.monotonic()
 
     # ─── HTTP Helper ──────────────────────────────────────────────────
 

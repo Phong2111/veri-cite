@@ -77,14 +77,28 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
         />
       </svg>
 
-      {/* Center text */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="stat-number text-2xl" style={{ color: theme.text }}>
+      {/* Center text — scales with size prop */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ overflow: 'hidden' }}>
+        <span
+          className={`font-bold leading-none tabular-nums ${
+            size < 60
+              ? 'text-xs'
+              : size < 90
+              ? 'text-base'
+              : 'text-2xl stat-number'
+          }`}
+          style={{ color: theme.text }}
+        >
           {animatedScore}%
         </span>
-        <span className="text-2xs font-medium uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-xmuted)' }}>
-          Score
-        </span>
+        {size >= 60 && (
+          <span
+            className="font-medium uppercase tracking-wider mt-0.5"
+            style={{ fontSize: size < 90 ? '9px' : '10px', color: 'var(--text-xmuted)' }}
+          >
+            Score
+          </span>
+        )}
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ Rate limit: 1 req/s (free), 10 req/s (with API key).
 """
 
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional
 
@@ -47,6 +48,7 @@ class SemanticScholarClient(AcademicAPIClient):
         self._backoff_factor = self._settings.HTTP_BACKOFF_FACTOR
         self._rate_limit = self._settings.semantic_scholar_rate
         self._last_request_time: float = 0.0
+        self._rate_lock = threading.Lock()
 
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
@@ -56,12 +58,12 @@ class SemanticScholarClient(AcademicAPIClient):
         if api_key:
             self._headers["x-api-key"] = api_key
             logger.info(
-                "Semantic Scholar client initialized with API key (rate=%.0f req/s)",
+                "Semantic Scholar client initialized with API key (rate=%.1f req/s)",
                 self._rate_limit,
             )
         else:
             logger.info(
-                "Semantic Scholar client initialized without API key (rate=%.0f req/s)",
+                "Semantic Scholar client initialized without API key (rate=%.1f req/s)",
                 self._rate_limit,
             )
 
@@ -72,14 +74,15 @@ class SemanticScholarClient(AcademicAPIClient):
     # ─── Rate Limiting ────────────────────────────────────────────────
 
     def _wait_for_rate_limit(self) -> None:
-        """Tuân thủ rate limit."""
+        """Tuân thủ rate limit an toàn đa luồng."""
         if self._rate_limit <= 0:
             return
         min_interval = 1.0 / self._rate_limit
-        elapsed = time.monotonic() - self._last_request_time
-        if elapsed < min_interval:
-            time.sleep(min_interval - elapsed)
-        self._last_request_time = time.monotonic()
+        with self._rate_lock:
+            elapsed = time.monotonic() - self._last_request_time
+            if elapsed < min_interval:
+                time.sleep(min_interval - elapsed)
+            self._last_request_time = time.monotonic()
 
     # ─── HTTP Helper ──────────────────────────────────────────────────
 
@@ -103,15 +106,23 @@ class SemanticScholarClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
-                    # S2 free tier: 1 req/s. Use longer initial wait.
-                    wait = max(3.0, self._backoff_factor * (2 ** attempt))
+                    # Kiểm tra Retry-After header hoặc dùng backoff ngắn hơn tránh kẹt lâu
+                    retry_after_hdr = resp.headers.get("Retry-After")
+                    if retry_after_hdr:
+                        try:
+                            wait = max(1.0, float(retry_after_hdr))
+                        except ValueError:
+                            wait = max(1.5, self._backoff_factor * (1.5 ** attempt))
+                    else:
+                        wait = max(1.5, min(4.0, self._backoff_factor * (1.5 ** attempt)))
+
                     logger.warning(
                         "S2 rate limited (429), retrying in %.1fs (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
                     time.sleep(wait)
-                    # Reset rate limit timer so next attempt respects interval
-                    self._last_request_time = time.monotonic()
+                    with self._rate_lock:
+                        self._last_request_time = time.monotonic()
                     continue
 
                 logger.warning(

@@ -12,17 +12,51 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.v1.router import api_router
+from backend.app.core.config import get_settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan — startup/shutdown events."""
-    # Startup: pre-warm services if needed
+    import asyncio
+    import logging
+
+    _log = logging.getLogger("vericite.startup")
+    settings = get_settings()
+
+    if getattr(settings, "PREWARM_MODELS", True):
+        # Pre-warm ML models in background thread to avoid blocking event loop
+        loop = asyncio.get_event_loop()
+
+        def _prewarm_models():
+            try:
+                _log.info("Pre-warming TextEmbedder ...")
+                from backend.app.modules.neuro_checker.embedder import TextEmbedder
+                embedder = TextEmbedder()
+                embedder._load_model()
+                _log.info("TextEmbedder ready.")
+            except Exception as exc:
+                _log.warning("TextEmbedder pre-warm failed: %s", exc)
+
+            try:
+                if settings.NLI_ENABLED:
+                    _log.info("Pre-warming NLIChecker ...")
+                    from backend.app.modules.neuro_checker.nli_checker import NLIChecker
+                    nli = NLIChecker()
+                    nli._load_model()
+                    _log.info("NLIChecker ready.")
+            except Exception as exc:
+                _log.warning("NLIChecker pre-warm failed: %s", exc)
+
+        await loop.run_in_executor(None, _prewarm_models)
+    else:
+        _log.info("Pre-warming skipped (PREWARM_MODELS=False).")
+
     yield
-    # Shutdown: cleanup
+    # Shutdown: cleanup (nothing to do for now)
 
 
-def create_app() -> FastAPI:
+def create_app(lifespan_override=None) -> FastAPI:
     """Factory function to create the FastAPI application."""
     app = FastAPI(
         title="VeriCite API",
@@ -34,7 +68,7 @@ def create_app() -> FastAPI:
         version="1.0.0",
         docs_url="/docs",
         redoc_url="/redoc",
-        lifespan=lifespan,
+        lifespan=lifespan_override or lifespan,
     )
 
     # CORS — allow frontend dev server and Docker frontend

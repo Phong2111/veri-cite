@@ -1,9 +1,9 @@
 # Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite
 
-**Ngày thực nghiệm:** 2026-09-17 16:57:56  
+**Ngày thực nghiệm:** 2026-10-02 09:48:28  
 **Tập dữ liệu:** 45 bài kiểm thử (15 Synthetic Controlled Essays + 30 Real arXiv Research Papers)  
 **Tổng số trang:** 637 pages  
-**Tổng thời gian thực thi toàn bộ 45 files:** 2.0 giây  
+**Tổng thời gian thực thi toàn bộ 45 files:** 1.8 giây  
 
 ---
 
@@ -15,12 +15,12 @@
 | **Extraction Accuracy (References)** | **100.0%** | Tỷ lệ bóc tách danh mục References |
 | **Extraction Accuracy (In-text Claims)** | **100.0%** | Tỷ lệ nhận diện in-text markers |
 | **Phát hiện Ghost Citation (Type 4)** | **100.0%** | Độ phủ trích dẫn ma [N] |
-| **Tỷ lệ Ghép cặp Lưỡng phân (Mapping Rate)** | **72.47%** | Trung bình trên toàn bộ 45 files |
+| **Tỷ lệ Ghép cặp Lưỡng phân (Mapping Rate)** | **70.93%** | Trung bình trên toàn bộ 45 files |
 | **Binary Defect Detection Accuracy** | **100.0%** | Phân biệt Nguồn Hợp lệ vs. Ảo giác |
 | **Binary Defect Detection F1-Score** | **100.0%** | F1 phát hiện sai phạm học thuật |
 | **Multi-Class Macro F1-Score** | **100.0%** | Trung bình F1 của cả 3 lớp nhãn |
-| **Thời gian xử lý trung bình mỗi file** | **44.4 ms (0.044s)** | Mean Latency per file |
-| **Thời gian xử lý trung vị (Median)** | **27.52 ms** | Median Latency per file |
+| **Thời gian xử lý trung bình mỗi file** | **39.9 ms (0.040s)** | Mean Latency per file |
+| **Thời gian xử lý trung vị (Median)** | **30.61 ms** | Median Latency per file |
 
 ---
 
@@ -65,14 +65,14 @@ Ma trận nhầm lẫn đối sánh giữa nhãn Ground Truth thực tế và d�
 
 | Tầng Xử lý (Pipeline Stage) | Thời gian Trung bình (ms) | Tỷ trọng Thời gian (%) |
 | :--- | :---: | :---: |
-| **Tầng 1: Trích xuất Layout PDF (PyMuPDF)** | 37.42 ms | 84.3% |
-| **Tầng 1: Phân đoạn & Parse References (Regex)** | 3.59 ms | 8.1% |
-| **Tầng 1: Bóc tách In-Text Claims (Regex/NLP)** | 1.25 ms | 2.8% |
-| **Tầng 1: Ghép cặp Lưỡng phân & Ghost Detection** | 2.09 ms | 4.7% |
-| **Tổng thời gian trung bình mỗi file (Mean Latency)** | **44.4 ms (0.044 s)** | **100.0%** |
-| **Thời gian nhanh nhất (Min)** | 5.82 ms | — |
-| **Thời gian chậm nhất (Max - tài liệu 86 trang)** | 187.06 ms | — |
-| **Phân vị 95 (P95 Latency)** | 106.0 ms | — |
+| **Tầng 1: Trích xuất Layout PDF (PyMuPDF)** | 33.03 ms | 82.8% |
+| **Tầng 1: Phân đoạn & Parse References (Regex)** | 3.84 ms | 9.6% |
+| **Tầng 1: Bóc tách In-Text Claims (Regex/NLP)** | 1.69 ms | 4.2% |
+| **Tầng 1: Ghép cặp Lưỡng phân & Ghost Detection** | 1.28 ms | 3.2% |
+| **Tổng thời gian trung bình mỗi file (Mean Latency)** | **39.9 ms (0.04 s)** | **100.0%** |
+| **Thời gian nhanh nhất (Min)** | 2.19 ms | — |
+| **Thời gian chậm nhất (Max)** | 190.18 ms | — |
+| **Phân vị 95 (P95 Latency)** | 110.71 ms | — |
 
 ---
 

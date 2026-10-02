@@ -207,3 +207,101 @@ class TestClosedLoopPipeline:
         assert report.citations == []
         assert report.integrity_score == 0.0
         assert report.verdict_status == "REJECT"
+
+    def test_pipeline_progress_callback_all_stages(
+        self,
+        mock_verification_service,
+        mock_similarity_checker,
+    ):
+        """Kiểm tra callback tiến độ được kích hoạt tuần tự qua 4 tầng: extract -> verify -> compare -> report."""
+        pipeline = DocumentPipelineService(
+            verification_service=mock_verification_service,
+            similarity_checker=mock_similarity_checker,
+            decision_engine=DecisionEngine(),
+        )
+
+        doc = ExtractedDocument(
+            filename="sample_doc.pdf",
+            total_pages=2,
+            body_text=(
+                "Attention mechanisms are effective for deep learning [1]. "
+                "Residual networks are widely used in computer vision [2]."
+            ),
+            references_raw_text=(
+                "[1] A. Vaswani et al., \"Attention is all you need,\" NeurIPS, 2017.\n"
+                "[2] K. He et al., \"Deep Residual Learning for Image Recognition,\" CVPR, 2016.\n"
+            ),
+            has_references=True,
+            detected_style=CitationStyle.IEEE,
+        )
+
+        progress_events = []
+
+        def _cb(step: str, percent: int, msg: str = None):
+            progress_events.append((step, percent, msg))
+
+        report = pipeline.process_extracted_document(
+            extracted_doc=doc,
+            filename="sample_doc.pdf",
+            run_neuro_checker=True,
+            progress_callback=_cb,
+        )
+
+        assert report is not None
+        assert len(progress_events) >= 4
+
+        steps_emitted = [e[0] for e in progress_events]
+        assert "extract" in steps_emitted
+        assert "verify" in steps_emitted
+        assert "compare" in steps_emitted
+        assert "report" in steps_emitted
+
+        # Tiến độ tăng dần và đạt 100%
+        percentages = [e[1] for e in progress_events]
+        assert percentages[0] <= 20
+        assert percentages[-1] == 100
+        assert all(0 <= p <= 100 for p in percentages)
+
+    def test_pipeline_concurrent_verification_concurrency_and_speed(self):
+        """Kiểm tra pipeline xử lý xác minh references song song theo MAX_CONCURRENT_API_CALLS."""
+        import time
+        from unittest.mock import MagicMock
+        from backend.app.core.config import Settings
+        from backend.app.modules.validator.verification_service import VerificationResult, VerificationService
+        from backend.app.core.constants import VerificationStatus
+
+        mock_v_service = MagicMock(spec=VerificationService)
+
+        def _slow_verify(ref):
+            time.sleep(0.04)
+            return VerificationResult(ref_id=ref.ref_id, status=VerificationStatus.VERIFIED)
+
+        mock_v_service.verify_reference.side_effect = _slow_verify
+
+        settings = Settings(MAX_CONCURRENT_API_CALLS=4)
+        pipeline = DocumentPipelineService(
+            settings=settings,
+            verification_service=mock_v_service,
+            decision_engine=DecisionEngine(settings=settings),
+        )
+
+        refs_text = "\n".join([f"[{i}] Author {i}, \"Paper Title {i},\" Journal, 202{i}." for i in range(1, 9)])
+        body_text = " ".join([f"Claim {i} [{i}]." for i in range(1, 9)])
+
+        doc = ExtractedDocument(
+            filename="concurrent_test.pdf",
+            total_pages=2,
+            body_text=body_text,
+            references_raw_text=refs_text,
+            has_references=True,
+            detected_style=CitationStyle.IEEE,
+        )
+
+        start_time = time.monotonic()
+        report = pipeline.process_extracted_document(doc, run_neuro_checker=False)
+        duration = time.monotonic() - start_time
+
+        assert report is not None
+        assert report.total_references == 8
+        assert duration < 0.28, f"Expected concurrent speedup, took {duration:.2f}s"
+

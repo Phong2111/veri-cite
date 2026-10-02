@@ -2,22 +2,26 @@
 Dependency injection cho FastAPI endpoints.
 
 - DocumentPipelineService singleton (tránh load lại model ML mỗi request)
-- In-memory report store (thay DB cho demo/thesis)
+- DocumentStore singleton (SQLite-backed, bền vững qua restart)
 - Settings dependency
 """
 
 import uuid
 from datetime import datetime, timezone
-from functools import lru_cache
-from typing import Dict
+from typing import Dict, Optional
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.app.core.config import Settings, get_settings
+from backend.app.core.security import decode_access_token
 from backend.app.schemas.api_response import (
     AnalysisReportResponse,
     CitationResponse,
     DocumentListItem,
     SearchAttemptResponse,
     SettingsResponse,
+    UserResponse,
 )
 from backend.app.schemas.report import (
     CitationVerificationReport,
@@ -25,24 +29,82 @@ from backend.app.schemas.report import (
 )
 
 
-# ─── In-memory stores (demo/thesis scope) ──────────────────────────────────
+# ─── DocumentStore (SQLite-backed) ─────────────────────────────────────────
 
-# report_id → AnalysisReportResponse
-_report_store: Dict[str, AnalysisReportResponse] = {}
+def get_document_store():
+    """Lazy-init singleton DocumentStore (SQLite persistence)."""
+    from backend.app.db.document_store import DocumentStore
+    return DocumentStore()
 
-# Ordered list for document listing / history
-_document_list: list[DocumentListItem] = []
 
-# Settings (mutable, in-memory)
+# ─── Auth Dependency (JWT Authentication) ───────────────────────────────────
+
+security_scheme = HTTPBearer(auto_error=False)
+
+_DEMO_USER = UserResponse(
+    id="user-001",
+    name="Vo Hoang Phong",
+    email="phong.vo@university.edu",
+    avatar="https://ui-avatars.com/api/?name=Vo+Hoang+Phong&background=2563eb&color=fff&size=128",
+    role="lecturer",
+    department="Faculty of Information Technology",
+)
+
+
+async def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+) -> UserResponse:
+    """
+    Xác thực JWT Bearer token và trả về UserResponse của người dùng hiện tại.
+
+    - Có token hợp lệ: giải mã JWT claims, tra cứu trong SQLite UserStore.
+    - Token sai hoặc hết hạn: HTTP 401 Unauthorized.
+    - Không có token:
+        + Nếu settings.AUTH_REQUIRED == True: HTTP 401 Unauthorized.
+        + Nếu settings.AUTH_REQUIRED == False: fallback _DEMO_USER (backward compatibility).
+    """
+    settings = get_settings()
+
+    if credentials and credentials.scheme.lower() == "bearer":
+        token = credentials.credentials
+        payload = decode_access_token(token, settings=settings)
+        if not payload or "sub" not in payload:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired access token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        store = get_document_store()
+        user_id = payload.get("sub")
+        user = store.get_user_by_id(user_id)
+        if not user:
+            email = payload.get("email")
+            if email:
+                user = store.get_user_by_email(email)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User associated with token not found",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        return user.to_response(access_token=token)
+
+    if settings.AUTH_REQUIRED:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated: Bearer token required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return _DEMO_USER
+
+
+# ─── Settings (mutable, in-memory — thesis scope) ──────────────────────────
+
 _settings = SettingsResponse()
-
-
-def get_report_store() -> Dict[str, AnalysisReportResponse]:
-    return _report_store
-
-
-def get_document_list() -> list[DocumentListItem]:
-    return _document_list
 
 
 def get_mutable_settings() -> SettingsResponse:
@@ -52,6 +114,7 @@ def get_mutable_settings() -> SettingsResponse:
 def set_mutable_settings(new: SettingsResponse):
     global _settings
     _settings = new
+
 
 
 # ─── Pipeline service (lazy singleton) ──────────────────────────────────────

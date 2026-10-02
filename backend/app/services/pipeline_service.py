@@ -12,8 +12,10 @@ Quy trình tuần tự:
 8. Xuất DocumentVerificationReport hoàn chỉnh.
 """
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+import threading
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.constants import ErrorType, VerificationStatus
@@ -40,6 +42,8 @@ from backend.app.schemas.report import (
 )
 
 logger = get_logger(__name__)
+
+ProgressCallback = Callable[[str, int, Optional[str]], None]
 
 
 class DocumentPipelineService:
@@ -87,6 +91,7 @@ class DocumentPipelineService:
         self,
         file_path: Union[str, Path],
         run_neuro_checker: bool = True,
+        progress_callback: Optional[ProgressCallback] = None,
     ) -> DocumentVerificationReport:
         """
         Xử lý tài liệu từ file PDF trên đĩa.
@@ -98,6 +103,7 @@ class DocumentPipelineService:
             extracted_doc=extracted_doc,
             filename=path.name,
             run_neuro_checker=run_neuro_checker,
+            progress_callback=progress_callback,
         )
 
     def process_pdf_bytes(
@@ -105,16 +111,24 @@ class DocumentPipelineService:
         pdf_bytes: bytes,
         filename: Optional[str] = "document.pdf",
         run_neuro_checker: bool = True,
+        progress_callback: Optional[ProgressCallback] = None,
     ) -> DocumentVerificationReport:
         """
         Xử lý tài liệu từ bytes (khi người dùng tải file lên API).
         """
         logger.info("Starting VeriCite pipeline for uploaded bytes: %s", filename)
+        if progress_callback:
+            try:
+                progress_callback("extract", 5, "Extracting text and metadata from PDF...")
+            except Exception as e:
+                logger.warning("progress_callback error: %s", e)
+
         extracted_doc = self.pdf_extractor.extract_from_bytes(pdf_bytes, filename=filename)
         return self.process_extracted_document(
             extracted_doc=extracted_doc,
             filename=filename,
             run_neuro_checker=run_neuro_checker,
+            progress_callback=progress_callback,
         )
 
     def process_extracted_document(
@@ -122,15 +136,24 @@ class DocumentPipelineService:
         extracted_doc: ExtractedDocument,
         filename: Optional[str] = None,
         run_neuro_checker: bool = True,
+        progress_callback: Optional[ProgressCallback] = None,
     ) -> DocumentVerificationReport:
         """
         Thực hiện toàn bộ luồng kiểm tra trên ExtractedDocument.
         """
+        def _emit(step: str, percent: int, msg: Optional[str] = None):
+            if progress_callback:
+                try:
+                    progress_callback(step, percent, msg)
+                except Exception as exc:
+                    logger.warning("progress_callback error: %s", exc)
+
         doc_filename = filename or extracted_doc.filename or "unknown.pdf"
 
         # ---------------------------------------------------------------------
         # BƯỚC 1: TẦNG 1 — BÓC TÁCH REFERENCES & IN-TEXT CITATIONS
         # ---------------------------------------------------------------------
+        _emit("extract", 12, "Parsing document body and bibliography sections...")
         raw_ref_text = extracted_doc.references_raw_text or ""
         body_text = extracted_doc.body_text or ""
 
@@ -155,6 +178,7 @@ class DocumentPipelineService:
         logger.info("Extracted %d in-text citations from body text", len(parsed_citations))
 
         # Ghép cặp In-text và References + phát hiện Ghost / Orphan
+        _emit("extract", 20, "Resolving citation pairs and detecting ghost/orphan citations...")
         mapping_result: MappingResult = self.citation_mapper.map_citations(
             parsed_citations=parsed_citations,
             reference_entries=references,
@@ -170,58 +194,114 @@ class DocumentPipelineService:
             if cit.matched_ref_id:
                 intext_by_ref.setdefault(cit.matched_ref_id, []).append(cit)
 
+        _emit("extract", 25, f"Extracted {len(references)} references and {len(parsed_citations)} in-text citations")
+
         # ---------------------------------------------------------------------
-        # BƯỚC 2 & 3: TẦNG 2 (EXISTENCE) & TẦNG 3 (NEURO SIMILARITY)
         # ---------------------------------------------------------------------
+        # BƯỚC 2: TẦNG 2 — XÁC MINH SỰ TỒN TẠI (EXISTENCE VALIDATOR ĐA LUỒNG)
+        # ---------------------------------------------------------------------
+        total_refs = len(references)
+        _emit("verify", 25, f"Verifying {total_refs} references against academic databases...")
+        verification_results: Dict[str, Any] = {}
+
+        max_workers = max(1, getattr(self.settings, "MAX_CONCURRENT_API_CALLS", 4))
+
+        if total_refs <= 1 or max_workers <= 1:
+            for idx, ref in enumerate(references):
+                v_res = self.verification_service.verify_reference(ref)
+                verification_results[ref.ref_id] = v_res
+
+                cur_pct = 25 + int(35 * ((idx + 1) / max(1, total_refs)))
+                ref_label = (ref.title[:30] + "...") if ref.title else (ref.doi or ref.ref_id)
+                _emit("verify", cur_pct, f"Verified [{idx + 1}/{total_refs}]: {ref_label}")
+        else:
+            completed_count = 0
+            progress_lock = threading.Lock()
+
+            def _verify_single(ref_item: ReferenceEntry) -> Tuple[str, Any, str]:
+                res = self.verification_service.verify_reference(ref_item)
+                label = (ref_item.title[:30] + "...") if ref_item.title else (ref_item.doi or ref_item.ref_id)
+                return ref_item.ref_id, res, label
+
+            with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="cit-verify") as executor:
+                future_to_ref = {executor.submit(_verify_single, ref): ref for ref in references}
+                for future in as_completed(future_to_ref):
+                    ref_id, v_res, ref_label = future.result()
+                    verification_results[ref_id] = v_res
+
+                    with progress_lock:
+                        completed_count += 1
+                        cur_pct = 25 + int(35 * (completed_count / max(1, total_refs)))
+                        _emit("verify", cur_pct, f"Verified [{completed_count}/{total_refs}]: {ref_label}")
+
+        # ---------------------------------------------------------------------
+        # BƯỚC 3: TẦNG 3 — SO SÁNH NGỮ NGHĨA & SUY DIỄN LOGIC (NEURO CHECKER)
+        # ---------------------------------------------------------------------
+        _emit("compare", 60, "Evaluating claim-source semantic alignment and NLI...")
+        similarity_results: Dict[str, Any] = {}
+        nli_results: Dict[str, Any] = {}
+
+        neuro_candidates = []
+        if run_neuro_checker:
+            for ref in references:
+                v_res = verification_results.get(ref.ref_id)
+                matched_citations = intext_by_ref.get(ref.ref_id, [])
+                if v_res and v_res.abstract_text and matched_citations:
+                    claim_texts = [
+                        c.claim_sentence.strip()
+                        for c in matched_citations
+                        if c.claim_sentence and len(c.claim_sentence.strip()) > 15
+                    ]
+                    if claim_texts:
+                        primary_claim = max(claim_texts, key=len)
+                        neuro_candidates.append((ref.ref_id, v_res.abstract_text, primary_claim))
+
+        total_neuro = len(neuro_candidates)
+        if total_neuro == 0:
+            _emit("compare", 85, "Context comparison complete (no abstracts required check).")
+        else:
+            for n_idx, (ref_id, abstract_text, primary_claim) in enumerate(neuro_candidates):
+                try:
+                    s_res = self.similarity_checker.compute_similarity(
+                        claim=primary_claim,
+                        abstract=abstract_text,
+                    )
+                    similarity_results[ref_id] = s_res
+
+                    if (
+                        self.nli_checker
+                        and self.similarity_checker._threshold_low
+                        <= s_res.similarity_score
+                        < self.similarity_checker._threshold_high
+                    ):
+                        nli_res = self.nli_checker.check_entailment(
+                            premise=abstract_text,
+                            hypothesis=primary_claim,
+                        )
+                        nli_results[ref_id] = nli_res
+                except Exception as e:
+                    logger.error(
+                        "Error running neuro similarity for ref_id=%s: %s",
+                        ref_id,
+                        e,
+                    )
+
+                cur_pct = 60 + int(25 * ((n_idx + 1) / total_neuro))
+                _emit("compare", cur_pct, f"Context checked [{n_idx + 1}/{total_neuro}]")
+
+        # ---------------------------------------------------------------------
+        # BƯỚC 4: TỔNG HỢP QUYẾT ĐỊNH NEURO-SYMBOLIC & XAI (DECISION ENGINE)
+        # ---------------------------------------------------------------------
+        _emit("report", 88, "Synthesizing Neuro-Symbolic decision rules & explainability...")
         citation_reports: List[CitationVerificationReport] = []
 
         for ref in references:
             is_orphan = ref.ref_id in orphan_ref_ids
             matched_citations = intext_by_ref.get(ref.ref_id, [])
+            v_res = verification_results.get(ref.ref_id)
+            s_res = similarity_results.get(ref.ref_id)
+            nli_res = nli_results.get(ref.ref_id)
 
-            # Gọi Tầng 2: Existence Validator
-            v_res = self.verification_service.verify_reference(ref)
-
-            # Gọi Tầng 3: Neuro Similarity & NLI (nếu nguồn có abstract và có in-text claim)
-            s_res = None
-            nli_res = None
-
-            if run_neuro_checker and v_res and v_res.abstract_text and matched_citations:
-                # Tìm claim sentence có độ dài và ý nghĩa tốt nhất
-                claim_texts = [
-                    c.claim_sentence.strip()
-                    for c in matched_citations
-                    if c.claim_sentence and len(c.claim_sentence.strip()) > 15
-                ]
-                if claim_texts:
-                    primary_claim = max(claim_texts, key=len)
-                    try:
-                        s_res = self.similarity_checker.compute_similarity(
-                            claim=primary_claim,
-                            abstract=v_res.abstract_text,
-                        )
-
-                        # Nếu tương đồng nằm trong vùng xám và NLI được bật
-                        if (
-                            self.nli_checker
-                            and self.similarity_checker._threshold_low
-                            <= s_res.similarity_score
-                            < self.similarity_checker._threshold_high
-                        ):
-                            nli_res = self.nli_checker.check_entailment(
-                                premise=v_res.abstract_text,
-                                hypothesis=primary_claim,
-                            )
-                    except Exception as e:
-                        logger.error(
-                            "Error running neuro similarity for ref_id=%s: %s",
-                            ref.ref_id,
-                            e,
-                        )
-
-            # -----------------------------------------------------------------
-            # BƯỚC 4: DECISION ENGINE (NEURO-SYMBOLIC + XAI)
-            # -----------------------------------------------------------------
             decision_input = DecisionInput(
                 reference=ref,
                 in_text_citations=matched_citations,
@@ -276,4 +356,5 @@ class DocumentPipelineService:
             len(doc_report.citations),
         )
 
+        _emit("report", 100, f"Analysis complete. Score: {doc_report.integrity_score:.0f}/100")
         return doc_report
