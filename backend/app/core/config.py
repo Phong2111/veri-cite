@@ -26,9 +26,9 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # ─── API Credentials / Identifiers ────────────────────────────────
-    CROSSREF_MAILTO: str = ""
+    CROSSREF_MAILTO: str = "research@vericite.org"
     SEMANTIC_SCHOLAR_API_KEY: str = ""
-    OPENALEX_MAILTO: str = ""
+    OPENALEX_MAILTO: str = "research@vericite.org"
 
     # ─── SQLite Cache ─────────────────────────────────────────────────
     SQLITE_CACHE_DB_PATH: str = "data/api_cache.db"
@@ -39,7 +39,7 @@ class Settings(BaseSettings):
 
     # ─── Rate Limiting (requests per second) ──────────────────────────
     CROSSREF_RATE_LIMIT: float = 5.0
-    SEMANTIC_SCHOLAR_RATE_LIMIT: float = 1.0
+    SEMANTIC_SCHOLAR_RATE_LIMIT: float = 0.9
     OPENALEX_RATE_LIMIT: float = 10.0
 
     # ─── Fuzzy-Matching Thresholds ────────────────────────────────────
@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     SIMILARITY_HIGH_THRESHOLD: float = 0.65
     NLI_MODEL_NAME: str = "cross-encoder/nli-MiniLM2-L6-H768"
     NLI_ENABLED: bool = True
+    PREWARM_MODELS: bool = True
 
     # ─── HTTP Client ──────────────────────────────────────────────────
     HTTP_TIMEOUT: int = 15
@@ -61,6 +62,12 @@ class Settings(BaseSettings):
 
     # ─── Concurrency ─────────────────────────────────────────────────
     MAX_CONCURRENT_API_CALLS: int = 3
+
+    # ─── Security & JWT Authentication ────────────────────────────────
+    JWT_SECRET_KEY: str = "vericite-super-secret-jwt-key-for-academic-integrity-2026"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    AUTH_REQUIRED: bool = True
 
     # ─── Helpers ──────────────────────────────────────────────────────
     @property

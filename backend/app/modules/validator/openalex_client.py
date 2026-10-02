@@ -13,6 +13,7 @@ Endpoints chính:
 """
 
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional
 
@@ -46,6 +47,7 @@ class OpenAlexClient(AcademicAPIClient):
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._last_request_time: float = 0.0
         self._mailto = self._settings.OPENALEX_MAILTO
+        self._rate_lock = threading.Lock()
 
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
@@ -77,13 +79,15 @@ class OpenAlexClient(AcademicAPIClient):
     # ─── Rate Limiting ────────────────────────────────────────────────
 
     def _wait_for_rate_limit(self) -> None:
+        """Tuân thủ rate limit an toàn đa luồng."""
         if self._rate_limit <= 0:
             return
         min_interval = 1.0 / self._rate_limit
-        elapsed = time.monotonic() - self._last_request_time
-        if elapsed < min_interval:
-            time.sleep(min_interval - elapsed)
-        self._last_request_time = time.monotonic()
+        with self._rate_lock:
+            elapsed = time.monotonic() - self._last_request_time
+            if elapsed < min_interval:
+                time.sleep(min_interval - elapsed)
+            self._last_request_time = time.monotonic()
 
     # ─── HTTP Helper ──────────────────────────────────────────────────
 

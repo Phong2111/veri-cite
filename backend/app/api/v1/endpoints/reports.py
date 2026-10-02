@@ -2,10 +2,11 @@
 Reports endpoint — trả chi tiết analysis report cho frontend.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
-from backend.app.api.deps import get_document_store
-from backend.app.schemas.api_response import AnalysisReportResponse
+from backend.app.api.deps import get_current_user, get_document_store
+from backend.app.schemas.api_response import AnalysisReportResponse, UserResponse
+from backend.app.services.pdf_report_generator import generate_report_pdf
 
 router = APIRouter()
 
@@ -16,7 +17,10 @@ router = APIRouter()
     summary="Get detailed analysis report by ID",
     tags=["Reports"],
 )
-async def get_analysis_report(report_id: str):
+async def get_analysis_report(
+    report_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+):
     """
     Retrieve the full citation verification report for a previously analyzed document.
 
@@ -37,3 +41,53 @@ async def get_analysis_report(report_id: str):
         status_code=404,
         detail=f"Report not found: {report_id}. Upload a PDF first to generate a report.",
     )
+
+
+@router.get(
+    "/reports/{report_id}/export-pdf",
+    summary="Export analysis report as PDF document",
+    tags=["Reports"],
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "Returns the generated verification report as a PDF binary attachment.",
+        },
+        404: {"description": "Report not found"},
+    },
+)
+async def export_analysis_report_pdf(
+    report_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+):
+    """
+    Generate and download a publication-quality PDF audit report for the given report ID.
+    """
+    store = get_document_store()
+    report = store.get_report(report_id)
+
+    if report is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Report not found: {report_id}. Upload a PDF first to generate a report.",
+        )
+
+    pdf_bytes = generate_report_pdf(report)
+    safe_filename = (
+        report.filename.rsplit(".", 1)[0]
+        if report.filename
+        else f"report_{report_id}"
+    )
+    safe_filename = "".join(
+        c for c in safe_filename if c.isalnum() or c in ("-", "_", " ")
+    ).strip()
+    download_name = f"VeriCite_{safe_filename or 'Audit_Report'}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{download_name}"',
+            "Cache-Control": "no-cache",
+        },
+    )
+

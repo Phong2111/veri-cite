@@ -8,6 +8,7 @@ import {
   Download,
   Calendar,
   Cpu,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { CitationTable } from '../components/citations/CitationTable';
@@ -31,6 +32,20 @@ export const AnalysisReport: React.FC = () => {
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
   const [selectedCitationIndex, setSelectedCitationIndex] = useState<number>(1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportPdf = async () => {
+    if (!report) return;
+    try {
+      setIsExporting(true);
+      await api.exportReportPdf(report.id, report.filename);
+    } catch (err) {
+      console.error('Failed to export PDF, falling back to print:', err);
+      window.print();
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (id) {
@@ -108,10 +123,17 @@ export const AnalysisReport: React.FC = () => {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => window.print()}
-          leftIcon={<Download className="w-3.5 h-3.5" />}
+          onClick={handleExportPdf}
+          disabled={isExporting}
+          leftIcon={
+            isExporting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )
+          }
         >
-          Export PDF
+          {isExporting ? 'Exporting…' : 'Export PDF'}
         </Button>
       </div>
 

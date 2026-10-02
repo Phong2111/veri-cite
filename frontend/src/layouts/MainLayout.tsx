@@ -30,7 +30,10 @@ export const MainLayout: React.FC = () => {
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
   }, []);
 
-  const handleLogout = () => navigate('/login');
+  const handleLogout = () => {
+    api.logout();
+    navigate('/login');
+  };
 
   const navItems = [
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },

@@ -12,7 +12,7 @@ import { StatCard } from '../components/ui/StatCard';
 import { Button } from '../components/ui/Button';
 import { AnalysisProgressModal } from '../components/analysis/AnalysisProgressModal';
 import { api } from '../services/api';
-import { DocumentItem, AnalysisStepId, User } from '../types';
+import { DocumentItem, DocumentStats, AnalysisStepId, User } from '../types';
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -26,6 +26,7 @@ const getIntegrityColor = (score: number) =>
 
 export const Dashboard: React.FC = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [docStats, setDocStats] = useState<DocumentStats | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState<AnalysisStepId>('extract');
@@ -35,17 +36,35 @@ export const Dashboard: React.FC = () => {
 
   useEffect(() => {
     api.getDocuments().then(setDocuments);
+    // DEF-01 FIX: Fetch real aggregated statistics from SQLite backend
+    api.getDocumentStats().then(setDocStats).catch(() => {});
     // BUG-009 FIX: Fetch real user instead of using hardcoded mockCurrentUser
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
   }, []);
 
   const stats = React.useMemo(() => {
+    if (docStats) {
+      return {
+        totalDocuments: docStats.totalDocuments ?? (docStats as any).total_documents ?? documents.length,
+        totalCitations: docStats.totalCitations ?? (docStats as any).total_citations ?? 0,
+        verified: docStats.verified ?? 0,
+        suspicious: docStats.suspicious ?? 0,
+        hallucinated: docStats.hallucinated ?? 0,
+        avgIntegrityScore: docStats.avgIntegrityScore ?? (docStats as any).avg_integrity_score ?? 0,
+      };
+    }
     const totalCitations = documents.reduce((a, d) => a + d.totalCitations, 0);
     const verified = documents.reduce((a, d) => a + d.verified, 0);
     const suspicious = documents.reduce((a, d) => a + d.suspicious, 0);
     const hallucinated = documents.reduce((a, d) => a + d.hallucinated, 0);
-    return { totalCitations, verified, suspicious, hallucinated };
-  }, [documents]);
+    return {
+      totalDocuments: documents.length,
+      totalCitations,
+      verified,
+      suspicious,
+      hallucinated,
+    };
+  }, [docStats, documents]);
 
   const handleAnalyzeEssay = async (file: File) => {
     setActiveFileName(file.name);
@@ -121,28 +140,28 @@ export const Dashboard: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard
             label="Total Citations"
-            value={stats.totalCitations || 32}
-            sublabel={`${documents.length || 3} essays analyzed`}
+            value={stats.totalCitations}
+            sublabel={`${stats.totalDocuments ?? documents.length} essays analyzed`}
             variant="default"
             icon={<FileCheck2 className="w-4 h-4" />}
           />
           <StatCard
             label="Verified"
-            value={stats.verified || 27}
+            value={stats.verified}
             sublabel="authentic sources"
             variant="verified"
             icon={<CheckCircle2 className="w-4 h-4" />}
           />
           <StatCard
             label="Suspicious"
-            value={stats.suspicious || 4}
+            value={stats.suspicious}
             sublabel="context mismatch"
             variant="suspicious"
             icon={<AlertTriangle className="w-4 h-4" />}
           />
           <StatCard
             label="Hallucinated"
-            value={stats.hallucinated || 1}
+            value={stats.hallucinated}
             sublabel="no source found"
             variant="hallucinated"
             icon={<XCircle className="w-4 h-4" />}

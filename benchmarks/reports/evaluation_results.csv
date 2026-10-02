@@ -1,46 +1,46 @@
 file_idx,document_id,type,pages,style,refs_extracted,intexts_extracted,mapped_citations,ghost_citations,mapping_rate,t_extract_ms,t_ref_ms,t_intext_ms,t_map_ms,t_total_ms
-1,synthetic_essay_01.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,4.7,0.76,0.15,0.06,5.82
-2,synthetic_essay_02.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,21.61,0.21,0.16,0.04,22.14
-3,synthetic_essay_03.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,17.17,0.2,0.14,0.04,17.66
-4,synthetic_essay_04.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,18.87,0.18,0.13,0.04,19.34
-5,synthetic_essay_05.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,18.09,0.21,0.14,0.04,18.6
-6,synthetic_essay_06.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,15.76,0.18,0.14,0.04,16.24
-7,synthetic_essay_07.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,22.25,0.22,0.15,0.04,22.77
-8,synthetic_essay_08.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,19.23,0.26,0.16,0.06,19.9
-9,synthetic_essay_09.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,18.66,0.21,0.14,0.04,19.17
-10,synthetic_essay_10.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,17.01,0.24,0.14,0.04,17.56
-11,synthetic_essay_11.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,16.44,0.19,0.15,0.04,16.94
-12,synthetic_essay_12.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,16.69,0.21,0.14,0.04,17.2
-13,synthetic_essay_13.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,16.29,0.19,0.14,0.04,16.78
-14,synthetic_essay_14.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,14.76,0.2,0.15,0.04,15.26
-15,synthetic_essay_15.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,15.65,0.2,0.15,0.04,16.15
-16,arxiv_1901.04011v2_A_Deep_Recurrent_Q_Network_towards_Self-adapting_Distributed_Microservices_architecture.pdf,ARXIV REAL,13,IEEE,62,97,97,0,100.0,31.56,3.34,1.65,0.21,36.75
-17,arxiv_2109.09789v1_Blockchain_Security_by_Design_Framework_for_Trust_and_Adoption_in_IoT_Environment.pdf,ARXIV REAL,7,IEEE,10,18,18,0,100.0,41.02,0.54,0.45,0.08,42.1
-18,arxiv_2111.14203v1_How_Deep_Are_the_Fakes_Focusing_on_Audio_Deepfake_A_Survey.pdf,ARXIV REAL,27,IEEE,124,104,104,0,100.0,54.0,10.97,1.43,0.33,66.73
-19,arxiv_2112.14911v1_A_Survey_of_Deep_Learning_Techniques_for_Dynamic_Branch_Prediction.pdf,ARXIV REAL,7,IEEE,23,46,46,0,100.0,17.45,1.2,0.68,0.12,19.45
-20,arxiv_2201.01989v1_SPDL_Blockchain-secured_and_Privacy-preserving_Decentralized_Learning.pdf,ARXIV REAL,11,IEEE,20,26,25,1,96.2,51.18,1.71,0.43,0.08,53.4
-21,arxiv_2212.06951v5_AI_Ethics_on_Blockchain_Topic_Analysis_on_Twitter_Data_for_Blockchain_Security.pdf,ARXIV REAL,20,IEEE,3,34,2,32,5.9,26.13,0.72,0.53,0.13,27.52
-22,arxiv_2302.00277v5_Anti-unification_and_Generalization_A_Survey.pdf,ARXIV REAL,12,UNKNOWN,129,0,0,0,0.0,45.66,3.69,0.89,0.16,50.41
-23,arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf,ARXIV REAL,12,IEEE,98,132,132,0,100.0,30.52,4.82,2.86,0.3,38.5
-24,arxiv_2308.05833v1_Proposing_a_Dynamic_Executive_Microservices_Architecture_Model_for_AI_Systems.pdf,ARXIV REAL,7,IEEE,59,112,111,1,99.1,27.14,2.88,1.41,0.26,31.69
-25,arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf,ARXIV REAL,19,APA,1,39,0,39,0.0,47.94,3.39,1.8,0.23,53.36
-26,arxiv_2309.03796v1_Systematic_Mapping_of_Monolithic_Applications_to_Microservices_Architecture.pdf,ARXIV REAL,24,UNKNOWN,2,55,0,55,0.0,22.1,1.91,1.62,0.2,25.83
-27,arxiv_2309.06238v1_Evaluating_the_Risk_of_Changes_in_a_Microservices_Architecture.pdf,ARXIV REAL,18,IEEE,17,20,20,0,100.0,24.87,0.91,0.37,0.08,26.23
-28,arxiv_2402.14679v2_Is_Self-knowledge_and_Action_Consistent_or_Not_Investigating_Large_Language_Model's_Personality.pdf,ARXIV REAL,12,UNKNOWN,22,30,0,30,0.0,35.51,5.09,1.34,0.59,42.55
-29,arxiv_2403.09676v1_Unmasking_the_Shadows_of_AI_Investigating_Deceptive_Capabilities_in_Large_Language_Models.pdf,ARXIV REAL,15,APA,65,77,59,18,76.6,25.05,8.41,1.58,41.13,76.17
-30,arxiv_2403.14280v5_Large_Language_Models_for_Blockchain_Security_A_Systematic_Literature_Review.pdf,ARXIV REAL,41,IEEE,144,273,273,0,100.0,59.59,9.37,4.7,0.51,74.18
-31,arxiv_2405.11357v3_Large_Language_Models_Lack_Understanding_of_Character_Composition_of_Words.pdf,ARXIV REAL,11,APA,162,27,0,27,0.0,47.6,7.62,0.89,1.4,57.51
-32,arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf,ARXIV REAL,20,APA,74,68,1,67,1.5,46.38,13.98,1.8,2.73,64.9
-33,arxiv_2407.08029v1_A_Critical_Review_of_Causal_Reasoning_Benchmarks_for_Large_Language_Models.pdf,ARXIV REAL,7,UNKNOWN,15,71,0,71,0.0,18.39,0.59,2.97,1.02,22.98
-34,arxiv_2407.16862v1_Blockchain_security_for_ransomware_detection.pdf,ARXIV REAL,13,IEEE,25,49,49,0,100.0,27.83,1.45,0.81,0.15,30.25
-35,arxiv_2411.04143v1_Software_Design_Pattern_Model_and_Data_Structure_Algorithm_Abilities_on_Microservices_Architecture_D.pdf,ARXIV REAL,6,IEEE,23,84,84,0,100.0,25.2,1.28,0.82,0.16,27.45
-36,arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf,ARXIV REAL,6,IEEE,13,13,13,0,100.0,22.85,0.69,0.24,0.06,23.84
-37,arxiv_2502.00306v2_Riddle_Me_This!_Stealthy_Membership_Inference_for_Retrieval-Augmented_Generation.pdf,ARXIV REAL,27,IEEE,58,128,128,0,100.0,139.63,11.64,1.69,0.24,153.2
-38,arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf,ARXIV REAL,35,IEEE,79,120,120,0,100.0,76.58,17.03,2.31,0.28,96.2
-39,arxiv_2503.16581v1_Investigating_Retrieval-Augmented_Generation_in_Quranic_Studies_A_Study_of_13_Open-Source_Large_Lang.pdf,ARXIV REAL,11,IEEE,42,68,68,0,100.0,30.36,2.5,1.29,0.16,34.31
-40,arxiv_2505.07838v1_Moving_From_Monolithic_To_Microservices_Architecture_for_Multi-Agent_Systems.pdf,ARXIV REAL,6,IEEE,25,39,39,0,100.0,14.76,1.19,0.7,0.1,16.76
-41,arxiv_2506.14634v3_AIn't_Nothing_But_a_Survey_Using_Large_Language_Models_for_Coding_German_Open-Ended_Survey_Responses.pdf,ARXIV REAL,54,APA,66,91,79,12,86.8,138.98,10.36,2.81,34.91,187.06
-42,arxiv_2508.01280v2_Blockchain_security_based_on_cryptography_a_review.pdf,ARXIV REAL,36,IEEE,70,106,102,4,96.2,86.48,3.9,2.06,0.26,92.7
-43,arxiv_2509.11080v3_Membership_Inference_Attacks_on_Recommender_System_A_Survey.pdf,ARXIV REAL,29,IEEE,92,177,175,2,98.9,65.38,6.48,2.3,0.35,74.51
-44,arxiv_2510.22344v1_FAIR-RAG_Faithful_Adaptive_Iterative_Refinement_for_Retrieval-Augmented_Generation.pdf,ARXIV REAL,30,UNKNOWN,560,45,0,45,0.0,60.4,10.73,4.05,6.1,81.28
-45,arxiv_2601.05264v1_Engineering_the_RAG_Stack_A_Comprehensive_Review_of_the_Architecture_and_Trust_Frameworks_for_Retrie.pdf,ARXIV REAL,86,IEEE,235,454,454,0,100.0,90.2,9.42,7.71,1.11,108.45
+1,synthetic_essay_01.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,4.85,0.97,0.16,0.06,6.47
+2,synthetic_essay_02.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.92,0.2,0.14,0.03,2.49
+3,synthetic_essay_03.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.73,0.2,0.13,0.03,2.27
+4,synthetic_essay_04.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.66,0.18,0.13,0.03,2.43
+5,synthetic_essay_05.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.69,0.29,0.14,0.03,2.33
+6,synthetic_essay_06.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.67,0.16,0.14,0.03,2.19
+7,synthetic_essay_07.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,2.14,0.21,0.14,0.03,2.71
+8,synthetic_essay_08.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.85,0.2,0.14,0.03,2.4
+9,synthetic_essay_09.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,2.01,0.21,0.14,0.03,2.57
+10,synthetic_essay_10.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.71,0.21,0.14,0.03,2.27
+11,synthetic_essay_11.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.7,0.18,0.14,0.03,2.23
+12,synthetic_essay_12.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.69,0.19,0.15,0.03,2.24
+13,synthetic_essay_13.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.67,0.19,0.14,0.03,2.23
+14,synthetic_essay_14.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,1.99,0.21,0.14,0.03,2.56
+15,synthetic_essay_15.pdf,SYNTHETIC,1,IEEE,4,5,4,1,80.0,2.03,0.19,0.14,0.03,2.58
+16,arxiv_1901.04011v2_A_Deep_Recurrent_Q_Network_towards_Self-adapting_Distributed_Microservices_architecture.pdf,ARXIV REAL,13,IEEE,62,97,97,0,100.0,31.95,3.72,2.38,0.22,38.26
+17,arxiv_2109.09789v1_Blockchain_Security_by_Design_Framework_for_Trust_and_Adoption_in_IoT_Environment.pdf,ARXIV REAL,7,IEEE,10,18,18,0,100.0,41.71,0.52,0.92,0.07,43.22
+18,arxiv_2111.14203v1_How_Deep_Are_the_Fakes_Focusing_on_Audio_Deepfake_A_Survey.pdf,ARXIV REAL,27,IEEE,124,104,104,0,100.0,56.21,13.72,1.59,0.37,71.9
+19,arxiv_2112.14911v1_A_Survey_of_Deep_Learning_Techniques_for_Dynamic_Branch_Prediction.pdf,ARXIV REAL,7,IEEE,23,46,46,0,100.0,17.54,1.41,1.04,0.1,20.09
+20,arxiv_2201.01989v1_SPDL_Blockchain-secured_and_Privacy-preserving_Decentralized_Learning.pdf,ARXIV REAL,11,IEEE,20,24,24,0,100.0,54.08,2.07,1.27,0.09,57.51
+21,arxiv_2212.06951v5_AI_Ethics_on_Blockchain_Topic_Analysis_on_Twitter_Data_for_Blockchain_Security.pdf,ARXIV REAL,20,IEEE,3,34,2,32,5.9,28.36,1.0,1.12,0.14,30.61
+22,arxiv_2302.00277v5_Anti-unification_and_Generalization_A_Survey.pdf,ARXIV REAL,12,UNKNOWN,129,0,0,0,0.0,46.76,5.08,0.98,1.88,54.7
+23,arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf,ARXIV REAL,12,IEEE,98,132,132,0,100.0,29.55,4.35,3.63,0.28,37.81
+24,arxiv_2308.05833v1_Proposing_a_Dynamic_Executive_Microservices_Architecture_Model_for_AI_Systems.pdf,ARXIV REAL,7,IEEE,59,112,111,1,99.1,27.1,3.28,1.79,0.23,32.4
+25,arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf,ARXIV REAL,19,UNKNOWN,361,39,0,39,0.0,51.88,8.24,2.72,3.6,66.44
+26,arxiv_2309.03796v1_Systematic_Mapping_of_Monolithic_Applications_to_Microservices_Architecture.pdf,ARXIV REAL,24,IEEE,0,55,0,55,0.0,22.93,1.08,1.82,0.2,26.03
+27,arxiv_2309.06238v1_Evaluating_the_Risk_of_Changes_in_a_Microservices_Architecture.pdf,ARXIV REAL,18,IEEE,17,20,20,0,100.0,24.79,1.12,0.7,0.06,26.67
+28,arxiv_2402.14679v2_Is_Self-knowledge_and_Action_Consistent_or_Not_Investigating_Large_Language_Model's_Personality.pdf,ARXIV REAL,12,UNKNOWN,22,30,0,30,0.0,38.51,5.49,1.22,0.52,45.73
+29,arxiv_2403.09676v1_Unmasking_the_Shadows_of_AI_Investigating_Deceptive_Capabilities_in_Large_Language_Models.pdf,ARXIV REAL,15,APA,0,77,0,77,0.0,24.0,0.0,2.61,0.24,26.86
+30,arxiv_2403.14280v5_Large_Language_Models_for_Blockchain_Security_A_Systematic_Literature_Review.pdf,ARXIV REAL,41,IEEE,144,273,273,0,100.0,61.24,8.92,5.8,0.66,76.62
+31,arxiv_2405.11357v3_Large_Language_Models_Lack_Understanding_of_Character_Composition_of_Words.pdf,ARXIV REAL,11,UNKNOWN,162,27,0,27,0.0,50.65,9.39,1.19,1.68,62.91
+32,arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf,ARXIV REAL,20,UNKNOWN,74,68,0,68,0.0,44.43,10.61,2.18,2.48,59.69
+33,arxiv_2407.08029v1_A_Critical_Review_of_Causal_Reasoning_Benchmarks_for_Large_Language_Models.pdf,ARXIV REAL,7,UNKNOWN,15,71,0,71,0.0,18.42,0.67,2.79,0.85,22.72
+34,arxiv_2407.16862v1_Blockchain_security_for_ransomware_detection.pdf,ARXIV REAL,13,IEEE,25,49,49,0,100.0,28.66,1.52,1.13,0.11,31.41
+35,arxiv_2411.04143v1_Software_Design_Pattern_Model_and_Data_Structure_Algorithm_Abilities_on_Microservices_Architecture_D.pdf,ARXIV REAL,6,IEEE,23,84,84,0,100.0,27.71,1.54,1.26,0.18,30.69
+36,arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf,ARXIV REAL,6,IEEE,13,13,13,0,100.0,25.37,0.65,0.74,0.05,26.81
+37,arxiv_2502.00306v2_Riddle_Me_This!_Stealthy_Membership_Inference_for_Retrieval-Augmented_Generation.pdf,ARXIV REAL,27,IEEE,58,128,128,0,100.0,139.72,13.2,2.79,0.29,156.0
+38,arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf,ARXIV REAL,35,IEEE,79,120,120,0,100.0,78.64,19.07,2.77,0.41,100.89
+39,arxiv_2503.16581v1_Investigating_Retrieval-Augmented_Generation_in_Quranic_Studies_A_Study_of_13_Open-Source_Large_Lang.pdf,ARXIV REAL,11,IEEE,42,68,68,0,100.0,31.19,2.34,1.97,0.14,35.65
+40,arxiv_2505.07838v1_Moving_From_Monolithic_To_Microservices_Architecture_for_Multi-Agent_Systems.pdf,ARXIV REAL,6,IEEE,25,39,39,0,100.0,15.02,1.28,0.87,0.09,17.26
+41,arxiv_2506.14634v3_AIn't_Nothing_But_a_Survey_Using_Large_Language_Models_for_Coding_German_Open-Ended_Survey_Responses.pdf,ARXIV REAL,54,APA,66,91,79,12,86.8,139.52,12.83,3.69,34.14,190.18
+42,arxiv_2508.01280v2_Blockchain_security_based_on_cryptography_a_review.pdf,ARXIV REAL,36,IEEE,70,102,102,0,100.0,84.98,4.41,4.54,0.25,94.18
+43,arxiv_2509.11080v3_Membership_Inference_Attacks_on_Recommender_System_A_Survey.pdf,ARXIV REAL,29,IEEE,92,173,173,0,100.0,65.55,7.48,3.85,0.38,77.26
+44,arxiv_2510.22344v1_FAIR-RAG_Faithful_Adaptive_Iterative_Refinement_for_Retrieval-Augmented_Generation.pdf,ARXIV REAL,30,UNKNOWN,560,45,0,45,0.0,60.95,13.02,4.07,6.34,84.37
+45,arxiv_2601.05264v1_Engineering_the_RAG_Stack_A_Comprehensive_Review_of_the_Architecture_and_Trust_Frameworks_for_Retrie.pdf,ARXIV REAL,86,IEEE,235,454,454,0,100.0,88.4,11.0,10.38,0.94,110.71

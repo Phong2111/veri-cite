@@ -12,6 +12,7 @@ Rate limit: ~50 req/s cho polite pool (có mailto), ~1 req/s cho anonymous.
 """
 
 import re
+import threading
 import time
 from typing import Any, Dict, List, Optional
 
@@ -44,6 +45,7 @@ class CrossRefClient(AcademicAPIClient):
         self._max_retries = self._settings.HTTP_MAX_RETRIES
         self._rate_limit = self._settings.CROSSREF_RATE_LIMIT
         self._last_request_time: float = 0.0
+        self._rate_lock = threading.Lock()
 
         # Polite pool: thêm mailto vào User-Agent
         mailto = self._settings.CROSSREF_MAILTO
@@ -67,15 +69,16 @@ class CrossRefClient(AcademicAPIClient):
     # ─── Rate Limiting ────────────────────────────────────────────────
 
     def _wait_for_rate_limit(self) -> None:
-        """Đảm bảo tuân thủ rate limit bằng token bucket đơn giản."""
+        """Đảm bảo tuân thủ rate limit an toàn đa luồng."""
         if self._rate_limit <= 0:
             return
         min_interval = 1.0 / self._rate_limit
-        elapsed = time.monotonic() - self._last_request_time
-        if elapsed < min_interval:
-            sleep_time = min_interval - elapsed
-            time.sleep(sleep_time)
-        self._last_request_time = time.monotonic()
+        with self._rate_lock:
+            elapsed = time.monotonic() - self._last_request_time
+            if elapsed < min_interval:
+                sleep_time = min_interval - elapsed
+                time.sleep(sleep_time)
+            self._last_request_time = time.monotonic()
 
     # ─── HTTP Helper ──────────────────────────────────────────────────
 

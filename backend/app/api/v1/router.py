@@ -4,12 +4,15 @@ API v1 Router — mount tất cả endpoint routers.
 
 from fastapi import APIRouter
 
-from backend.app.api.v1.endpoints import analysis, reports, upload
+from backend.app.api.v1.endpoints import analysis, jobs, reports, upload
 
 api_router = APIRouter()
 
 # Upload & pipeline
 api_router.include_router(upload.router)
+
+# Asynchronous Jobs (SSE & Polling)
+api_router.include_router(jobs.router)
 
 # Report retrieval
 api_router.include_router(reports.router)

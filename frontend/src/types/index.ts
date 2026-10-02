@@ -106,6 +106,15 @@ export interface DocumentItem {
   integrityScore: number;
 }
 
+export interface DocumentStats {
+  totalDocuments: number;
+  totalCitations: number;
+  verified: number;
+  suspicious: number;
+  hallucinated: number;
+  avgIntegrityScore?: number;
+}
+
 export interface User {
   id: string;
   name: string;
