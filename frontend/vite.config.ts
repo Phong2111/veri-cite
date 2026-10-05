@@ -13,10 +13,10 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    // Proxy API requests to FastAPI backend (for local dev without Docker)
+    // Proxy API requests to FastAPI backend (support both host dev and Docker network)
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: process.env.VITE_BACKEND_URL || 'http://localhost:8000',
         changeOrigin: true,
       },
     },

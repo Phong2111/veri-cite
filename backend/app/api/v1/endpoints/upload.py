@@ -170,12 +170,17 @@ async def upload_and_analyze_async(
     """
     pdf_bytes, file_size_str = await _validate_and_read_pdf(request, file)
     job_mgr = get_job_manager()
-    job = job_mgr.create_job(filename=file.filename, file_size_str=file_size_str)
+    job = job_mgr.create_job(
+        filename=file.filename,
+        file_size_str=file_size_str,
+        user_id=current_user.id,
+    )
     job_mgr.start_analysis_job(
         job_id=job.job_id,
         pdf_bytes=pdf_bytes,
         filename=file.filename,
         file_size_str=file_size_str,
+        user_id=current_user.id,
     )
     return {
         "job_id": job.job_id,
@@ -210,12 +215,17 @@ async def upload_and_analyze(
 
     if async_mode:
         job_mgr = get_job_manager()
-        job = job_mgr.create_job(filename=file.filename, file_size_str=file_size_str)
+        job = job_mgr.create_job(
+            filename=file.filename,
+            file_size_str=file_size_str,
+            user_id=current_user.id,
+        )
         job_mgr.start_analysis_job(
             job_id=job.job_id,
             pdf_bytes=pdf_bytes,
             filename=file.filename,
             file_size_str=file_size_str,
+            user_id=current_user.id,
         )
         return JSONResponse(
             status_code=202,

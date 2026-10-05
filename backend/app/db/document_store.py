@@ -150,25 +150,36 @@ class DocumentStore:
             conn.execute("UPDATE documents SET user_id = 'user-001' WHERE user_id IS NULL;")
             conn.commit()
 
-            # Seed tài khoản mặc định (demo / testing) nếu bảng users rỗng
-            user_count = conn.execute("SELECT COUNT(*) FROM users;").fetchone()[0]
-            if user_count == 0:
-                from backend.app.core.security import hash_password
+            # Seed tài khoản mặc định (demo / testing / admin)
+            from backend.app.core.security import hash_password
 
+            default_users = [
+                (
+                    "user-001",
+                    "Vo Hoang Phong",
+                    "phong.vo@university.edu",
+                    hash_password("password123"),
+                    "https://ui-avatars.com/api/?name=Vo+Hoang+Phong&background=2563eb&color=fff&size=128",
+                    "lecturer",
+                    "Faculty of Information Technology",
+                ),
+                (
+                    "user-002",
+                    "Võ Thanh Phong",
+                    "thanhphongvo21112005@gmail.com",
+                    hash_password("password123"),
+                    "https://ui-avatars.com/api/?name=Vo+Thanh+Phong&background=2563eb&color=fff&size=128",
+                    "lecturer",
+                    "Faculty of Information Technology",
+                ),
+            ]
+            for u in default_users:
                 conn.execute(
                     """
-                    INSERT INTO users (id, name, email, hashed_password, avatar, role, department)
+                    INSERT OR IGNORE INTO users (id, name, email, hashed_password, avatar, role, department)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (
-                        "user-001",
-                        "Vo Hoang Phong",
-                        "phong.vo@university.edu",
-                        hash_password("password123"),
-                        "https://ui-avatars.com/api/?name=Vo+Hoang+Phong&background=2563eb&color=fff&size=128",
-                        "lecturer",
-                        "Faculty of Information Technology",
-                    ),
+                    u,
                 )
 
             conn.commit()
@@ -251,7 +262,7 @@ class DocumentStore:
             try:
                 if user_id:
                     rows = conn.execute(
-                        "SELECT * FROM documents WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+                        "SELECT * FROM documents WHERE user_id = ? OR user_id IS NULL ORDER BY created_at DESC LIMIT ?",
                         (user_id, limit),
                     ).fetchall()
                 else:
@@ -466,7 +477,7 @@ class DocumentStore:
                         COALESCE(SUM(hallucinated), 0) AS hallucinated,
                         COALESCE(AVG(integrity_score), 0.0) AS avg_integrity_score
                     FROM documents
-                    WHERE user_id = ?
+                    WHERE user_id = ? OR user_id IS NULL
                     """
                     row = conn.execute(query, (user_id,)).fetchone()
                 else:

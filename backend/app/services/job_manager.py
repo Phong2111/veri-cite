@@ -35,6 +35,7 @@ class JobState:
     completed_at: Optional[str] = None
     error: Optional[str] = None
     result: Optional[Dict[str, Any]] = None
+    user_id: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -70,7 +71,9 @@ class JobManager:
                     pass
                 cls._instance = None
 
-    def create_job(self, filename: str, file_size_str: str) -> JobState:
+    def create_job(
+        self, filename: str, file_size_str: str, user_id: Optional[str] = None
+    ) -> JobState:
         """Tạo một job mới với trạng thái ban đầu 'pending'."""
         job_id = f"job-{uuid.uuid4().hex[:12]}"
         now = datetime.now(timezone.utc).isoformat()
@@ -83,6 +86,7 @@ class JobManager:
             message=f"Received {filename} ({file_size_str}). Analysis queued.",
             created_at=now,
             updated_at=now,
+            user_id=user_id,
         )
         with self._state_lock:
             self._jobs[job_id] = state
@@ -235,8 +239,16 @@ class JobManager:
         pdf_bytes: bytes,
         filename: str,
         file_size_str: str,
+        user_id: Optional[str] = None,
     ) -> None:
         """Chạy pipeline trong thread pool nền và tự động lưu DocumentStore."""
+        # Nếu user_id chưa được truyền, lấy từ state của job
+        effective_user_id = user_id
+        if effective_user_id is None:
+            job_state = self.get_job(job_id)
+            if job_state:
+                effective_user_id = job_state.user_id
+
         def _worker():
             try:
                 self.update_progress(job_id, "extract", 5, "Initializing analysis pipeline...")
@@ -266,7 +278,7 @@ class JobManager:
                     file_size_str=file_size_str,
                 )
 
-                # Persist vào SQLite DocumentStore
+                # Persist vào SQLite DocumentStore kèm user_id
                 doc_item = DocumentListItem(
                     id=report_resp.id,
                     filename=report_resp.filename,
@@ -281,7 +293,7 @@ class JobManager:
                 )
 
                 doc_store = get_document_store()
-                doc_store.save_document(doc_item)
+                doc_store.save_document(doc_item, user_id=effective_user_id)
                 doc_store.save_report(report_resp)
 
                 self.set_completed(job_id, report_resp.model_dump())

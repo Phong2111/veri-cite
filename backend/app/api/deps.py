@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.app.core.config import Settings, get_settings
@@ -53,10 +53,13 @@ _DEMO_USER = UserResponse(
 
 async def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+    token_query: Optional[str] = Query(None, alias="token"),
 ) -> UserResponse:
     """
-    Xác thực JWT Bearer token và trả về UserResponse của người dùng hiện tại.
+    Xác thực JWT token (từ header Authorization Bearer hoặc query param ?token=)
+    và trả về UserResponse của người dùng hiện tại.
 
+    - Hỗ trợ cả Authorization Header và Query Param (?token=) cho browser EventSource (SSE).
     - Có token hợp lệ: giải mã JWT claims, tra cứu trong SQLite UserStore.
     - Token sai hoặc hết hạn: HTTP 401 Unauthorized.
     - Không có token:
@@ -65,8 +68,13 @@ async def get_current_user(
     """
     settings = get_settings()
 
+    token: Optional[str] = None
     if credentials and credentials.scheme.lower() == "bearer":
         token = credentials.credentials
+    elif token_query:
+        token = token_query
+
+    if token:
         payload = decode_access_token(token, settings=settings)
         if not payload or "sub" not in payload:
             raise HTTPException(
@@ -95,7 +103,7 @@ async def get_current_user(
     if settings.AUTH_REQUIRED:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated: Bearer token required",
+            detail="Not authenticated: Bearer token required (or ?token= query parameter)",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

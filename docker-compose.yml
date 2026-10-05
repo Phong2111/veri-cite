@@ -15,21 +15,25 @@ services:
     volumes:
       # Mount source code for hot-reload (uvicorn --reload watches this)
       - ./backend:/app/backend
-      # Named volume for persistent SQLite databases (survives restarts)
+      # Named volume for persistent SQLite databases (survives container recreation)
       - vericite_data:/app/backend/data
+      # Persistent cache for HuggingFace model weights (avoids re-downloading ~500MB on restarts)
+      - hf_cache:/root/.cache/huggingface
     env_file:
       - ./backend/.env
     environment:
       - PYTHONPATH=/app
       - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
       - SQLITE_DOCS_DB_PATH=/app/backend/data/documents.db
+      - HF_HOME=/root/.cache/huggingface
+      - TRANSFORMERS_CACHE=/root/.cache/huggingface
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 15s
       timeout: 10s
-      retries: 3
-      start_period: 15s
+      retries: 5
+      start_period: 60s
 
   # ── Frontend: Vite + React + TailwindCSS ────────────────────────────────
   frontend:
@@ -40,23 +44,24 @@ services:
     ports:
       - "5173:5173"
     volumes:
-      # Mount source code for HMR (Vite watches file changes)
-      - ./frontend/src:/app/src
-      - ./frontend/index.html:/app/index.html
-      - ./frontend/tailwind.config.js:/app/tailwind.config.js
-      - ./frontend/postcss.config.js:/app/postcss.config.js
-      - ./frontend/vite.config.ts:/app/vite.config.ts
-      # Don't mount node_modules — use the container's installed version
+      # Mount entire frontend directory for HMR (src, public, configs)
+      - ./frontend:/app
+      # Anonymous volume prevents host node_modules from overwriting container's Linux modules
+      - /app/node_modules
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     environment:
       - VITE_API_URL=http://localhost:8000/api/v1
+      - VITE_BACKEND_URL=http://backend:8000
       - VITE_USE_MOCK=false
     restart: unless-stopped
 
 # ─── Named volumes ────────────────────────────────────────────────────────────
-# vericite_data: persists backend/data/ SQLite databases across container restarts.
-# Even if the container is removed and recreated, data is retained.
 volumes:
+  # vericite_data: persists backend/data/ SQLite databases across container restarts
   vericite_data:
+    name: vericite_data
+  # hf_cache: persists downloaded HuggingFace model weights across container builds/recreates
+  hf_cache:
+    name: vericite_hf_cache
