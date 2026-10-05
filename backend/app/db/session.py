@@ -110,7 +110,9 @@ class CacheManager:
             try:
                 row = conn.execute(
                     """
-                    SELECT response_data, found
+                    SELECT response_data, found, api_source, lookup_type,
+                           external_id, fields_retrieved, has_abstract,
+                           created_at, expires_at
                     FROM api_cache
                     WHERE cache_key = ? AND expires_at > ?
                     """,
@@ -119,9 +121,23 @@ class CacheManager:
 
                 if row is not None:
                     logger.debug("Cache HIT | key=%s…", cache_key[:12])
+                    fields_parsed = []
+                    if row["fields_retrieved"]:
+                        try:
+                            fields_parsed = json.loads(row["fields_retrieved"])
+                        except Exception:
+                            fields_parsed = [f.strip() for f in row["fields_retrieved"].split(",") if f.strip()]
+
                     return {
-                        "data": json.loads(row["response_data"]),
+                        "data": json.loads(row["response_data"]) if row["response_data"] else None,
                         "found": bool(row["found"]),
+                        "api_source": row["api_source"],
+                        "lookup_type": row["lookup_type"],
+                        "external_id": row["external_id"],
+                        "fields_retrieved": fields_parsed,
+                        "has_abstract": bool(row["has_abstract"]),
+                        "created_at": row["created_at"],
+                        "expires_at": row["expires_at"],
                     }
 
                 logger.debug("Cache MISS | key=%s…", cache_key[:12])
@@ -137,9 +153,12 @@ class CacheManager:
         response_data: Any,
         found: bool = False,
         query_params: Optional[dict] = None,
+        external_id: Optional[str] = None,
+        fields_retrieved: Optional[list[str]] = None,
+        has_abstract: bool = False,
     ) -> None:
         """
-        Lưu kết quả API vào cache.
+        Lưu kết quả API vào cache kèm thông tin provenance/audit.
 
         Args:
             api_source: Tên API (crossref, semantic_scholar, openalex).
@@ -148,6 +167,9 @@ class CacheManager:
             response_data: Dữ liệu response (sẽ serialize thành JSON).
             found: Kết quả có tìm thấy paper hay không.
             query_params: Params gốc để lưu tham chiếu.
+            external_id: Định danh duy nhất nguồn (DOI, S2 paperId, OpenAlex work ID).
+            fields_retrieved: Danh sách tên trường metadata thực tế đã thu thập.
+            has_abstract: Cờ phân biệt rõ rệt giữa metadata thuần và abstract text.
         """
         cache_key = self._make_cache_key(api_source, lookup_type, query)
         expires_at = (
@@ -160,6 +182,11 @@ class CacheManager:
         serialized_params = json.dumps(
             query_params or {"query": query}, ensure_ascii=False
         )
+        serialized_fields = (
+            json.dumps(fields_retrieved, ensure_ascii=False)
+            if fields_retrieved is not None
+            else None
+        )
 
         with self._conn_lock:
             conn = self._get_connection()
@@ -168,13 +195,17 @@ class CacheManager:
                     """
                     INSERT INTO api_cache
                         (cache_key, api_source, lookup_type, query_params,
-                         response_data, found, expires_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                         response_data, found, expires_at,
+                         external_id, fields_retrieved, has_abstract)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(cache_key) DO UPDATE SET
-                        response_data = excluded.response_data,
-                        found         = excluded.found,
-                        expires_at    = excluded.expires_at,
-                        created_at    = datetime('now')
+                        response_data    = excluded.response_data,
+                        found            = excluded.found,
+                        expires_at       = excluded.expires_at,
+                        external_id      = excluded.external_id,
+                        fields_retrieved = excluded.fields_retrieved,
+                        has_abstract     = excluded.has_abstract,
+                        created_at       = datetime('now')
                     """,
                     (
                         cache_key,
@@ -184,14 +215,19 @@ class CacheManager:
                         serialized_response,
                         int(found),
                         expires_at,
+                        external_id,
+                        serialized_fields,
+                        int(has_abstract),
                     ),
                 )
                 conn.commit()
                 logger.debug(
-                    "Cache SET | source=%s | type=%s | found=%s",
+                    "Cache SET | source=%s | type=%s | found=%s | ext_id=%s | abstract=%s",
                     api_source,
                     lookup_type,
                     found,
+                    external_id,
+                    has_abstract,
                 )
             finally:
                 conn.close()

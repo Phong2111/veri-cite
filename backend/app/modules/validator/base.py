@@ -53,6 +53,10 @@ class ExternalPaperRecord(BaseModel):
         default=None,
         description="ID nội bộ trên hệ thống nguồn (S2 paperId, OpenAlex id…)",
     )
+    attribution: Optional[str] = Field(
+        default=None,
+        description="Thông tin attribution / giấy phép bản quyền theo yêu cầu của từng nguồn",
+    )
     raw_response: Optional[dict[str, Any]] = Field(
         default=None,
         description="Response gốc từ API (dùng để debug)",

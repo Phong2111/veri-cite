@@ -82,6 +82,16 @@ class DecisionEngine:
             c.claim_sentence for c in input_data.in_text_citations if c.claim_sentence
         ]
 
+        attribution = None
+        if v_res and v_res.matched_record and getattr(v_res.matched_record, "attribution", None):
+            attribution = v_res.matched_record.attribution
+        elif api_source == "crossref":
+            attribution = "Crossref (Metadata CC0)"
+        elif api_source == "semantic_scholar":
+            attribution = "Powered by Semantic Scholar (AI2)"
+        elif api_source == "openalex":
+            attribution = "OpenAlex (Catalog Data CC0)"
+
         return CitationVerificationReport(
             ref_id=ref.ref_id,
             reference=ref,
@@ -105,6 +115,7 @@ class DecisionEngine:
             best_matching_chunk=best_chunk,
             is_orphan=input_data.is_orphan,
             is_ghost=input_data.is_ghost,
+            attribution=attribution,
         )
 
     def aggregate_document_report(
@@ -171,6 +182,13 @@ class DecisionEngine:
             score_breakdown=breakdown,
             executive_summary=exec_summary,
             verdict_status=verdict_status,
+            data_attributions=list(dict.fromkeys(
+                [c.attribution for c in citations if c.attribution]
+            )) or [
+                "Crossref REST API (Metadata CC0)",
+                "Semantic Scholar Academic Graph API (Non-commercial research/educational)",
+                "OpenAlex API (Catalog Data CC0)",
+            ],
         )
 
 

@@ -162,8 +162,12 @@ class SemanticScholarClient(AcademicAPIClient):
         external_ids = data.get("externalIds") or {}
         doi = external_ids.get("DOI")
 
-        # URL
+        # URL with mandatory utm_source=api per Semantic Scholar API License
         url = data.get("url")
+        if url:
+            sep = "&" if "?" in url else "?"
+            if "utm_source=" not in url:
+                url = f"{url}{sep}utm_source=api"
 
         # S2 paperId
         paper_id = data.get("paperId", "")
@@ -178,6 +182,7 @@ class SemanticScholarClient(AcademicAPIClient):
             abstract=abstract,
             url=url,
             external_id=paper_id,
+            attribution="Powered by Semantic Scholar (AI2)",
             raw_response=data,
         )
 

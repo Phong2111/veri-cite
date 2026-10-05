@@ -1,0 +1,470 @@
+{
+  "doi:10.48550/arxiv.1706.03762": {
+    "source": "crossref",
+    "title": "Attention Is All You Need",
+    "authors": [
+      "Ashish Vaswani",
+      "Noam Shazeer",
+      "Niki Parmar",
+      "Jakob Uszkoreit"
+    ],
+    "year": 2017,
+    "doi": "10.48550/arXiv.1706.03762",
+    "venue": "NeurIPS",
+    "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose the Transformer, a model architecture eschewing recurrence and entirely relying on an attention mechanism.",
+    "url": "https://doi.org/10.48550/arXiv.1706.03762",
+    "external_id": "SEED_01"
+  },
+  "title:attention is all you need": {
+    "source": "crossref",
+    "title": "Attention Is All You Need",
+    "authors": [
+      "Ashish Vaswani",
+      "Noam Shazeer",
+      "Niki Parmar",
+      "Jakob Uszkoreit"
+    ],
+    "year": 2017,
+    "doi": "10.48550/arXiv.1706.03762",
+    "venue": "NeurIPS",
+    "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose the Transformer, a model architecture eschewing recurrence and entirely relying on an attention mechanism.",
+    "url": "https://doi.org/10.48550/arXiv.1706.03762",
+    "external_id": "SEED_01"
+  },
+  "doi:10.1109/cvpr.2016.90": {
+    "source": "crossref",
+    "title": "Deep Residual Learning for Image Recognition",
+    "authors": [
+      "Kaiming He",
+      "Xiangyu Zhang",
+      "Shaoqing Ren",
+      "Jian Sun"
+    ],
+    "year": 2016,
+    "doi": "10.1109/CVPR.2016.90",
+    "venue": "IEEE CVPR",
+    "abstract": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously.",
+    "url": "https://doi.org/10.1109/CVPR.2016.90",
+    "external_id": "SEED_02"
+  },
+  "title:deep residual learning for image recognition": {
+    "source": "crossref",
+    "title": "Deep Residual Learning for Image Recognition",
+    "authors": [
+      "Kaiming He",
+      "Xiangyu Zhang",
+      "Shaoqing Ren",
+      "Jian Sun"
+    ],
+    "year": 2016,
+    "doi": "10.1109/CVPR.2016.90",
+    "venue": "IEEE CVPR",
+    "abstract": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously.",
+    "url": "https://doi.org/10.1109/CVPR.2016.90",
+    "external_id": "SEED_02"
+  },
+  "doi:10.18653/v1/n19-1423": {
+    "source": "crossref",
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "authors": [
+      "Jacob Devlin",
+      "Ming-Wei Chang",
+      "Kenton Lee",
+      "Kristina Toutanova"
+    ],
+    "year": 2019,
+    "doi": "10.18653/v1/N19-1423",
+    "venue": "NAACL-HLT",
+    "abstract": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers.",
+    "url": "https://doi.org/10.18653/v1/N19-1423",
+    "external_id": "SEED_03"
+  },
+  "title:bert pretraining of deep bidirectional transformers for language understanding": {
+    "source": "crossref",
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "authors": [
+      "Jacob Devlin",
+      "Ming-Wei Chang",
+      "Kenton Lee",
+      "Kristina Toutanova"
+    ],
+    "year": 2019,
+    "doi": "10.18653/v1/N19-1423",
+    "venue": "NAACL-HLT",
+    "abstract": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers.",
+    "url": "https://doi.org/10.18653/v1/N19-1423",
+    "external_id": "SEED_03"
+  },
+  "doi:10.5555/2643634.2643666": {
+    "source": "crossref",
+    "title": "Raft: In Search of an Understandable Consensus Algorithm",
+    "authors": [
+      "Diego Ongaro",
+      "John Ousterhout"
+    ],
+    "year": 2014,
+    "doi": "10.5555/2643634.2643666",
+    "venue": "USENIX ATC",
+    "abstract": "Raft is a consensus algorithm for managing a replicated log. It produces a result equivalent to Paxos, and it is as efficient as Paxos, but its structure makes it much more understandable.",
+    "url": "https://doi.org/10.5555/2643634.2643666",
+    "external_id": "SEED_04"
+  },
+  "title:raft in search of an understandable consensus algorithm": {
+    "source": "crossref",
+    "title": "Raft: In Search of an Understandable Consensus Algorithm",
+    "authors": [
+      "Diego Ongaro",
+      "John Ousterhout"
+    ],
+    "year": 2014,
+    "doi": "10.5555/2643634.2643666",
+    "venue": "USENIX ATC",
+    "abstract": "Raft is a consensus algorithm for managing a replicated log. It produces a result equivalent to Paxos, and it is as efficient as Paxos, but its structure makes it much more understandable.",
+    "url": "https://doi.org/10.5555/2643634.2643666",
+    "external_id": "SEED_04"
+  },
+  "doi:10.1145/2491245": {
+    "source": "crossref",
+    "title": "Spanner: Google's Globally-Distributed Database",
+    "authors": [
+      "James C. Corbett",
+      "Jeffrey Dean",
+      "Michael Epstein",
+      "Andrew Fikes"
+    ],
+    "year": 2013,
+    "doi": "10.1145/2491245",
+    "venue": "ACM Transactions on Computer Systems (TOCS)",
+    "abstract": "Spanner is Google's scalable, multi-version, globally-distributed, and synchronously-replicated database. It is the first system to distribute data at global scale and support externally-consistent distributed transactions.",
+    "url": "https://doi.org/10.1145/2491245",
+    "external_id": "SEED_05"
+  },
+  "title:spanner googles globallydistributed database": {
+    "source": "crossref",
+    "title": "Spanner: Google's Globally-Distributed Database",
+    "authors": [
+      "James C. Corbett",
+      "Jeffrey Dean",
+      "Michael Epstein",
+      "Andrew Fikes"
+    ],
+    "year": 2013,
+    "doi": "10.1145/2491245",
+    "venue": "ACM Transactions on Computer Systems (TOCS)",
+    "abstract": "Spanner is Google's scalable, multi-version, globally-distributed, and synchronously-replicated database. It is the first system to distribute data at global scale and support externally-consistent distributed transactions.",
+    "url": "https://doi.org/10.1145/2491245",
+    "external_id": "SEED_05"
+  },
+  "doi:10.48550/arxiv.1412.6980": {
+    "source": "crossref",
+    "title": "Adam: A Method for Stochastic Optimization",
+    "authors": [
+      "Diederik P. Kingma",
+      "Jimmy Ba"
+    ],
+    "year": 2015,
+    "doi": "10.48550/arXiv.1412.6980",
+    "venue": "ICLR",
+    "abstract": "We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments.",
+    "url": "https://doi.org/10.48550/arXiv.1412.6980",
+    "external_id": "SEED_06"
+  },
+  "title:adam a method for stochastic optimization": {
+    "source": "crossref",
+    "title": "Adam: A Method for Stochastic Optimization",
+    "authors": [
+      "Diederik P. Kingma",
+      "Jimmy Ba"
+    ],
+    "year": 2015,
+    "doi": "10.48550/arXiv.1412.6980",
+    "venue": "ICLR",
+    "abstract": "We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments.",
+    "url": "https://doi.org/10.48550/arXiv.1412.6980",
+    "external_id": "SEED_06"
+  },
+  "doi:10.1145/3422622": {
+    "source": "crossref",
+    "title": "Generative Adversarial Networks",
+    "authors": [
+      "Ian J. Goodfellow",
+      "Jean Pouget-Abadie",
+      "Mehdi Mirza",
+      "Bing Xu"
+    ],
+    "year": 2014,
+    "doi": "10.1145/3422622",
+    "venue": "Communications of the ACM",
+    "abstract": "We propose a new framework for estimating generative models via an adversarial process, in which we simultaneously train two models: a generative model G that captures the data distribution, and a discriminative model D.",
+    "url": "https://doi.org/10.1145/3422622",
+    "external_id": "SEED_07"
+  },
+  "title:generative adversarial networks": {
+    "source": "crossref",
+    "title": "Generative Adversarial Networks",
+    "authors": [
+      "Ian J. Goodfellow",
+      "Jean Pouget-Abadie",
+      "Mehdi Mirza",
+      "Bing Xu"
+    ],
+    "year": 2014,
+    "doi": "10.1145/3422622",
+    "venue": "Communications of the ACM",
+    "abstract": "We propose a new framework for estimating generative models via an adversarial process, in which we simultaneously train two models: a generative model G that captures the data distribution, and a discriminative model D.",
+    "url": "https://doi.org/10.1145/3422622",
+    "external_id": "SEED_07"
+  },
+  "doi:10.1038/nature16961": {
+    "source": "crossref",
+    "title": "Mastering the Game of Go with Deep Neural Networks and Tree Search",
+    "authors": [
+      "David Silver",
+      "Aja Huang",
+      "Chris J. Maddison",
+      "Arthur Guez"
+    ],
+    "year": 2016,
+    "doi": "10.1038/nature16961",
+    "venue": "Nature",
+    "abstract": "The game of Go has long been viewed as the most challenging of classic games for artificial intelligence. We introduce AlphaGo, which combines Monte-Carlo tree search with deep neural networks.",
+    "url": "https://doi.org/10.1038/nature16961",
+    "external_id": "SEED_08"
+  },
+  "title:mastering the game of go with deep neural networks and tree search": {
+    "source": "crossref",
+    "title": "Mastering the Game of Go with Deep Neural Networks and Tree Search",
+    "authors": [
+      "David Silver",
+      "Aja Huang",
+      "Chris J. Maddison",
+      "Arthur Guez"
+    ],
+    "year": 2016,
+    "doi": "10.1038/nature16961",
+    "venue": "Nature",
+    "abstract": "The game of Go has long been viewed as the most challenging of classic games for artificial intelligence. We introduce AlphaGo, which combines Monte-Carlo tree search with deep neural networks.",
+    "url": "https://doi.org/10.1038/nature16961",
+    "external_id": "SEED_08"
+  },
+  "doi:10.48550/arxiv.1301.3781": {
+    "source": "crossref",
+    "title": "Efficient Estimation of Word Representations in Vector Space",
+    "authors": [
+      "Tomas Mikolov",
+      "Kai Chen",
+      "Greg Corrado",
+      "Jeffrey Dean"
+    ],
+    "year": 2013,
+    "doi": "10.48550/arXiv.1301.3781",
+    "venue": "ICLR Workshop",
+    "abstract": "We propose two novel model architectures for computing continuous vector representations of words from very large datasets. The quality of these representations is measured in a word similarity task.",
+    "url": "https://doi.org/10.48550/arXiv.1301.3781",
+    "external_id": "SEED_09"
+  },
+  "title:efficient estimation of word representations in vector space": {
+    "source": "crossref",
+    "title": "Efficient Estimation of Word Representations in Vector Space",
+    "authors": [
+      "Tomas Mikolov",
+      "Kai Chen",
+      "Greg Corrado",
+      "Jeffrey Dean"
+    ],
+    "year": 2013,
+    "doi": "10.48550/arXiv.1301.3781",
+    "venue": "ICLR Workshop",
+    "abstract": "We propose two novel model architectures for computing continuous vector representations of words from very large datasets. The quality of these representations is measured in a word similarity task.",
+    "url": "https://doi.org/10.48550/arXiv.1301.3781",
+    "external_id": "SEED_09"
+  },
+  "doi:10.1145/3065386": {
+    "source": "crossref",
+    "title": "ImageNet Classification with Deep Convolutional Neural Networks",
+    "authors": [
+      "Alex Krizhevsky",
+      "Ilya Sutskever",
+      "Geoffrey E. Hinton"
+    ],
+    "year": 2012,
+    "doi": "10.1145/3065386",
+    "venue": "Communications of the ACM",
+    "abstract": "We trained a large, deep convolutional neural network to classify the 1.2 million high-resolution images in the ImageNet LSVRC-2010 contest into the 1000 different classes.",
+    "url": "https://doi.org/10.1145/3065386",
+    "external_id": "SEED_10"
+  },
+  "title:imagenet classification with deep convolutional neural networks": {
+    "source": "crossref",
+    "title": "ImageNet Classification with Deep Convolutional Neural Networks",
+    "authors": [
+      "Alex Krizhevsky",
+      "Ilya Sutskever",
+      "Geoffrey E. Hinton"
+    ],
+    "year": 2012,
+    "doi": "10.1145/3065386",
+    "venue": "Communications of the ACM",
+    "abstract": "We trained a large, deep convolutional neural network to classify the 1.2 million high-resolution images in the ImageNet LSVRC-2010 contest into the 1000 different classes.",
+    "url": "https://doi.org/10.1145/3065386",
+    "external_id": "SEED_10"
+  },
+  "doi:10.48550/arxiv.2106.09685": {
+    "source": "crossref",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "authors": [
+      "Edward J. Hu",
+      "Yelong Shen",
+      "Phillip Wallis",
+      "Zeyuan Allen-Zhu"
+    ],
+    "year": 2022,
+    "doi": "10.48550/arXiv.2106.09685",
+    "venue": "ICLR",
+    "abstract": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to specific tasks. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights.",
+    "url": "https://doi.org/10.48550/arXiv.2106.09685",
+    "external_id": "SEED_11"
+  },
+  "title:lora lowrank adaptation of large language models": {
+    "source": "crossref",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "authors": [
+      "Edward J. Hu",
+      "Yelong Shen",
+      "Phillip Wallis",
+      "Zeyuan Allen-Zhu"
+    ],
+    "year": 2022,
+    "doi": "10.48550/arXiv.2106.09685",
+    "venue": "ICLR",
+    "abstract": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to specific tasks. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights.",
+    "url": "https://doi.org/10.48550/arXiv.2106.09685",
+    "external_id": "SEED_11"
+  },
+  "doi:10.48550/arxiv.2205.14135": {
+    "source": "crossref",
+    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+    "authors": [
+      "Tri Dao",
+      "Daniel Y. Fu",
+      "Stefano Ermon",
+      "Atri Rudra"
+    ],
+    "year": 2022,
+    "doi": "10.48550/arXiv.2205.14135",
+    "venue": "NeurIPS",
+    "abstract": "Transformers are slow and memory-hungry on long sequences. We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU HBM and SRAM.",
+    "url": "https://doi.org/10.48550/arXiv.2205.14135",
+    "external_id": "SEED_12"
+  },
+  "title:flashattention fast and memoryefficient exact attention with ioawareness": {
+    "source": "crossref",
+    "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+    "authors": [
+      "Tri Dao",
+      "Daniel Y. Fu",
+      "Stefano Ermon",
+      "Atri Rudra"
+    ],
+    "year": 2022,
+    "doi": "10.48550/arXiv.2205.14135",
+    "venue": "NeurIPS",
+    "abstract": "Transformers are slow and memory-hungry on long sequences. We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU HBM and SRAM.",
+    "url": "https://doi.org/10.48550/arXiv.2205.14135",
+    "external_id": "SEED_12"
+  },
+  "doi:10.48550/arxiv.2005.14165": {
+    "source": "crossref",
+    "title": "Language Models are Few-Shot Learners",
+    "authors": [
+      "Tom B. Brown",
+      "Benjamin Mann",
+      "Nick Ryder",
+      "Melanie Subbiah"
+    ],
+    "year": 2020,
+    "doi": "10.48550/arXiv.2005.14165",
+    "venue": "NeurIPS",
+    "abstract": "Recent work has demonstrated substantial gains on many NLP tasks and benchmarks by pre-training on a large corpus of text followed by fine-tuning. We demonstrate that scaling up language models greatly improves task-agnostic few-shot performance.",
+    "url": "https://doi.org/10.48550/arXiv.2005.14165",
+    "external_id": "SEED_13"
+  },
+  "title:language models are fewshot learners": {
+    "source": "crossref",
+    "title": "Language Models are Few-Shot Learners",
+    "authors": [
+      "Tom B. Brown",
+      "Benjamin Mann",
+      "Nick Ryder",
+      "Melanie Subbiah"
+    ],
+    "year": 2020,
+    "doi": "10.48550/arXiv.2005.14165",
+    "venue": "NeurIPS",
+    "abstract": "Recent work has demonstrated substantial gains on many NLP tasks and benchmarks by pre-training on a large corpus of text followed by fine-tuning. We demonstrate that scaling up language models greatly improves task-agnostic few-shot performance.",
+    "url": "https://doi.org/10.48550/arXiv.2005.14165",
+    "external_id": "SEED_13"
+  },
+  "doi:10.1109/iccv48922.2021.00986": {
+    "source": "crossref",
+    "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+    "authors": [
+      "Ze Liu",
+      "Yutong Lin",
+      "Yue Cao",
+      "Han Hu",
+      "Yixuan Wei"
+    ],
+    "year": 2021,
+    "doi": "10.1109/ICCV48922.2021.00986",
+    "venue": "IEEE ICCV",
+    "abstract": "This paper presents a new vision Transformer, called Swin Transformer, that capably serves as a general-purpose backbone for computer vision. Challenges in adapting Transformer from language to vision arise from differences between the two domains.",
+    "url": "https://doi.org/10.1109/ICCV48922.2021.00986",
+    "external_id": "SEED_14"
+  },
+  "title:swin transformer hierarchical vision transformer using shifted windows": {
+    "source": "crossref",
+    "title": "Swin Transformer: Hierarchical Vision Transformer using Shifted Windows",
+    "authors": [
+      "Ze Liu",
+      "Yutong Lin",
+      "Yue Cao",
+      "Han Hu",
+      "Yixuan Wei"
+    ],
+    "year": 2021,
+    "doi": "10.1109/ICCV48922.2021.00986",
+    "venue": "IEEE ICCV",
+    "abstract": "This paper presents a new vision Transformer, called Swin Transformer, that capably serves as a general-purpose backbone for computer vision. Challenges in adapting Transformer from language to vision arise from differences between the two domains.",
+    "url": "https://doi.org/10.1109/ICCV48922.2021.00986",
+    "external_id": "SEED_14"
+  },
+  "doi:10.1145/1327452.1327492": {
+    "source": "crossref",
+    "title": "MapReduce: Simplified Data Processing on Large Clusters",
+    "authors": [
+      "Jeffrey Dean",
+      "Sanjay Ghemawat"
+    ],
+    "year": 2008,
+    "doi": "10.1145/1327452.1327492",
+    "venue": "Communications of the ACM",
+    "abstract": "MapReduce is a programming model and an associated implementation for processing and generating large datasets that is amenable to a broad variety of real-world tasks.",
+    "url": "https://doi.org/10.1145/1327452.1327492",
+    "external_id": "SEED_15"
+  },
+  "title:mapreduce simplified data processing on large clusters": {
+    "source": "crossref",
+    "title": "MapReduce: Simplified Data Processing on Large Clusters",
+    "authors": [
+      "Jeffrey Dean",
+      "Sanjay Ghemawat"
+    ],
+    "year": 2008,
+    "doi": "10.1145/1327452.1327492",
+    "venue": "Communications of the ACM",
+    "abstract": "MapReduce is a programming model and an associated implementation for processing and generating large datasets that is amenable to a broad variety of real-world tasks.",
+    "url": "https://doi.org/10.1145/1327452.1327492",
+    "external_id": "SEED_15"
+  }
+}

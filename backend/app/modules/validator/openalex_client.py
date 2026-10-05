@@ -49,6 +49,7 @@ class OpenAlexClient(AcademicAPIClient):
         self._mailto = self._settings.OPENALEX_MAILTO
         self._rate_lock = threading.Lock()
 
+        self._api_key = self._settings.OPENALEX_API_KEY
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
             "User-Agent": (
@@ -57,17 +58,18 @@ class OpenAlexClient(AcademicAPIClient):
                 else "VeriCite/1.0 (https://github.com/veri-cite)"
             ),
         }
-
-        if self._mailto:
+        if self._api_key:
+            self._headers["Authorization"] = f"Bearer {self._api_key}"
+            logger.info("OpenAlex client initialized with API key (rate=%.0f req/s)", self._rate_limit)
+        elif self._mailto:
             logger.info(
-                "OpenAlex client initialized with polite pool (mailto=%s, rate=%.0f req/s)",
+                "OpenAlex client initialized with polite mailto=%s (rate=%.0f req/s)",
                 self._mailto,
                 self._rate_limit,
             )
         else:
             logger.warning(
-                "OpenAlex client initialized WITHOUT mailto — using anonymous pool (rate limited to 1 req/s). "
-                "Set OPENALEX_MAILTO=your@email.edu in .env to unlock 10 req/s polite pool."
+                "OpenAlex client initialized WITHOUT mailto or api_key — using anonymous pool (rate limited to 1 req/s)."
             )
             # Downgrade rate to safe anonymous floor
             self._rate_limit = min(self._rate_limit, 1.0)
@@ -92,12 +94,12 @@ class OpenAlexClient(AcademicAPIClient):
     # ─── HTTP Helper ──────────────────────────────────────────────────
 
     def _request(self, url: str, params: Optional[Dict] = None) -> Optional[Dict[str, Any]]:
-        """Gọi API với retry."""
+        """Gọi API với retry và backoff."""
         if params is None:
             params = {}
 
-        # Thêm mailto vào mọi request
-        if self._mailto:
+        # Thêm mailto vào mọi request nếu chưa có API key (backward-compatible)
+        if self._mailto and not self._api_key and "mailto" not in params:
             params["mailto"] = self._mailto
 
         for attempt in range(1, self._max_retries + 1):
@@ -118,12 +120,18 @@ class OpenAlexClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
-                    wait = 2 ** attempt
+                    retry_after = resp.headers.get("Retry-After")
+                    if retry_after and retry_after.strip().isdigit():
+                        wait = max(int(retry_after.strip()), 1)
+                    else:
+                        wait = 2 ** attempt
                     logger.warning(
                         "OpenAlex rate limited (429), retrying in %ds (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
                     time.sleep(wait)
+                    with self._rate_lock:
+                        self._last_request_time = time.monotonic()
                     continue
 
                 logger.warning(
@@ -219,6 +227,7 @@ class OpenAlexClient(AcademicAPIClient):
             abstract=abstract,
             url=url,
             external_id=openalex_id,
+            attribution="OpenAlex (Catalog Data CC0)",
             raw_response=data,
         )
 
@@ -237,7 +246,13 @@ class OpenAlexClient(AcademicAPIClient):
         url = f"{_BASE_URL}/works/doi:{doi}"
         logger.info("OpenAlex DOI lookup: %s", doi)
 
-        data = self._request(url)
+        params = {
+            "select": (
+                "id,doi,title,authorships,publication_year,"
+                "primary_location,abstract_inverted_index"
+            )
+        }
+        data = self._request(url, params=params)
         if data is None:
             return None
 

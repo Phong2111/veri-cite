@@ -106,6 +106,10 @@ class CitationVerificationReport(BaseModel):
     is_ghost: bool = Field(
         default=False, description="True nếu citation xuất hiện trong bài nhưng không có trong danh mục"
     )
+    attribution: Optional[str] = Field(
+        default=None,
+        description="Thông tin attribution dữ liệu học thuật (Crossref CC0 / Semantic Scholar AI2 / OpenAlex CC0)",
+    )
 
 
 class DocumentVerificationReport(BaseModel):
@@ -164,4 +168,8 @@ class DocumentVerificationReport(BaseModel):
     )
     verdict_status: str = Field(
         default="PASS", description="Đánh giá nhanh: PASS | CONDITIONAL_PASS | REVIEW_REQUIRED | REJECT"
+    )
+    data_attributions: List[str] = Field(
+        default_factory=list,
+        description="Nguồn dữ liệu và điều khoản ghi nhận công lao (attribution) của các provider tham gia tra cứu",
     )

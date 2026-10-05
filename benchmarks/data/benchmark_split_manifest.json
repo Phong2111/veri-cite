@@ -1,0 +1,1453 @@
+{
+  "metadata": {
+    "manifest_version": "1.0.0",
+    "dataset_file": "verified_citations_benchmark.json",
+    "dataset_sha256": "15eb80a72a1f4f9b2ba0bcc074128ec0454300ad9f82cbbe5bc62bc05bbd988a",
+    "total_samples": 110,
+    "total_groups": 11,
+    "random_seed": 42,
+    "target_ratios": {
+      "train": 0.7,
+      "dev": 0.15,
+      "test": 0.15
+    },
+    "actual_ratios": {
+      "train": 0.7091,
+      "dev": 0.1455,
+      "test": 0.1455
+    },
+    "split_policy": "group_level_anti_leakage",
+    "frozen_test_set_policy": "Test set is strictly FROZEN. Threshold calibration, prompt optimization, and rule engineering MUST be performed on Train/Dev only. Never calibrate on Test."
+  },
+  "summary_by_split": {
+    "train": {
+      "sample_count": 78,
+      "sample_percentage": 70.91,
+      "group_count": 6,
+      "assigned_groups": [
+        "GRP_01",
+        "GRP_02",
+        "GRP_03",
+        "GRP_05",
+        "GRP_07",
+        "GRP_09"
+      ],
+      "document_count": 14,
+      "documents": [
+        "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+        "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+        "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+        "synthetic_essay_01.pdf",
+        "synthetic_essay_02.pdf",
+        "synthetic_essay_03.pdf",
+        "synthetic_essay_05.pdf",
+        "synthetic_essay_08.pdf",
+        "synthetic_essay_09.pdf",
+        "synthetic_essay_10.pdf",
+        "synthetic_essay_12.pdf",
+        "synthetic_essay_13.pdf",
+        "synthetic_essay_14.pdf",
+        "synthetic_essay_15.pdf"
+      ],
+      "doi_count": 25,
+      "primary_labels": {
+        "VERIFIED": 23,
+        "HALLUCINATED": 22,
+        "METADATA_MISMATCH": 11,
+        "SUSPICIOUS": 22
+      },
+      "subtypes": {
+        "valid_citation": 23,
+        "fabricated_source": 11,
+        "metadata_mismatch": 11,
+        "context_mismatch": 11,
+        "ghost_in_text": 11,
+        "orphan_reference": 11
+      },
+      "sample_types": {
+        "synthetic": 66,
+        "real": 12
+      }
+    },
+    "dev": {
+      "sample_count": 16,
+      "sample_percentage": 14.55,
+      "group_count": 2,
+      "assigned_groups": [
+        "GRP_04",
+        "GRP_06"
+      ],
+      "document_count": 3,
+      "documents": [
+        "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+        "synthetic_essay_06.pdf",
+        "synthetic_essay_11.pdf"
+      ],
+      "doi_count": 7,
+      "primary_labels": {
+        "VERIFIED": 6,
+        "HALLUCINATED": 4,
+        "METADATA_MISMATCH": 2,
+        "SUSPICIOUS": 4
+      },
+      "subtypes": {
+        "valid_citation": 6,
+        "fabricated_source": 2,
+        "metadata_mismatch": 2,
+        "context_mismatch": 2,
+        "ghost_in_text": 2,
+        "orphan_reference": 2
+      },
+      "sample_types": {
+        "synthetic": 12,
+        "real": 4
+      }
+    },
+    "test": {
+      "sample_count": 16,
+      "sample_percentage": 14.55,
+      "group_count": 3,
+      "assigned_groups": [
+        "GRP_08",
+        "GRP_10",
+        "GRP_11"
+      ],
+      "document_count": 3,
+      "documents": [
+        "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+        "synthetic_essay_04.pdf",
+        "synthetic_essay_07.pdf"
+      ],
+      "doi_count": 7,
+      "primary_labels": {
+        "VERIFIED": 6,
+        "HALLUCINATED": 4,
+        "METADATA_MISMATCH": 2,
+        "SUSPICIOUS": 4
+      },
+      "subtypes": {
+        "valid_citation": 6,
+        "fabricated_source": 2,
+        "metadata_mismatch": 2,
+        "context_mismatch": 2,
+        "ghost_in_text": 2,
+        "orphan_reference": 2
+      },
+      "sample_types": {
+        "synthetic": 12,
+        "real": 4
+      }
+    }
+  },
+  "groups": {
+    "GRP_01": {
+      "group_id": "GRP_01",
+      "canonical_root": "DOI:10.18653/v1/d19-1410",
+      "sample_count": 26,
+      "documents": [
+        "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+        "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+        "synthetic_essay_01.pdf",
+        "synthetic_essay_02.pdf",
+        "synthetic_essay_12.pdf"
+      ],
+      "dois": [
+        "10.1109/cvpr.2016.90",
+        "10.1561/1500000019",
+        "10.18653/v1/2020.emnlp-main.550",
+        "10.18653/v1/d19-1410",
+        "10.48550/arxiv.1409.0473",
+        "10.48550/arxiv.1409.1556",
+        "10.48550/arxiv.1706.03762",
+        "10.48550/arxiv.1909.08053",
+        "10.48550/arxiv.2005.11401",
+        "10.48550/arxiv.2205.14135"
+      ],
+      "label_counts": {
+        "VERIFIED": 11,
+        "HALLUCINATED": 6,
+        "METADATA_MISMATCH": 3,
+        "SUSPICIOUS": 6
+      },
+      "subtype_counts": {
+        "valid_citation": 11,
+        "fabricated_source": 3,
+        "metadata_mismatch": 3,
+        "context_mismatch": 3,
+        "ghost_in_text": 3,
+        "orphan_reference": 3
+      }
+    },
+    "GRP_02": {
+      "group_id": "GRP_02",
+      "canonical_root": "DOI:10.48550/arxiv.2203.02155",
+      "sample_count": 22,
+      "documents": [
+        "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+        "synthetic_essay_13.pdf",
+        "synthetic_essay_14.pdf",
+        "synthetic_essay_15.pdf"
+      ],
+      "dois": [
+        "10.1109/iccv48922.2021.00986",
+        "10.1145/1327452.1327492",
+        "10.48550/arxiv.2005.14165",
+        "10.48550/arxiv.2201.11903",
+        "10.48550/arxiv.2203.02155",
+        "10.48550/arxiv.2204.02311",
+        "10.48550/arxiv.2302.13971"
+      ],
+      "label_counts": {
+        "VERIFIED": 7,
+        "HALLUCINATED": 6,
+        "METADATA_MISMATCH": 3,
+        "SUSPICIOUS": 6
+      },
+      "subtype_counts": {
+        "valid_citation": 7,
+        "fabricated_source": 3,
+        "metadata_mismatch": 3,
+        "context_mismatch": 3,
+        "ghost_in_text": 3,
+        "orphan_reference": 3
+      }
+    },
+    "GRP_03": {
+      "group_id": "GRP_03",
+      "canonical_root": "DOI:10.1038/nature14539",
+      "sample_count": 12,
+      "documents": [
+        "synthetic_essay_08.pdf",
+        "synthetic_essay_10.pdf"
+      ],
+      "dois": [
+        "10.1038/nature14539",
+        "10.1038/nature16961",
+        "10.1145/3065386"
+      ],
+      "label_counts": {
+        "VERIFIED": 2,
+        "HALLUCINATED": 4,
+        "METADATA_MISMATCH": 2,
+        "SUSPICIOUS": 4
+      },
+      "subtype_counts": {
+        "valid_citation": 2,
+        "fabricated_source": 2,
+        "metadata_mismatch": 2,
+        "context_mismatch": 2,
+        "ghost_in_text": 2,
+        "orphan_reference": 2
+      }
+    },
+    "GRP_04": {
+      "group_id": "GRP_04",
+      "canonical_root": "DOI:10.48550/arxiv.1910.10683",
+      "sample_count": 10,
+      "documents": [
+        "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+        "synthetic_essay_11.pdf"
+      ],
+      "dois": [
+        "10.48550/arxiv.1910.10683",
+        "10.48550/arxiv.2103.03874",
+        "10.48550/arxiv.2106.09685",
+        "10.48550/arxiv.2110.14168",
+        "10.48550/arxiv.2305.14314"
+      ],
+      "label_counts": {
+        "VERIFIED": 5,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 5,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_05": {
+      "group_id": "GRP_05",
+      "canonical_root": "DOI:10.48550/arxiv.2001.08361",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_05.pdf"
+      ],
+      "dois": [
+        "10.1145/2491245",
+        "10.48550/arxiv.2001.08361"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_06": {
+      "group_id": "GRP_06",
+      "canonical_root": "DOI:10.48550/arxiv.1810.04805",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_06.pdf"
+      ],
+      "dois": [
+        "10.48550/arxiv.1412.6980",
+        "10.48550/arxiv.1810.04805"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_07": {
+      "group_id": "GRP_07",
+      "canonical_root": "DOI:10.48550/arxiv.1802.05365",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_03.pdf"
+      ],
+      "dois": [
+        "10.18653/v1/n19-1423",
+        "10.48550/arxiv.1802.05365"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_08": {
+      "group_id": "GRP_08",
+      "canonical_root": "DOI:10.48550/arxiv.1406.2661",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_07.pdf"
+      ],
+      "dois": [
+        "10.1145/3422622",
+        "10.48550/arxiv.1406.2661"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_09": {
+      "group_id": "GRP_09",
+      "canonical_root": "DOC:synthetic_essay_09.pdf:ghost_in_text:CIT_09_05",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_09.pdf"
+      ],
+      "dois": [
+        "10.48550/arxiv.1301.3781"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_10": {
+      "group_id": "GRP_10",
+      "canonical_root": "DOC:synthetic_essay_04.pdf:orphan_reference:ORPH_04_01",
+      "sample_count": 6,
+      "documents": [
+        "synthetic_essay_04.pdf"
+      ],
+      "dois": [
+        "10.5555/2643634.2643666"
+      ],
+      "label_counts": {
+        "VERIFIED": 1,
+        "HALLUCINATED": 2,
+        "METADATA_MISMATCH": 1,
+        "SUSPICIOUS": 2
+      },
+      "subtype_counts": {
+        "valid_citation": 1,
+        "fabricated_source": 1,
+        "metadata_mismatch": 1,
+        "context_mismatch": 1,
+        "ghost_in_text": 1,
+        "orphan_reference": 1
+      }
+    },
+    "GRP_11": {
+      "group_id": "GRP_11",
+      "canonical_root": "DOI:10.48550/arxiv.2404.16130",
+      "sample_count": 4,
+      "documents": [
+        "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf"
+      ],
+      "dois": [
+        "10.48550/arxiv.1609.02907",
+        "10.48550/arxiv.1706.02216",
+        "10.48550/arxiv.1710.10903",
+        "10.48550/arxiv.2404.16130"
+      ],
+      "label_counts": {
+        "VERIFIED": 4
+      },
+      "subtype_counts": {
+        "valid_citation": 4
+      }
+    }
+  },
+  "group_to_split": {
+    "GRP_01": "train",
+    "GRP_02": "train",
+    "GRP_03": "train",
+    "GRP_05": "train",
+    "GRP_07": "train",
+    "GRP_09": "train",
+    "GRP_04": "dev",
+    "GRP_06": "dev",
+    "GRP_08": "test",
+    "GRP_10": "test",
+    "GRP_11": "test"
+  },
+  "citation_splits": [
+    {
+      "citation_id": "CIT_01_01",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": "10.48550/arxiv.1706.03762",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_01_02",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_01_03",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": "10.48550/arxiv.1706.03762",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_01_04",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": "10.48550/arxiv.1706.03762",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_01_05",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_02_01",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": "10.1109/cvpr.2016.90",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_02_02",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_02_03",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": "10.1109/cvpr.2016.90",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_02_04",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": "10.1109/cvpr.2016.90",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_02_05",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_03_01",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": "10.18653/v1/n19-1423",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_03_02",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_03_03",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": "10.18653/v1/n19-1423",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_03_04",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": "10.18653/v1/n19-1423",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_03_05",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_04_01",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": "10.5555/2643634.2643666",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_04_02",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_04_03",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": "10.5555/2643634.2643666",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_04_04",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": "10.5555/2643634.2643666",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_04_05",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_05_01",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": "10.1145/2491245",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_05_02",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_05_03",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": "10.1145/2491245",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_05_04",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": "10.1145/2491245",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_05_05",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_06_01",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": "10.48550/arxiv.1412.6980",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_06_02",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_06_03",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": "10.48550/arxiv.1412.6980",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_06_04",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": "10.48550/arxiv.1412.6980",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_06_05",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_07_01",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": "10.1145/3422622",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_07_02",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_07_03",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": "10.1145/3422622",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_07_04",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": "10.1145/3422622",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_07_05",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_08_01",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": "10.1038/nature16961",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_08_02",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_08_03",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": "10.1038/nature16961",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_08_04",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": "10.1038/nature16961",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_08_05",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_09_01",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": "10.48550/arxiv.1301.3781",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_09_02",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_09_03",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": "10.48550/arxiv.1301.3781",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_09_04",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": "10.48550/arxiv.1301.3781",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_09_05",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_10_01",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": "10.1145/3065386",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_10_02",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_10_03",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": "10.1145/3065386",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_10_04",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": "10.1145/3065386",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_10_05",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_11_01",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": "10.48550/arxiv.2106.09685",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_11_02",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_11_03",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": "10.48550/arxiv.2106.09685",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_11_04",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": "10.48550/arxiv.2106.09685",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_11_05",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_12_01",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": "10.48550/arxiv.2205.14135",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_12_02",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_12_03",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": "10.48550/arxiv.2205.14135",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_12_04",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": "10.48550/arxiv.2205.14135",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_12_05",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_13_01",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": "10.48550/arxiv.2005.14165",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_13_02",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_13_03",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": "10.48550/arxiv.2005.14165",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_13_04",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": "10.48550/arxiv.2005.14165",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_13_05",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_14_01",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": "10.1109/iccv48922.2021.00986",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_14_02",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_14_03",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": "10.1109/iccv48922.2021.00986",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_14_04",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": "10.1109/iccv48922.2021.00986",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_14_05",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_15_01",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": "10.1145/1327452.1327492",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_15_02",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "fabricated_source",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_15_03",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": "10.1145/1327452.1327492",
+      "label": "METADATA_MISMATCH",
+      "subtype": "metadata_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_15_04",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": "10.1145/1327452.1327492",
+      "label": "SUSPICIOUS",
+      "subtype": "context_mismatch",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "CIT_15_05",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": null,
+      "label": "HALLUCINATED",
+      "subtype": "ghost_in_text",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_01_01",
+      "split": "train",
+      "document_id": "synthetic_essay_01.pdf",
+      "doi": "10.48550/arxiv.1409.0473",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_02_01",
+      "split": "train",
+      "document_id": "synthetic_essay_02.pdf",
+      "doi": "10.48550/arxiv.1409.1556",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_03_01",
+      "split": "train",
+      "document_id": "synthetic_essay_03.pdf",
+      "doi": "10.48550/arxiv.1802.05365",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_04_01",
+      "split": "test",
+      "document_id": "synthetic_essay_04.pdf",
+      "doi": null,
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_05_01",
+      "split": "train",
+      "document_id": "synthetic_essay_05.pdf",
+      "doi": "10.48550/arxiv.2001.08361",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_06_01",
+      "split": "dev",
+      "document_id": "synthetic_essay_06.pdf",
+      "doi": "10.48550/arxiv.1810.04805",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_07_01",
+      "split": "test",
+      "document_id": "synthetic_essay_07.pdf",
+      "doi": "10.48550/arxiv.1406.2661",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_08_01",
+      "split": "train",
+      "document_id": "synthetic_essay_08.pdf",
+      "doi": "10.1145/3065386",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_09_01",
+      "split": "train",
+      "document_id": "synthetic_essay_09.pdf",
+      "doi": "10.48550/arxiv.1301.3781",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_10_01",
+      "split": "train",
+      "document_id": "synthetic_essay_10.pdf",
+      "doi": "10.1038/nature14539",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_11_01",
+      "split": "dev",
+      "document_id": "synthetic_essay_11.pdf",
+      "doi": "10.48550/arxiv.1910.10683",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_12_01",
+      "split": "train",
+      "document_id": "synthetic_essay_12.pdf",
+      "doi": "10.48550/arxiv.2005.11401",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_13_01",
+      "split": "train",
+      "document_id": "synthetic_essay_13.pdf",
+      "doi": "10.48550/arxiv.2204.02311",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_14_01",
+      "split": "train",
+      "document_id": "synthetic_essay_14.pdf",
+      "doi": "10.48550/arxiv.2203.02155",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "ORPH_15_01",
+      "split": "train",
+      "document_id": "synthetic_essay_15.pdf",
+      "doi": "10.48550/arxiv.2302.13971",
+      "label": "SUSPICIOUS",
+      "subtype": "orphan_reference",
+      "sample_type": "synthetic"
+    },
+    {
+      "citation_id": "REAL_2302_01",
+      "split": "train",
+      "document_id": "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+      "doi": "10.48550/arxiv.1706.03762",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2302_02",
+      "split": "train",
+      "document_id": "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+      "doi": "10.1109/cvpr.2016.90",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2302_03",
+      "split": "train",
+      "document_id": "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+      "doi": "10.48550/arxiv.2205.14135",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2302_04",
+      "split": "train",
+      "document_id": "arxiv_2302.01107v3_A_Survey_on_Efficient_Training_of_Transformers.pdf",
+      "doi": "10.48550/arxiv.1909.08053",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2407_01",
+      "split": "train",
+      "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+      "doi": "10.48550/arxiv.2005.14165",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2407_02",
+      "split": "train",
+      "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+      "doi": "10.48550/arxiv.2302.13971",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2407_03",
+      "split": "train",
+      "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+      "doi": "10.48550/arxiv.2201.11903",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2407_04",
+      "split": "train",
+      "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
+      "doi": "10.48550/arxiv.2203.02155",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2411_01",
+      "split": "train",
+      "document_id": "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+      "doi": "10.48550/arxiv.2005.11401",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2411_02",
+      "split": "train",
+      "document_id": "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+      "doi": "10.18653/v1/2020.emnlp-main.550",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2411_03",
+      "split": "train",
+      "document_id": "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+      "doi": "10.1561/1500000019",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2411_04",
+      "split": "train",
+      "document_id": "arxiv_2411.18583v1_Automated_Literature_Review_Using_NLP_Techniques_and_LLM-Based_Retrieval-Augmented_Generation.pdf",
+      "doi": "10.18653/v1/d19-1410",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2502_01",
+      "split": "test",
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "doi": "10.48550/arxiv.1609.02907",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2502_02",
+      "split": "test",
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "doi": "10.48550/arxiv.1710.10903",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2502_03",
+      "split": "test",
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "doi": "10.48550/arxiv.1706.02216",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2502_04",
+      "split": "test",
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "doi": "10.48550/arxiv.2404.16130",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2309_01",
+      "split": "dev",
+      "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+      "doi": "10.48550/arxiv.2110.14168",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2309_02",
+      "split": "dev",
+      "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+      "doi": "10.48550/arxiv.2103.03874",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2309_03",
+      "split": "dev",
+      "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+      "doi": "10.48550/arxiv.2305.14314",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    },
+    {
+      "citation_id": "REAL_2309_04",
+      "split": "dev",
+      "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
+      "doi": "10.48550/arxiv.2106.09685",
+      "label": "VERIFIED",
+      "subtype": "valid_citation",
+      "sample_type": "real"
+    }
+  ]
+}

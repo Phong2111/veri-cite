@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     CROSSREF_MAILTO: str = "research@vericite.org"
     SEMANTIC_SCHOLAR_API_KEY: str = ""
     OPENALEX_MAILTO: str = "research@vericite.org"
+    OPENALEX_API_KEY: str = ""
+
+    # ─── Academic Provider Toggles (Safety Controls) ──────────────────
+    ENABLE_CROSSREF: bool = True
+    ENABLE_SEMANTIC_SCHOLAR: bool = True
+    ENABLE_OPENALEX: bool = True
+    ENABLE_LIVE_API_TEST: bool = False  # Phép thử API thật phải bật rõ ràng
 
     # ─── SQLite Cache ─────────────────────────────────────────────────
     SQLITE_CACHE_DB_PATH: str = "data/api_cache.db"

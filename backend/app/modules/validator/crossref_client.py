@@ -107,12 +107,18 @@ class CrossRefClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
-                    wait = 2 ** attempt
+                    retry_after = resp.headers.get("Retry-After")
+                    if retry_after and retry_after.strip().isdigit():
+                        wait = max(int(retry_after.strip()), 1)
+                    else:
+                        wait = 2 ** attempt
                     logger.warning(
                         "CrossRef rate limited (429), retrying in %ds (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
                     time.sleep(wait)
+                    with self._rate_lock:
+                        self._last_request_time = time.monotonic()
                     continue
 
                 logger.warning(
@@ -180,6 +186,7 @@ class CrossRefClient(AcademicAPIClient):
             abstract=abstract,
             url=url,
             external_id=doi,
+            attribution="Crossref (Metadata CC0)",
             raw_response=item,
         )
 
