@@ -1382,6 +1382,10 @@ class TestJWTAuthentication:
             )
             assert auth_resp.status_code == 200
 
+            # 3. Có token qua query param ?token= (dành cho browser SSE EventSource) -> 200
+            query_resp = secure_client.get(f"/api/v1/documents?token={token}")
+            assert query_resp.status_code == 200
+
     def test_multi_user_document_isolation(self, tmp_db_path):
         """
         Kiểm tra phân tách dữ liệu tài liệu giữa các người dùng khác nhau (Multi-user):

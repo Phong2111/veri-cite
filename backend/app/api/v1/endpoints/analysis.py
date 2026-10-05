@@ -2,10 +2,13 @@
 Analysis endpoints — documents, history, settings, auth with real JWT.
 """
 
+import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
 
 from backend.app.api.deps import (
     get_current_user,
@@ -192,9 +195,18 @@ async def login(body: LoginRequest):
     """
     Authenticate user credentials with bcrypt and return a signed JWT Bearer token.
     """
+    logger.info("Login attempt for email: %s", body.email)
     store = get_document_store()
     user = store.get_user_by_email(body.email)
-    if not user or not verify_password(body.password, user.hashed_password):
+    if not user:
+        logger.warning("Login failed: User with email %s not found in database", body.email)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not verify_password(body.password, user.hashed_password):
+        logger.warning("Login failed: Password mismatch for email %s", body.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
