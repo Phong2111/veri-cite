@@ -207,12 +207,32 @@ def transform_report_to_response(
         # Build citation marker
         marker = f"[{ref.ref_id}]" if ref.ref_id and ref.ref_id.isdigit() else ref.ref_id or f"[{idx + 1}]"
 
+        # Author presentation fields (first author only, with fallback)
+        raw_authors = ref.authors or []
+        primary_author = (
+            getattr(cit_report, "primary_author", None)
+            or (raw_authors[0].strip() if (raw_authors and raw_authors[0] and raw_authors[0].strip()) else None)
+        )
+        display_author = (
+            getattr(cit_report, "display_author", None)
+            or primary_author
+            or "Unknown Author"
+        )
+        matched_authors = cit_report.matched_paper_authors or []
+        matched_primary_author = (
+            matched_authors[0].strip() if (matched_authors and matched_authors[0] and matched_authors[0].strip()) else None
+        )
+
         cit_resp = CitationResponse(
             id=f"cit-{report_id}-{idx + 1}",
             ref_id=ref.ref_id or str(idx + 1),
             marker=marker,
             citationText=ref.raw_text or "",
             authors=ref.authors or [],
+            primaryAuthor=primary_author,
+            displayAuthor=display_author,
+            matchedPrimaryAuthor=matched_primary_author,
+            matchedAuthors=matched_authors,
             year=ref.year,
             title=ref.title or cit_report.matched_paper_title or "Unknown Title",
             venue=ref.venue,
@@ -224,7 +244,13 @@ def transform_report_to_response(
             apiSource=cit_report.api_source,
             metadataSimilarity=cit_report.metadata_match_score,
             semanticSimilarity=cit_report.similarity_score,
+            similarityThreshold=cit_report.similarity_threshold,
+            similarityHighThreshold=cit_report.similarity_high_threshold,
             nliLabel=cit_report.nli_label,
+            nliEntailmentProb=cit_report.nli_entailment_prob,
+            nliContradictionProb=cit_report.nli_contradiction_prob,
+            contextStatus=cit_report.context_status,
+            languageWarning=cit_report.language_warning,
             confidence=cit_report.confidence,
             explanation=cit_report.explanation or "",
             claimSentence=claim,

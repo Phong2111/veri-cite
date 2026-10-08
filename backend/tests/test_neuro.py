@@ -170,12 +170,41 @@ class TestSimilarityChecker:
         )
 
     def test_compute_similarity_empty_input(self, similarity_checker):
-        """Empty input → score = 0, SUSPICIOUS."""
+        """Empty claim → score = 0, UNVERIFIABLE, no false Type 3."""
         result = similarity_checker.compute_similarity("", "Some abstract")
 
         assert result.similarity_score == 0.0
-        assert result.verdict == VerificationStatus.SUSPICIOUS
-        assert result.error_type == ErrorType.TYPE_3_CONTEXT
+        assert result.verdict == VerificationStatus.UNVERIFIABLE
+        assert result.error_type is None
+        assert result.is_applicable is False
+        assert result.context_status == "UNVERIFIABLE_NO_CLAIM"
+
+    def test_compute_similarity_empty_abstract(self, similarity_checker):
+        """Empty abstract → score = 0, UNVERIFIABLE, no false Type 3."""
+        result = similarity_checker.compute_similarity("Some claim", "")
+
+        assert result.similarity_score == 0.0
+        assert result.verdict == VerificationStatus.UNVERIFIABLE
+        assert result.error_type is None
+        assert result.is_applicable is False
+        assert result.context_status == "UNVERIFIABLE_NO_ABSTRACT"
+
+    def test_language_detection(self, similarity_checker):
+        """Kiểm tra nhận diện ngôn ngữ tiếng Việt và tiếng Anh."""
+        res_vi = similarity_checker.compute_similarity(
+            "Cơ chế self-attention giúp mô hình hội tụ tốt hơn",
+            "Mô hình Transformer sử dụng kiến trúc chú ý đa đầu",
+        )
+        assert res_vi.language_detected == "vi"
+        assert res_vi.language_warning is not None
+        assert "tiếng Việt" in res_vi.language_warning
+
+        res_en = similarity_checker.compute_similarity(
+            "Self-attention mechanism improves convergence",
+            "The Transformer architecture uses multi-head attention",
+        )
+        assert res_en.language_detected == "en"
+        assert res_en.language_warning is None
 
     def test_threshold_classification_high(self, similarity_checker):
         """Score >= threshold_high → VERIFIED."""
@@ -252,16 +281,20 @@ class TestChunkedSimilarity:
             chunk_size=3,
         )
 
-        assert result.similarity_score >= 0.0
+        # Mock embeddings are random → cosine can be negative
+        assert -1.0 <= result.similarity_score <= 1.0
         assert result.chunk_scores is not None
         assert len(result.chunk_scores) > 1
 
     def test_chunked_similarity_empty_abstract(self, similarity_checker):
-        """Empty abstract → score = 0."""
+        """Empty abstract → score = 0, UNVERIFIABLE."""
         result = similarity_checker.compute_similarity_chunked(
             claim="Some claim", abstract=""
         )
         assert result.similarity_score == 0.0
+        assert result.verdict == VerificationStatus.UNVERIFIABLE
+        assert result.is_applicable is False
+        assert result.error_type is None
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

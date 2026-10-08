@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +9,9 @@ import {
   Calendar,
   Cpu,
   Loader2,
+  ChevronDown,
+  FileText,
+  ListFilter,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { CitationTable } from '../components/citations/CitationTable';
@@ -33,12 +36,29 @@ export const AnalysisReport: React.FC = () => {
   const [selectedCitationIndex, setSelectedCitationIndex] = useState<number>(1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
 
-  const handleExportPdf = async () => {
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    if (isExportMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isExportMenuOpen]);
+
+  const handleExportPdf = async (mode: 'summary' | 'full' = 'summary') => {
     if (!report) return;
     try {
       setIsExporting(true);
-      await api.exportReportPdf(report.id, report.filename);
+      setIsExportMenuOpen(false);
+      await api.exportReportPdf(report.id, report.filename, mode);
     } catch (err) {
       console.error('Failed to export PDF, falling back to print:', err);
       window.print();
@@ -120,21 +140,84 @@ export const AnalysisReport: React.FC = () => {
             </div>
           </div>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={handleExportPdf}
-          disabled={isExporting}
-          leftIcon={
-            isExporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Download className="w-3.5 h-3.5" />
-            )
-          }
-        >
-          {isExporting ? 'Exporting…' : 'Export PDF'}
-        </Button>
+        {/* Export PDF Split Dropdown Button */}
+        <div className="relative inline-block" ref={exportMenuRef}>
+          <div className="inline-flex items-center rounded-lg shadow-sm" style={{ border: '1px solid var(--border-subtle)' }}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="rounded-r-none border-r"
+              style={{ borderRightColor: 'var(--border-subtle)' }}
+              onClick={() => handleExportPdf('summary')}
+              disabled={isExporting}
+              leftIcon={
+                isExporting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )
+              }
+            >
+              {isExporting ? 'Exporting…' : 'Export PDF'}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="rounded-l-none px-2"
+              onClick={() => setIsExportMenuOpen((prev) => !prev)}
+              disabled={isExporting}
+              title="Tùy chọn xuất báo cáo"
+              aria-label="Tùy chọn xuất báo cáo"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+
+          {isExportMenuOpen && (
+            <div
+              className="absolute right-0 mt-1.5 w-72 rounded-xl py-1.5 shadow-xl z-30"
+              style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                backdropFilter: 'blur(16px)',
+              }}
+            >
+              <div className="px-3 py-1.5 text-2xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-xmuted)' }}>
+                Chế độ xuất PDF
+              </div>
+              <button
+                type="button"
+                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover:bg-white/5"
+                onClick={() => handleExportPdf('summary')}
+              >
+                <FileText className="w-4 h-4 mt-0.5 flex-shrink-0 text-indigo-400" />
+                <div>
+                  <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Summary PDF <span className="text-2xs font-normal text-indigo-300 ml-1">(Mặc định)</span>
+                  </div>
+                  <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Scorecard, tỷ lệ và danh sách trích dẫn cần lưu ý (tối đa 10 mục).
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover:bg-white/5"
+                onClick={() => handleExportPdf('full')}
+              >
+                <ListFilter className="w-4 h-4 mt-0.5 flex-shrink-0 text-emerald-400" />
+                <div>
+                  <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Full Audit PDF
+                  </div>
+                  <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    Bảng kiểm định toàn bộ {report.totalCitations} trích dẫn và dữ liệu đối chiếu.
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Summary — structured grid, not big glass card */}

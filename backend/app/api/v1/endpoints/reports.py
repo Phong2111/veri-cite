@@ -2,7 +2,7 @@
 Reports endpoint — trả chi tiết analysis report cho frontend.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend.app.api.deps import get_current_user, get_document_store
 from backend.app.schemas.api_response import AnalysisReportResponse, UserResponse
@@ -57,10 +57,16 @@ async def get_analysis_report(
 )
 async def export_analysis_report_pdf(
     report_id: str,
+    mode: str = Query(
+        "summary",
+        pattern="^(summary|full)$",
+        description="PDF export mode: 'summary' (executive overview + top flagged items) or 'full' (complete audit trail of all citations)",
+    ),
     current_user: UserResponse = Depends(get_current_user),
 ):
     """
     Generate and download a publication-quality PDF audit report for the given report ID.
+    Supports 'summary' mode (default) and 'full' audit trail mode.
     """
     store = get_document_store()
     report = store.get_report(report_id)
@@ -71,7 +77,8 @@ async def export_analysis_report_pdf(
             detail=f"Report not found: {report_id}. Upload a PDF first to generate a report.",
         )
 
-    pdf_bytes = generate_report_pdf(report)
+    export_mode = mode.lower() if mode else "summary"
+    pdf_bytes = generate_report_pdf(report, mode=export_mode)
     safe_filename = (
         report.filename.rsplit(".", 1)[0]
         if report.filename
@@ -80,7 +87,8 @@ async def export_analysis_report_pdf(
     safe_filename = "".join(
         c for c in safe_filename if c.isalnum() or c in ("-", "_", " ")
     ).strip()
-    download_name = f"VeriCite_{safe_filename or 'Audit_Report'}.pdf"
+    mode_suffix = "Summary" if export_mode == "summary" else "FullAudit"
+    download_name = f"VeriCite_{safe_filename or 'Audit_Report'}_{mode_suffix}.pdf"
 
     return Response(
         content=pdf_bytes,
@@ -90,4 +98,5 @@ async def export_analysis_report_pdf(
             "Cache-Control": "no-cache",
         },
     )
+
 

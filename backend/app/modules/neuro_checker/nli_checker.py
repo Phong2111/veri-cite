@@ -135,6 +135,18 @@ class NLIChecker:
         Returns:
             NLIResult với xác suất cho mỗi label.
         """
+        premise_str = (premise or "").strip()
+        hypothesis_str = (hypothesis or "").strip()
+
+        if not premise_str or not hypothesis_str:
+            return NLIResult(
+                label="neutral",
+                entailment_prob=0.0,
+                contradiction_prob=0.0,
+                neutral_prob=1.0,
+                is_supported=False,
+            )
+
         if not self._enabled:
             # Trả về neutral mặc định nếu disabled
             return NLIResult(
@@ -156,13 +168,13 @@ class NLIChecker:
                 is_supported=False,
             )
 
-        # Truncate inputs nếu quá dài
-        premise = premise[:512] if premise else ""
-        hypothesis = hypothesis[:256] if hypothesis else ""
+        # Truncate inputs nếu quá dài (hỗ trợ context dài hơn 512 ký tự)
+        premise_input = premise_str[:1000]
+        hypothesis_input = hypothesis_str[:400]
 
         # Cross-encoder expects (premise, hypothesis)
         scores = self._model.predict(
-            [(premise, hypothesis)],
+            [(premise_input, hypothesis_input)],
             apply_softmax=True,
         )
 

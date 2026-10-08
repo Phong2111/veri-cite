@@ -24,6 +24,10 @@ class CitationResponse(BaseModel):
     marker: str
     citationText: str
     authors: List[str] = Field(default_factory=list)
+    primaryAuthor: Optional[str] = None
+    displayAuthor: Optional[str] = "Unknown Author"
+    matchedPrimaryAuthor: Optional[str] = None
+    matchedAuthors: List[str] = Field(default_factory=list)
     year: Optional[int] = None
     title: str
     venue: Optional[str] = None
@@ -37,7 +41,13 @@ class CitationResponse(BaseModel):
     apiSource: Optional[str] = None
     metadataSimilarity: Optional[float] = None
     semanticSimilarity: Optional[float] = None
+    similarityThreshold: Optional[float] = None
+    similarityHighThreshold: Optional[float] = None
     nliLabel: Optional[str] = None  # entailment | neutral | contradiction
+    nliEntailmentProb: Optional[float] = None
+    nliContradictionProb: Optional[float] = None
+    contextStatus: Optional[str] = None
+    languageWarning: Optional[str] = None
     confidence: float = 0.0
 
     # Human explanations
@@ -101,7 +111,7 @@ class SettingsResponse(BaseModel):
     """Maps to frontend `AnalysisSettings` type."""
 
     citationStyle: str = "APA"
-    similarityThreshold: float = 0.50
+    similarityThreshold: float = 0.45
     notifyOnComplete: bool = True
     emailNotification: bool = False
 

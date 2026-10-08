@@ -47,6 +47,14 @@ class CitationVerificationReport(BaseModel):
         default=None, description="Loại lỗi cuối cùng"
     )
 
+    # Presentation author details
+    primary_author: Optional[str] = Field(
+        default=None, description="Tác giả đầu tiên từ reference trích xuất"
+    )
+    display_author: Optional[str] = Field(
+        default="Unknown Author", description="Tên tác giả hiển thị rút gọn (kèm fallback)"
+    )
+
     # Tầng 2 details
     existence_verified: bool = Field(
         default=False, description="Nguồn có tồn tại trong CSDL hay không"
@@ -62,8 +70,26 @@ class CitationVerificationReport(BaseModel):
     similarity_score: Optional[float] = Field(
         default=None, description="Cosine similarity score (0–1)"
     )
+    similarity_threshold: Optional[float] = Field(
+        default=None, description="Ngưỡng semantic similarity tối thiểu (từ cấu hình)"
+    )
+    similarity_high_threshold: Optional[float] = Field(
+        default=None, description="Ngưỡng semantic similarity cao (từ cấu hình)"
+    )
     nli_label: Optional[str] = Field(
         default=None, description="NLI label: entailment / neutral / contradiction"
+    )
+    nli_entailment_prob: Optional[float] = Field(
+        default=None, description="Xác suất entailment từ mô hình NLI"
+    )
+    nli_contradiction_prob: Optional[float] = Field(
+        default=None, description="Xác suất contradiction từ mô hình NLI"
+    )
+    context_status: Optional[str] = Field(
+        default=None, description="Trạng thái kiểm tra ngữ cảnh (VERIFIED / CONTRADICTION / LOW_SIMILARITY / UNVERIFIABLE_NO_ABSTRACT / UNVERIFIABLE_NO_CLAIM)"
+    )
+    language_warning: Optional[str] = Field(
+        default=None, description="Cảnh báo ngôn ngữ vượt ngoài phạm vi tối ưu của mô hình embedding"
     )
 
     # Rich XAI details

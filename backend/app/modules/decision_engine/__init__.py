@@ -74,8 +74,14 @@ class DecisionEngine:
             meta_score = v_res.metadata_comparison.overall_score
 
         # Trích xuất thông tin Tầng 3
-        sim_score = s_res.similarity_score if s_res else None
+        sim_score = s_res.similarity_score if (s_res and getattr(s_res, "is_applicable", True)) else None
+        sim_threshold = self.rule_engine.sim_low_threshold
+        sim_high_threshold = self.rule_engine.sim_high_threshold
         nli_label = nli_res.label if nli_res else None
+        nli_entailment_prob = nli_res.entailment_prob if nli_res else None
+        nli_contradiction_prob = nli_res.contradiction_prob if nli_res else None
+        context_status = getattr(s_res, "context_status", None) if s_res else None
+        language_warning = getattr(s_res, "language_warning", None) if s_res else None
         best_chunk = s_res.best_matching_chunk if s_res else None
 
         in_text_claims = [
@@ -92,16 +98,28 @@ class DecisionEngine:
         elif api_source == "openalex":
             attribution = "OpenAlex (Catalog Data CC0)"
 
+        raw_authors = ref.authors or []
+        primary_author = raw_authors[0].strip() if (raw_authors and raw_authors[0] and raw_authors[0].strip()) else None
+        display_author = primary_author or "Unknown Author"
+
         return CitationVerificationReport(
             ref_id=ref.ref_id,
             reference=ref,
             final_status=decision.verdict,
             final_error_type=decision.error_type,
+            primary_author=primary_author,
+            display_author=display_author,
             existence_verified=existence_verified,
             api_source=api_source,
             metadata_match_score=meta_score,
             similarity_score=sim_score,
+            similarity_threshold=sim_threshold,
+            similarity_high_threshold=sim_high_threshold,
             nli_label=nli_label,
+            nli_entailment_prob=nli_entailment_prob,
+            nli_contradiction_prob=nli_contradiction_prob,
+            context_status=context_status,
+            language_warning=language_warning,
             explanation=explanation,
             confidence=decision.confidence,
             rule_id=decision.rule_id,

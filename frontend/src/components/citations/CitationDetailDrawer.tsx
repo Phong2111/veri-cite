@@ -34,9 +34,12 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
 
   if (!isOpen || !citation) return null;
 
-  const simPercent = citation.semanticSimilarity !== undefined
+  const effectiveThreshold = citation.similarityThreshold ?? 0.45;
+  const thresholdPercent = Math.round(effectiveThreshold * 100);
+
+  const simPercent = citation.semanticSimilarity !== undefined && citation.semanticSimilarity !== null
     ? Math.round(citation.semanticSimilarity * 100) : null;
-  const metaPercent = citation.metadataSimilarity !== undefined
+  const metaPercent = citation.metadataSimilarity !== undefined && citation.metadataSimilarity !== null
     ? Math.round(citation.metadataSimilarity * 100) : null;
 
   const statusConfig: Record<CitationStatus, { color: string; bg: string; border: string; icon: React.ReactNode; label: string }> = {
@@ -51,9 +54,17 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
   const cfg = statusConfig[citation.status] || statusConfig.UNVERIFIABLE;
   const simColor = simPercent === null
     ? 'var(--text-muted)'
-    : simPercent >= 70 ? 'var(--status-verified)'
-    : simPercent >= 45 ? 'var(--status-suspicious)'
+    : simPercent >= (citation.similarityHighThreshold ? Math.round(citation.similarityHighThreshold * 100) : 65)
+    ? 'var(--status-verified)'
+    : simPercent >= thresholdPercent
+    ? 'var(--status-suspicious)'
     : 'var(--status-hallucinated)';
+
+  const nliSupportColor = citation.nliLabel === 'entailment'
+    ? 'var(--status-verified)'
+    : citation.nliLabel === 'contradiction'
+    ? 'var(--status-hallucinated)'
+    : 'var(--text-secondary)';
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
@@ -108,13 +119,13 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
 
-            {/* Title + Authors */}
+            {/* Title + Primary Author */}
             <div>
               <h3 className="text-sm font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>
                 {citation.title}
               </h3>
               <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {citation.authors.join(', ')}{citation.year ? ` · ${citation.year}` : ''}
+                {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` · ${citation.year}` : ''}
               </p>
               {citation.venue && (
                 <p className="text-2xs italic mt-0.5" style={{ color: 'var(--text-muted)' }}>
@@ -122,6 +133,62 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
                 </p>
               )}
             </div>
+
+            {/* Author discrepancy comparison if cited author differs from source paper */}
+            {citation.matchedPrimaryAuthor && (citation.primaryAuthor || citation.displayAuthor) &&
+             citation.matchedPrimaryAuthor.trim().toLowerCase() !== (citation.primaryAuthor || citation.displayAuthor || '').trim().toLowerCase() && (
+              <div
+                className="p-3 rounded-lg text-xs flex items-start gap-2.5"
+                style={{
+                  background: 'rgba(249,115,22,0.08)',
+                  border: '1px solid rgba(249,115,22,0.25)',
+                  color: 'var(--status-mismatch)',
+                }}
+              >
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-medium text-xs">Sai lệch tác giả so với nguồn đối chiếu:</p>
+                  <p className="text-2xs" style={{ color: 'var(--text-secondary)' }}>
+                    Tác giả trong bài: <span className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>{citation.displayAuthor || citation.primaryAuthor}</span>
+                  </p>
+                  <p className="text-2xs" style={{ color: 'var(--text-secondary)' }}>
+                    Tác giả nguồn đối chiếu: <span className="font-mono font-medium" style={{ color: 'var(--text-primary)' }}>{citation.matchedPrimaryAuthor}</span>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Language Warning Notice if any */}
+            {citation.languageWarning && (
+              <div
+                className="p-3 rounded-lg text-xs flex items-start gap-2"
+                style={{
+                  background: 'rgba(234,179,8,0.08)',
+                  border: '1px solid rgba(234,179,8,0.25)',
+                  color: '#fbbf24',
+                }}
+              >
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <p className="leading-relaxed">{citation.languageWarning}</p>
+              </div>
+            )}
+
+            {/* Context status note if provider lacks abstract */}
+            {citation.contextStatus === 'UNVERIFIABLE_NO_ABSTRACT' && (
+              <div
+                className="p-3 rounded-lg text-xs flex items-start gap-2"
+                style={{
+                  background: 'rgba(148,163,184,0.06)',
+                  border: '1px solid rgba(148,163,184,0.2)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <HelpCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted" />
+                <p className="leading-relaxed">
+                  Cơ sở dữ liệu học thuật không cung cấp tóm tắt (abstract). Hệ thống không kết luận sai lệch mà ghi nhận trạng thái thiếu dữ liệu đối soát nội dung.
+                </p>
+              </div>
+            )}
 
             {/* Verification grid */}
             <div
@@ -134,9 +201,9 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {[
                   { label: 'Source found', value: citation.existenceVerified ? 'Yes' : 'No', color: citation.existenceVerified ? 'var(--status-verified)' : 'var(--status-hallucinated)' },
-                  { label: 'Author match', value: citation.existenceVerified ? 'Yes' : '—', color: citation.existenceVerified ? 'var(--status-verified)' : 'var(--text-muted)' },
                   { label: 'Title match', value: metaPercent !== null && metaPercent > 0 ? `${metaPercent}%` : '—', color: 'var(--text-secondary)' },
-                  { label: 'Semantic sim.', value: simPercent !== null ? `${simPercent}%` : '—', color: simColor },
+                  { label: 'Semantic cosine', value: simPercent !== null ? `${simPercent}%` : '—', color: simColor },
+                  { label: 'NLI support', value: citation.nliLabel ? citation.nliLabel.toUpperCase() : '—', color: nliSupportColor },
                 ].map((item, i) => (
                   <div
                     key={i}
@@ -152,7 +219,7 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
               {simPercent !== null && (
                 <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
                   <div className="flex justify-between text-xs mb-2">
-                    <span style={{ color: 'var(--text-muted)' }}>Semantic similarity score</span>
+                    <span style={{ color: 'var(--text-muted)' }}>Semantic cosine similarity</span>
                     <span className="font-mono font-semibold" style={{ color: simColor }}>{simPercent}%</span>
                   </div>
                   <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border-subtle)' }}>
@@ -163,9 +230,12 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
                   </div>
                   <div className="flex justify-between text-2xs font-mono mt-1.5" style={{ color: 'var(--text-xmuted)' }}>
                     <span>0%</span>
-                    <span>threshold: 50%</span>
+                    <span>threshold: {thresholdPercent}%</span>
                     <span>100%</span>
                   </div>
+                  <p className="mt-2 text-2xs leading-normal" style={{ color: 'var(--text-xmuted)' }}>
+                    Cosine similarity đo độ tương đồng từ vựng/chủ đề; mô hình NLI Cross-Encoder kiểm tra tính hỗ trợ thực tế của phát biểu.
+                  </p>
                 </div>
               )}
             </div>
@@ -278,11 +348,17 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
               {showTechnical && (
                 <div className="px-4 py-3 space-y-0" style={{ borderTop: '1px solid var(--border-subtle)' }}>
                   {[
+                    ['Primary author (cited)', citation.displayAuthor || citation.primaryAuthor || 'Unknown Author'],
+                    ...(citation.matchedPrimaryAuthor ? [['Primary author (matched)', citation.matchedPrimaryAuthor]] : []),
                     ['API source', citation.apiSource || 'N/A (Unresolved)'],
                     ['Matching method', 'Levenshtein + Sentence-BERT (MiniLM-L6-v2)'],
                     ['Metadata score', citation.metadataSimilarity?.toFixed(2) ?? '0.00'],
                     ['Semantic cosine', citation.semanticSimilarity?.toFixed(2) ?? '0.00'],
-                    ['Threshold used', '0.50'],
+                    ['Configured threshold', effectiveThreshold.toFixed(2)],
+                    ['NLI label', citation.nliLabel?.toUpperCase() || 'N/A'],
+                    ['NLI entailment prob', citation.nliEntailmentProb !== undefined ? `${(citation.nliEntailmentProb * 100).toFixed(1)}%` : 'N/A'],
+                    ['NLI contradiction prob', citation.nliContradictionProb !== undefined ? `${(citation.nliContradictionProb * 100).toFixed(1)}%` : 'N/A'],
+                    ['Context status', citation.contextStatus || 'NORMAL'],
                     ['Decision rule', citation.decisionRule || 'RULE_EVALUATED'],
                   ].map(([label, value]) => (
                     <div
