@@ -486,3 +486,67 @@ class TestApiExportEndpoint:
         client, report_id = test_client
         resp = client.get(f"/api/v1/reports/{report_id}/export-pdf?mode=unsupported")
         assert resp.status_code == 422
+
+
+# ── 8. Regression Tests: Vietnamese, Czech, and Unicode Font Handling ────────
+
+
+class TestPDFUnicodeAndFontRegression:
+    def test_vietnamese_czech_names_preserved_in_both_modes(self):
+        """
+        Kiểm tra các chuỗi như 'Nguyễn Văn An', 'Tomáš Mikolov', 'Võ Hoàng Phong'
+        không bị mất dấu trong text extraction và hiển thị đúng khi render pixmap.
+        """
+        rep = _make_report(0, filename="Báo_cáo_nghiên_cứu_đa_ngữ.pdf")
+        c1 = _make_citation(
+            index=1,
+            status="SUSPICIOUS",
+            title="Đánh giá mô hình biểu diễn từ của Tomáš Mikolov trên ngữ liệu tiếng Việt",
+            authors=["Nguyễn Văn An", "Võ Hoàng Phong"],
+            primary_author="Nguyễn Văn An",
+            display_author="Nguyễn Văn An",
+            year=2024,
+            venue="Hội nghị Khoa học Công nghệ Quốc gia",
+            claim="Mô hình Word2Vec do Tomáš Mikolov đề xuất được kiểm chứng bởi Võ Hoàng Phong và Nguyễn Văn An.",
+            explanation="Tất cả siêu dữ liệu và nội dung đều trùng khớp.",
+        )
+        rep.citations = [c1]
+        rep.totalCitations = 1
+        rep.verified = 0
+        rep.suspicious = 1
+
+        for mode in ("summary", "full"):
+            pdf_bytes = generate_report_pdf(rep, mode=mode)
+            assert pdf_bytes.startswith(b"%PDF-")
+
+            # 1. Text extraction kiểm tra bảo toàn dấu
+            text = _extract_all_text(pdf_bytes)
+            assert "Nguyễn Văn An" in text
+            assert "Tomáš Mikolov" in text
+            assert "Võ Hoàng Phong" in text
+            assert "tiếng Việt" in text
+
+            # 2. Render trực quan pixmap không bị crash
+            doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+            for page in doc:
+                pix = page.get_pixmap(dpi=150)
+                assert pix.width > 0 and pix.height > 0
+            doc.close()
+
+    def test_missing_font_raises_runtime_error_without_silent_stripping(self, monkeypatch):
+        """
+        Trường hợp không tìm thấy Unicode font phải báo lỗi rõ ràng RuntimeError,
+        tuyệt đối không âm thầm xóa dấu hoặc chuyển sang ASCII.
+        """
+        import backend.app.services.pdf_report_generator as pdf_gen
+
+        # Giả lập tình huống không tìm thấy font nào trong _REGULAR_FONTS
+        monkeypatch.setattr(pdf_gen, "_find_font", lambda candidates: None)
+
+        rep = _make_report(1)
+        with pytest.raises(RuntimeError) as exc_info:
+            pdf_gen.generate_report_pdf(rep, mode="summary")
+
+        assert "Không tìm thấy font" in str(exc_info.value)
+        assert "DejaVuSans" in str(exc_info.value)
+

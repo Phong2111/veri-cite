@@ -32,27 +32,35 @@ import pymupdf
 
 from backend.app.schemas.api_response import AnalysisReportResponse, CitationResponse
 
-# Candidate TrueType fonts with full Unicode / Vietnamese diacritic support
+_ASSETS_FONT_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "assets", "fonts"
+)
+
+# Candidate TrueType fonts with full Unicode / Vietnamese diacritic / Czech glyph support.
+# Bundled open-source DejaVu Sans fonts take highest priority for cross-platform determinism.
 _REGULAR_FONTS = [
+    os.path.join(_ASSETS_FONT_DIR, "DejaVuSans.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     "C:/Windows/Fonts/arial.ttf",
     "C:/Windows/Fonts/segoeui.ttf",
     "C:/Windows/Fonts/tahoma.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
 ]
 _BOLD_FONTS = [
+    os.path.join(_ASSETS_FONT_DIR, "DejaVuSans-Bold.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
     "C:/Windows/Fonts/arialbd.ttf",
     "C:/Windows/Fonts/segoeuib.ttf",
     "C:/Windows/Fonts/tahomabd.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
 ]
 _ITALIC_FONTS = [
+    os.path.join(_ASSETS_FONT_DIR, "DejaVuSans-Oblique.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
     "C:/Windows/Fonts/ariali.ttf",
     "C:/Windows/Fonts/segoeuii.ttf",
     "C:/Windows/Fonts/tahomai.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
 ]
 
 
@@ -155,21 +163,23 @@ def generate_report_pdf(
     bold_font_file = _find_font(_BOLD_FONTS)
     italic_font_file = _find_font(_ITALIC_FONTS)
 
+    if not regular_font_file:
+        raise RuntimeError(
+            "Không tìm thấy font TrueType Unicode hỗ trợ tiếng Việt và ký tự quốc tế. "
+            "Vui lòng đảm bảo các font DejaVuSans (.ttf) tồn tại trong 'backend/app/assets/fonts/' "
+            "hoặc cài đặt gói 'fonts-dejavu-core' trên hệ thống."
+        )
+
+    # Use regular font as fallback for bold/italic if not found, preserving Unicode
+    if not bold_font_file:
+        bold_font_file = regular_font_file
+    if not italic_font_file:
+        italic_font_file = regular_font_file
+
     # Initialize PyMuPDF Font objects for deterministic metric measurements
-    if regular_font_file:
-        meas_reg = pymupdf.Font(fontfile=regular_font_file)
-    else:
-        meas_reg = pymupdf.Font("helv")
-
-    if bold_font_file:
-        meas_bold = pymupdf.Font(fontfile=bold_font_file)
-    else:
-        meas_bold = pymupdf.Font("hebo")
-
-    if italic_font_file:
-        meas_it = pymupdf.Font(fontfile=italic_font_file)
-    else:
-        meas_it = pymupdf.Font("tiit")
+    meas_reg = pymupdf.Font(fontfile=regular_font_file)
+    meas_bold = pymupdf.Font(fontfile=bold_font_file)
+    meas_it = pymupdf.Font(fontfile=italic_font_file)
 
     # ── Color Palette ────────────────────────────────────────────────────────
     COLOR_PRIMARY = (0.09, 0.12, 0.18)       # Slate 900
@@ -203,34 +213,23 @@ def generate_report_pdf(
     y = 0.0
 
     def clean_str(s: Optional[str]) -> str:
-        """Sanitize text for PDF font rendering."""
+        """Sanitize text for PDF font rendering, preserving Unicode diacritics."""
         if not s:
             return ""
-        if regular_font_file:
-            return s.strip()
-        # Fallback to normalized ASCII if no system unicode font exists
-        return (
-            unicodedata.normalize("NFKD", s)
-            .encode("ascii", "ignore")
-            .decode("ascii")
-            .strip()
-        )
+        return unicodedata.normalize("NFC", s).strip()
 
     def add_page():
         nonlocal current_page, y
         current_page = doc.new_page(width=PAGE_WIDTH, height=PAGE_HEIGHT)
-        if regular_font_file:
-            current_page.insert_font(fontname="u-reg", fontfile=regular_font_file)
-        if bold_font_file:
-            current_page.insert_font(fontname="u-bold", fontfile=bold_font_file)
-        if italic_font_file:
-            current_page.insert_font(fontname="u-it", fontfile=italic_font_file)
+        current_page.insert_font(fontname="u-reg", fontfile=regular_font_file)
+        current_page.insert_font(fontname="u-bold", fontfile=bold_font_file)
+        current_page.insert_font(fontname="u-it", fontfile=italic_font_file)
         y = 32.0
         return current_page
 
-    FN_REG = "u-reg" if regular_font_file else "helv"
-    FN_BOLD = "u-bold" if bold_font_file else "hebo"
-    FN_IT = "u-it" if italic_font_file else "tiit"
+    FN_REG = "u-reg"
+    FN_BOLD = "u-bold"
+    FN_IT = "u-it"
     FN_MONO = "courier"
 
     def draw_cover_header():
@@ -283,7 +282,7 @@ def generate_report_pdf(
 
         # Metadata summary card (content-wrapped document name)
         raw_doc_name = clean_str(report.filename or "Unnamed Document")
-        name_lines = _wrap_text_lines(raw_doc_name, meas_reg, 8.0, 180.0)
+        name_lines = _wrap_text_lines(raw_doc_name, meas_reg, 8.0, 160.0)
         card_h = 36.0 if len(name_lines) <= 1 else 46.0
 
         shape = current_page.new_shape()
@@ -291,17 +290,17 @@ def generate_report_pdf(
         shape.finish(fill=COLOR_CARD_BG, color=COLOR_BORDER, width=0.75)
         shape.commit()
 
-        col1_x = MARGIN_LEFT + 10.0
-        col2_x = MARGIN_LEFT + 242.0
-        col3_x = MARGIN_LEFT + 398.0
+        col1_x = MARGIN_LEFT + 8.0
+        col2_x = MARGIN_LEFT + 210.0
+        col3_x = MARGIN_LEFT + 412.0
 
         current_page.insert_text((col1_x, y + 13), "Tài liệu:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
         if name_lines:
-            current_page.insert_text((col1_x + 44, y + 13), name_lines[0], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+            current_page.insert_text((col1_x + 36, y + 13), name_lines[0], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
             if len(name_lines) > 1:
-                current_page.insert_text((col1_x + 44, y + 23), name_lines[1], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+                current_page.insert_text((col1_x + 36, y + 23), name_lines[1], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
         else:
-            current_page.insert_text((col1_x + 44, y + 13), "N/A", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+            current_page.insert_text((col1_x + 36, y + 13), "N/A", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
         meta_y2 = y + (25.0 if len(name_lines) <= 1 else 35.0)
         current_page.insert_text((col1_x, meta_y2), "Mã báo cáo:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
@@ -311,7 +310,7 @@ def generate_report_pdf(
         current_page.insert_text((col2_x + 64, y + 13), clean_str(str(report.uploadDate)), fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
         current_page.insert_text((col2_x, meta_y2), "Động cơ kiểm định:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
-        current_page.insert_text((col2_x + 76, meta_y2), "Neuro-Symbolic v1.0", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+        current_page.insert_text((col2_x + 78, meta_y2), "Neuro-Symbolic v1.0", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
         current_page.insert_text((col3_x, y + 13), "Trạng thái:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
         current_page.insert_text((col3_x + 46, y + 13), str(report.status), fontname=FN_BOLD, fontsize=8.0, color=(0.05, 0.55, 0.28))

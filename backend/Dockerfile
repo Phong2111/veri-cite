@@ -13,11 +13,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies needed by PyMuPDF, numpy, and healthchecks
+# Install system dependencies needed by PyMuPDF, numpy, and healthchecks, plus Unicode TrueType fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     g++ \
     curl \
+    fonts-dejavu-core \
+    fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies first (cached layer)

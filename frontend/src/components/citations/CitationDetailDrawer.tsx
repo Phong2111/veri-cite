@@ -24,6 +24,50 @@ interface CitationDetailDrawerProps {
   onClose: () => void;
 }
 
+function foldAuthorForComparison(name: string): string[] {
+  if (!name) return [];
+  const clean = name.replace(/\b(et\s+al\.?|and\s+others)\b/gi, '').trim();
+  const folded = clean
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase();
+  return folded.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean);
+}
+
+function isAuthorMismatch(localName?: string, matchedName?: string): boolean {
+  if (!localName || !matchedName) return false;
+  const lTokens = foldAuthorForComparison(localName);
+  const mTokens = foldAuthorForComparison(matchedName);
+  if (lTokens.length === 0 || mTokens.length === 0) return false;
+
+  // Exact token set equality (e.g. "Ashish Vaswani" vs "Vaswani, Ashish", "Tomas" vs "Tomáš")
+  const lSorted = [...lTokens].sort().join(' ');
+  const mSorted = [...mTokens].sort().join(' ');
+  if (lSorted === mSorted) return false;
+
+  // Single word author subset (e.g. "Vaswani" vs "Vaswani, Ashish")
+  if (lTokens.length === 1 && mTokens.includes(lTokens[0])) return false;
+  if (mTokens.length === 1 && lTokens.includes(mTokens[0])) return false;
+
+  // Initials matching (e.g. "A. Vaswani" vs "Ashish Vaswani")
+  const lLast = lTokens[lTokens.length - 1];
+  const mLast = mTokens[mTokens.length - 1];
+  const lFirst = lTokens[0];
+  const mFirst = mTokens[0];
+  const surnameMatch = (lLast === mLast) || (lFirst === mFirst) || (lLast === mFirst) || (lFirst === mLast);
+  if (surnameMatch) {
+    const lInitials = lTokens.map(t => t[0]).join('');
+    const mInitials = mTokens.map(t => t[0]).join('');
+    if (lInitials.startsWith(mInitials) || mInitials.startsWith(lInitials)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
   citation,
   citationIndex = 1,
@@ -136,7 +180,7 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
 
             {/* Author discrepancy comparison if cited author differs from source paper */}
             {citation.matchedPrimaryAuthor && (citation.primaryAuthor || citation.displayAuthor) &&
-             citation.matchedPrimaryAuthor.trim().toLowerCase() !== (citation.primaryAuthor || citation.displayAuthor || '').trim().toLowerCase() && (
+             isAuthorMismatch(citation.primaryAuthor || citation.displayAuthor, citation.matchedPrimaryAuthor) && (
               <div
                 className="p-3 rounded-lg text-xs flex items-start gap-2.5"
                 style={{
