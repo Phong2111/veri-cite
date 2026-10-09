@@ -530,32 +530,81 @@ class ReferenceListParser:
     def _parse_author_list(self, raw_authors: str) -> List[str]:
         """
         Chuẩn hóa danh sách tên tác giả thành List[str].
-        Xử lý: 'A. Vaswani, N. Shazeer, and J. Uszkoreit' hoặc 'Vaswani, A., Shazeer, N., & Uszkoreit, J.'
+        Hỗ trợ các định dạng học thuật đa dạng:
+        - APA: 'Vaswani, A., Shazeer, N., & Uszkoreit, J.'
+        - APA full: 'Vaswani, Ashish, Shazeer, Noam, & Uszkoreit, Jakob'
+        - Western full: 'Ashish Vaswani, Noam Shazeer, and Jakob Uszkoreit'
+        - IEEE: 'A. Vaswani, N. Shazeer, and J. Uszkoreit'
+        - Single: 'Ashish Vaswani' hoặc 'Vaswani, Ashish'
+        - Semicolon-separated: 'Mikolov, Tomas; Sutskever, Ilya; Chen, Kai'
         """
-        text = raw_authors.strip().rstrip(".,")
-        # Thay thế ' and ' hoặc ' & ' thành dấu phẩy đặc biệt để tiện phân tách
-        text = re.sub(r"\s+(?:and|&)\s+", ", ", text)
-
-        # Với APA: 'Vaswani, A., Shazeer, N.'
-        # Nếu dấu phẩy phân tách cả Lastname, Firstname thì cần ghép cặp
-        raw_parts = [p.strip() for p in text.split(",") if p.strip()]
-        if not raw_parts:
+        text = raw_authors.strip()
+        # Loại bỏ dấu phẩy hoặc chấm kết thúc nếu không phải viết tắt
+        text = re.sub(r",\s*$", "", text)
+        text = re.sub(r"(?<!\b[A-Z])\.\s*$", "", text)
+        if not text:
             return []
 
-        authors = []
-        i = 0
-        while i < len(raw_parts):
-            part = raw_parts[i]
-            # Nếu part chỉ là họ và part kế tiếp là chữ cái viết tắt (ví dụ: 'Vaswani' và 'A.')
-            if (
-                i + 1 < len(raw_parts) and
-                re.match(r"^[A-Z](?:\.[A-Z]\.?|\.|\s[A-Z]\.?)*$", raw_parts[i + 1])
-            ):
-                authors.append(f"{part}, {raw_parts[i + 1]}")
-                i += 2
+        # Nếu phân tách bằng dấu chấm phẩy (;), đây là phân tách giữa các tác giả cấp cao nhất
+        if ";" in text:
+            parts = [p.strip() for p in text.split(";") if p.strip()]
+            if len(parts) >= 2:
+                return parts
+
+        # Phân tách theo ' and ', ' & ', hoặc tiếng Việt ' và '
+        major_chunks = re.split(r"\s+(?:and|&|và)\s+", text, flags=re.IGNORECASE)
+        authors: List[str] = []
+
+        for chunk in major_chunks:
+            chunk = chunk.strip().rstrip(",")
+            if not chunk:
+                continue
+            raw_parts = [p.strip() for p in chunk.split(",") if p.strip()]
+            if not raw_parts:
+                continue
+
+            if len(raw_parts) == 1:
+                authors.append(raw_parts[0])
+            elif len(raw_parts) == 2:
+                p1, p2 = raw_parts[0], raw_parts[1]
+                p1_words = p1.split()
+                p2_words = p2.split()
+                # p2 là viết tắt (e.g. 'A.', 'A. B.')
+                is_p2_initials = bool(re.match(r"^[A-Z](?:\.[A-Z]\.?|\.|\s[A-Z]\.?)*$", p2))
+                # p1 là một họ (1 từ hoặc tiền tố họ như 'van', 'de', 'le') và p2 là tên given name (1-2 từ)
+                is_p1_single = len(p1_words) == 1 or (
+                    len(p1_words) == 2 and p1_words[0].lower() in {
+                        "van", "von", "de", "del", "da", "di", "le", "la", "al", "el", "bin", "ibn"
+                    }
+                )
+                if is_p2_initials or (is_p1_single and len(p2_words) <= 2):
+                    # Là định dạng 'Last, First' của 1 tác giả
+                    authors.append(f"{p1}, {p2}")
+                else:
+                    # Hai tác giả riêng biệt viết dạng 'First Last, First Last'
+                    authors.append(p1)
+                    authors.append(p2)
             else:
-                authors.append(part)
-                i += 1
+                # 3 phần tử trở lên trong 1 chunk
+                i = 0
+                while i < len(raw_parts):
+                    p = raw_parts[i]
+                    if i + 1 < len(raw_parts):
+                        next_p = raw_parts[i + 1]
+                        is_next_initials = bool(re.match(r"^[A-Z](?:\.[A-Z]\.?|\.|\s[A-Z]\.?)*$", next_p))
+                        p_words = p.split()
+                        next_words = next_p.split()
+                        is_p_single = len(p_words) == 1 or (
+                            len(p_words) == 2 and p_words[0].lower() in {
+                                "van", "von", "de", "del", "da", "di", "le", "la", "al", "el", "bin", "ibn"
+                            }
+                        )
+                        if is_next_initials or (is_p_single and len(next_words) <= 2 and len(p_words) == 1):
+                            authors.append(f"{p}, {next_p}")
+                            i += 2
+                            continue
+                    authors.append(p)
+                    i += 1
 
         return authors
 

@@ -103,11 +103,16 @@ class ExplanationGenerator:
                 elif nli_res.label == "neutral":
                     nli_text = f", mô hình NLI đánh giá không đủ cơ sở suy diễn (neutral: {nli_res.neutral_prob * 100:.0f}%)"
 
+            reason_prefix = "Nghi ngờ trích dẫn sai ngữ cảnh hoặc mâu thuẫn nội dung"
+            if nli_res and nli_res.label == "contradiction" and nli_res.contradiction_prob >= 0.6:
+                reason_prefix = "Mâu thuẫn ngữ nghĩa / sai lệch thông tin nghiêm trọng"
+
             return (
-                f"Nghi ngờ trích dẫn sai ngữ cảnh: Bài báo gốc có tồn tại, nhưng nội dung câu khẳng định trong bài "
-                f"không tương thích hoặc lệch nghĩa so với tóm tắt (abstract) của nguồn "
+                f"{reason_prefix}: Bài báo gốc có tồn tại, nhưng nội dung câu khẳng định trong bài "
+                f"lệch hoặc mâu thuẫn với tóm tắt (abstract) của nguồn "
                 f"(Độ tương đồng ngữ nghĩa: {sim_score:.2f}{nli_text}). "
-                f"Có thể sinh viên trích dẫn 'lấy lệ' mà không thực sự đọc nội dung bài báo (Hallucination Type 3)."
+                f"Lưu ý: Độ tương đồng cosine chỉ đo mức độ gần gũi về chủ đề từ vựng; "
+                f"mô hình NLI Cross-Encoder được dùng để phát hiện mâu thuẫn hoặc thiếu bằng chứng suy diễn (Hallucination Type 3)."
             )
 
         # 6. Orphan Reference (Type 4 backward)
@@ -124,8 +129,16 @@ class ExplanationGenerator:
             if v_res and v_res.matched_record:
                 source_name = f" trên cơ sở dữ liệu {v_res.matched_record.source.value}"
             sim_text = ""
-            if s_res:
-                sim_text = f" Nội dung câu trích dẫn trong bài tương thích chặt chẽ với abstract gốc (Độ tương đồng: {s_res.similarity_score:.2f})."
+            if s_res and getattr(s_res, "is_applicable", True):
+                nli_clause = ""
+                if nli_res and nli_res.label == "entailment":
+                    nli_clause = f" và được mô hình NLI xác nhận có bằng chứng suy diễn (xác suất suy diễn: {nli_res.entailment_prob * 100:.0f}%)"
+                sim_text = f" Nội dung câu trích dẫn trong bài tương thích với abstract gốc (Độ tương đồng: {s_res.similarity_score:.2f}{nli_clause})."
+            elif s_res and getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_ABSTRACT":
+                sim_text = " Lưu ý: Không thể đối soát ngữ cảnh nội dung do cơ sở dữ liệu tra cứu không cung cấp bản tóm tắt (abstract)."
+            elif s_res and getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_CLAIM":
+                sim_text = " Lưu ý: Không tìm thấy câu khẳng định trong thân bài để đối soát nội dung."
+
             return (
                 f"Trích dẫn hợp lệ và đáng tin cậy. Nguồn tài liệu được tìm thấy xác thực{source_name} "
                 f"với thông tin xuất bản chuẩn xác.{sim_text}"

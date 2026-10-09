@@ -13,7 +13,7 @@ Phân biệt rõ:
 
 import re
 import unicodedata
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 from rapidfuzz import fuzz
@@ -60,6 +60,43 @@ class MetadataComparisonResult(BaseModel):
 # ─── Text Normalization Helpers ───────────────────────────────────────────────
 
 
+def _fold_diacritics(text: str) -> str:
+    """
+    Chuẩn hóa loại bỏ dấu tiếng Việt, tiếng Séc và các ký tự có dấu khác
+    phục vụ so khớp (giữ nguyên chuỗi hiển thị gốc trong dữ liệu/báo cáo).
+
+    Ví dụ:
+        "Tomáš Mikolov"  → "Tomas Mikolov"
+        "Nguyễn Văn An"  → "Nguyen Van An"
+        "Ashish Vaswani" → "Ashish Vaswani"
+        "Đặng"          → "Dang"
+    """
+    if not text:
+        return ""
+    charmap = {
+        "đ": "d", "Đ": "D",
+        "ø": "o", "Ø": "O",
+        "ł": "l", "Ł": "L",
+        "ß": "ss",
+        "æ": "ae", "Æ": "AE",
+        "œ": "oe", "Œ": "OE",
+    }
+    s = text
+    for ch, rep in charmap.items():
+        s = s.replace(ch, rep)
+    decomposed = unicodedata.normalize("NFD", s)
+    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+
+
+def _clean_name_tokens(text: str) -> List[str]:
+    """Tách và chuẩn hóa các token của tên (bỏ dấu, lowercase, bỏ dấu câu)."""
+    if not text:
+        return []
+    s = _fold_diacritics(text).lower()
+    s = re.sub(r"[^\w\s]", " ", s)
+    return [t for t in s.split() if t]
+
+
 def _normalize_text(text: str) -> str:
     """
     Chuẩn hóa text cho so khớp:
@@ -90,8 +127,11 @@ def _normalize_text(text: str) -> str:
 
 
 def _normalize_title(title: str) -> str:
-    """Chuẩn hóa tiêu đề: loại bỏ articles đầu câu."""
-    text = _normalize_text(title)
+    """Chuẩn hóa tiêu đề: loại bỏ articles đầu câu và gấp dấu Unicode cho so khớp."""
+    if not title:
+        return ""
+    text = _fold_diacritics(title)
+    text = _normalize_text(text)
 
     # Remove leading articles
     text = re.sub(r"^(a|an|the)\s+", "", text)
@@ -99,53 +139,128 @@ def _normalize_title(title: str) -> str:
     return text
 
 
+def _get_author_hypotheses(name: str) -> List[Tuple[List[str], List[str]]]:
+    """
+    Phân tích tên tác giả thành danh sách các giả thiết (family_tokens, given_tokens).
+    Xử lý:
+    - 'Vaswani, Ashish' / 'Vaswani, A.' (Last, First): family=['vaswani'], given=['ashish' / 'a']
+    - 'Ashish Vaswani' (First Last): family=['vaswani'], given=['ashish']
+    - 'Nguyễn Văn An' (hỗ trợ cả chuẩn gia tộc Á Đông và chuẩn indexing phương Tây)
+    - Loại bỏ 'et al.', 'and others'.
+    """
+    raw = name.strip()
+    raw = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", raw, flags=re.IGNORECASE).strip().rstrip(".,; ")
+    if not raw:
+        return [([], [])]
+
+    if "," in raw:
+        parts = raw.split(",", 1)
+        family = _clean_name_tokens(parts[0])
+        given = _clean_name_tokens(parts[1]) if len(parts) > 1 else []
+        return [(family, given)]
+
+    tokens = _clean_name_tokens(raw)
+    if not tokens:
+        return [([], [])]
+    if len(tokens) == 1:
+        return [([tokens[0]], [])]
+
+    # Western hypothesis: last token is surname (e.g. 'Ashish Vaswani')
+    hypo_western = ([tokens[-1]], tokens[:-1])
+    # Asian hypothesis: first token is surname (e.g. 'Nguyễn Văn An')
+    hypo_asian = ([tokens[0]], tokens[1:])
+    return [hypo_western, hypo_asian]
+
+
+def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
+    """
+    So khớp hai tên tác giả đơn lẻ:
+    - Nhận diện tương đương khi khác thứ tự ('Ashish Vaswani' ↔ 'Vaswani, Ashish').
+    - Nhận diện tương đương khi khác dấu ('Tomas Mikolov' ↔ 'Tomáš Mikolov').
+    - Hỗ trợ so khớp có kiểm soát giữa viết tắt và tên đầy đủ ('A. Vaswani' ↔ 'Ashish Vaswani').
+    - TUYỆT ĐỐI KHÔNG coi hai người là trùng nếu khác surname ('John Smith' vs 'John Doe').
+    - TUYỆT ĐỐI KHÔNG coi hai người là trùng nếu cùng surname nhưng khác given name đầy đủ
+      ('John Smith' vs 'James Smith').
+    """
+    t1 = set(_clean_name_tokens(name1))
+    t2 = set(_clean_name_tokens(name2))
+    if not t1 or not t2:
+        return False, 0.0
+
+    # 1. Exact token set match (handles reordering & accents)
+    if t1 == t2:
+        return True, 1.0
+
+    hypos1 = _get_author_hypotheses(name1)
+    hypos2 = _get_author_hypotheses(name2)
+
+    best_match = False
+    best_score = 0.0
+
+    for f1, g1 in hypos1:
+        for f2, g2 in hypos2:
+            fam1_str = " ".join(f1)
+            fam2_str = " ".join(f2)
+
+            # Family name match check
+            fam_match = False
+            if fam1_str and fam2_str:
+                if fam1_str == fam2_str or fuzz.ratio(fam1_str, fam2_str) >= 88:
+                    fam_match = True
+                elif set(f1) & set(f2):
+                    fam_match = True
+
+            if not fam_match:
+                continue
+
+            # If either side only has family name (e.g. 'Mikolov et al.')
+            if not g1 or not g2:
+                score = 0.85
+                if score > best_score:
+                    best_score = score
+                    best_match = True
+                continue
+
+            # Full given names comparison
+            g1_str = " ".join(g1)
+            g2_str = " ".join(g2)
+            if g1_str == g2_str or fuzz.ratio(g1_str, g2_str) >= 85:
+                score = 0.98
+                if score > best_score:
+                    best_score = score
+                    best_match = True
+                continue
+
+            # Initials matching check:
+            g1_initials = "".join(t[0] for t in g1 if t)
+            g2_initials = "".join(t[0] for t in g2 if t)
+            is_g1_initials = all(len(t) == 1 for t in g1)
+            is_g2_initials = all(len(t) == 1 for t in g2)
+
+            if is_g1_initials or is_g2_initials:
+                if g1_initials.startswith(g2_initials) or g2_initials.startswith(g1_initials):
+                    score = 0.92
+                    if score > best_score:
+                        best_score = score
+                        best_match = True
+
+    return best_match, best_score
+
+
 def _normalize_author_name(name: str) -> str:
     """
-    Chuẩn hóa tên tác giả về dạng 'lastname firstinitial'.
-
-    Ví dụ:
-        "Vaswani, Ashish"   → "vaswani a"
-        "Ashish Vaswani"    → "vaswani a"
-        "A. Vaswani"        → "vaswani a"
-        "Mikolov et al."    → "mikolov"
-        "Hastie, T. et al." → "hastie t"
+    Chuẩn hóa tên tác giả phục vụ logging hoặc fallback hiển thị.
+    Giữ họ và tên đã gập dấu, không cắt bỏ tên khi có đầy đủ.
     """
     if not name:
         return ""
-
-    raw_lower = name.strip().lower()
-    # Loại bỏ "et al." và các biến thể tương tự trước khi phân tích họ tên
-    raw_lower = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", raw_lower).strip().rstrip(".,; ")
-    if not raw_lower:
-        return ""
-
-    has_comma = "," in raw_lower
-
-    # Normalize (loại bỏ punctuation, collapse whitespace)
-    cleaned = _normalize_text(raw_lower)
-    if not cleaned:
-        return ""
-
-    if has_comma:
-        # Format "Last, First" — split trên raw (trước normalize)
-        raw_parts = raw_lower.split(",", 1)
-        last = _normalize_text(raw_parts[0])
-        first = _normalize_text(raw_parts[1]) if len(raw_parts) > 1 else ""
-    else:
-        # Format "First Last" hoặc "F. Last" hoặc "First M. Last"
-        parts = cleaned.split()
-        if len(parts) >= 2:
-            last = parts[-1]
-            first = parts[0]
-        elif len(parts) == 1:
-            return parts[0]
-        else:
-            return cleaned
-
-    # First initial
-    first_initial = first[0] if first else ""
-
-    return f"{last} {first_initial}".strip()
+    hypos = _get_author_hypotheses(name)
+    if hypos:
+        f, g = hypos[0]
+        fam = " ".join(f)
+        given = " ".join(g)
+        return f"{fam} {given}".strip()
+    return " ".join(_clean_name_tokens(name))
 
 
 # ─── FuzzyMatcher ─────────────────────────────────────────────────────────────
@@ -243,9 +358,10 @@ class FuzzyMatcher:
         So khớp danh sách tác giả.
 
         Thuật toán:
-        1. Normalize tất cả tên → "lastname firstinitial"
-        2. Với mỗi tên local, tìm best match trong external (Jaro-Winkler)
-        3. Tính overlap ratio = số tên matched / max(len_local, len_external)
+        1. Phân tích từng cặp tác giả qua match_single_author (order-agnostic, accent-agnostic).
+        2. So khớp đầy đủ given name và family name; hỗ trợ viết tắt có kiểm soát.
+        3. Greedy bipartite matching: với mỗi local author, tìm best match trong external.
+        4. Tính overlap ratio = số tên matched / len(local).
         """
         if not local and not external:
             return MatchResult(
@@ -267,58 +383,53 @@ class FuzzyMatcher:
                 details="One side empty",
             )
 
-        norm_local = [_normalize_author_name(a) for a in local]
-        norm_external = [_normalize_author_name(a) for a in external]
+        clean_local = [a.strip() for a in local if a and a.strip()]
+        clean_external = [a.strip() for a in external if a and a.strip()]
 
-        # Filter out empty strings
-        norm_local = [a for a in norm_local if a]
-        norm_external = [a for a in norm_external if a]
-
-        if not norm_local or not norm_external:
+        if not clean_local or not clean_external:
             return MatchResult(
                 field_name="authors",
                 score=0.0,
                 is_match=False,
                 local_value=", ".join(local),
                 external_value=", ".join(external),
-                details="Normalization resulted in empty lists",
+                details="Empty author list after stripping",
             )
 
-        # Greedy matching: với mỗi local author, tìm best match
         matched_count = 0
         match_details: List[str] = []
-
         used_external = set()
-        for loc_name in norm_local:
+
+        for loc_author in clean_local:
             best_score = 0.0
             best_idx = -1
+            best_matched = False
 
-            for idx, ext_name in enumerate(norm_external):
+            for idx, ext_author in enumerate(clean_external):
                 if idx in used_external:
                     continue
-                score = JaroWinkler.normalized_similarity(loc_name, ext_name)
+                is_m, score = match_single_author(loc_author, ext_author)
                 if score > best_score:
                     best_score = score
                     best_idx = idx
+                    best_matched = is_m
 
-            if best_score >= self._author_threshold and best_idx >= 0:
+            # Coi là khớp nếu match_single_author xác nhận khớp và đạt ngưỡng tác giả
+            if best_matched and best_score >= self._author_threshold and best_idx >= 0:
                 matched_count += 1
                 used_external.add(best_idx)
                 match_details.append(
-                    f"{loc_name}↔{norm_external[best_idx]}={best_score:.2f}"
+                    f"{loc_author}↔{clean_external[best_idx]}={best_score:.2f}"
                 )
 
-        # Trong thực tế học thuật, trích dẫn thường chỉ ghi 1-3 tác giả chính (hoặc et al.),
-        # trong khi cơ sở dữ liệu học thuật lưu toàn bộ danh sách tác giả (có thể 10-20 người).
-        # Nếu local ít tác giả hơn external, ta đánh giá dựa trên tỷ lệ tác giả local được tìm thấy.
-        if len(norm_local) <= len(norm_external):
-            overlap_ratio = matched_count / len(norm_local) if norm_local else 0.0
+        if len(clean_local) <= len(clean_external):
+            overlap_ratio = matched_count / len(clean_local) if clean_local else 0.0
             is_match = overlap_ratio >= 0.5
-            denom_desc = f"{matched_count}/{len(norm_local)} local"
+            denom_desc = f"{matched_count}/{len(clean_local)} local"
         else:
-            overlap_ratio = matched_count / len(norm_local) if norm_local else 0.0
-            is_match = (matched_count / len(norm_external) >= 0.5) and (overlap_ratio >= 0.5)
-            denom_desc = f"{matched_count}/{len(norm_local)} local (ext={len(norm_external)})"
+            overlap_ratio = matched_count / len(clean_local) if clean_local else 0.0
+            is_match = (matched_count / len(clean_external) >= 0.5) and (overlap_ratio >= 0.5)
+            denom_desc = f"{matched_count}/{len(clean_local)} local (ext={len(clean_external)})"
 
         return MatchResult(
             field_name="authors",

@@ -96,7 +96,7 @@ def mock_similarity_checker():
                 abstract_text=abstract,
                 similarity_score=0.85,
                 verdict=VerificationStatus.VERIFIED,
-                best_matching_chunk=abstract[:100],
+                best_matching_chunk=abstract,
             )
         else:
             # Ngược lại claim lệch so với abstract
@@ -106,10 +106,11 @@ def mock_similarity_checker():
                 similarity_score=0.20,
                 verdict=VerificationStatus.SUSPICIOUS,
                 error_type=ErrorType.TYPE_3_CONTEXT,
-                best_matching_chunk=abstract[:100],
+                best_matching_chunk=abstract,
             )
 
     checker.compute_similarity.side_effect = mock_compute
+    checker.compute_similarity_chunked.side_effect = mock_compute
     return checker
 
 

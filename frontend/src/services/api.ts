@@ -200,13 +200,19 @@ export const api = {
     return response.json();
   },
 
-  async exportReportPdf(reportId: string, filename?: string): Promise<void> {
+  async exportReportPdf(
+    reportId: string,
+    filename?: string,
+    mode: 'summary' | 'full' = 'summary'
+  ): Promise<void> {
     if (USE_MOCK) {
       await delay(400);
       window.print();
       return;
     }
-    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportId}/export-pdf`);
+    const response = await fetchWithRetry(
+      `${API_BASE_URL}/reports/${reportId}/export-pdf?mode=${mode}`
+    );
     if (!response.ok) {
       throw new Error(`Failed to export PDF: ${response.statusText}`);
     }
@@ -215,7 +221,8 @@ export const api = {
     const link = document.createElement('a');
     link.href = downloadUrl;
     const safeName = filename ? filename.replace(/\.[^/.]+$/, '') : reportId;
-    link.download = `VeriCite_${safeName}.pdf`;
+    const modeSuffix = mode === 'full' ? 'FullAudit' : 'Summary';
+    link.download = `VeriCite_${safeName}_${modeSuffix}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

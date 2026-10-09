@@ -359,8 +359,8 @@ class TestScoreCalculator:
             ghost_forward_count=1,
         )
 
-        # 2 fake (-50), 1 ghost (-20), 1 suspicious (-10) -> total deduction 80 -> score 20
-        assert score <= 30.0
+        # Với trọng số hiện tại, deduction = 55 (hoặc 80 với bản cũ) -> score <= 50
+        assert score <= 50.0
         assert breakdown.grade_tier == "HIGH_RISK"
         assert status == "REJECT"
 

@@ -27,6 +27,40 @@ from backend.app.modules.neuro_checker.embedder import TextEmbedder
 logger = get_logger(__name__)
 
 
+# ─── Language Detection Helper ────────────────────────────────────────────────
+
+VIETNAMESE_DIACRITICS = set(
+    "àáảãạâầấẩẫậăằắẳẵặèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
+    "ÀÁẢÃẠÂẦẤẨẪẬĂẰẮẲẴẶÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ"
+)
+
+
+def _detect_language(text: str) -> Tuple[str, Optional[str]]:
+    """
+    Phát hiện sơ bộ ngôn ngữ và đưa ra cảnh báo nếu văn bản không phải tiếng Anh.
+    Model MiniLM-L6-v2 và NLI MiniLM2-L6 được huấn luyện trên tiếng Anh.
+    """
+    if not text:
+        return "en", None
+
+    # Kiểm tra ký tự tiếng Việt
+    if any(c in VIETNAMESE_DIACRITICS for c in text):
+        return "vi", (
+            "Phát hiện văn bản chứa tiếng Việt. Model Sentence-BERT (MiniLM-L6-v2) "
+            "được tối ưu cho tiếng Anh; độ tin cậy của điểm tương đồng ngữ nghĩa có thể suy giảm."
+        )
+
+    # Kiểm tra ký tự phi Latinh (CJK, Cyrillic, Arabic...)
+    non_ascii_count = sum(1 for c in text if ord(c) > 127)
+    if non_ascii_count / max(1, len(text)) > 0.15:
+        return "other", (
+            "Phát hiện văn bản chứa nhiều ký tự phi Latinh. Model Sentence-BERT "
+            "có thể không đánh giá chính xác độ tương đồng ngữ nghĩa đa ngôn ngữ."
+        )
+
+    return "en", None
+
+
 # ─── Result Models ────────────────────────────────────────────────────────────
 
 
@@ -39,7 +73,7 @@ class SimilarityResult(BaseModel):
         ..., description="Cosine similarity score (0.0 – 1.0)"
     )
     verdict: VerificationStatus = Field(
-        ..., description="Phán định: VERIFIED / SUSPICIOUS"
+        ..., description="Phán định: VERIFIED / SUSPICIOUS / UNVERIFIABLE"
     )
     error_type: Optional[ErrorType] = Field(
         default=None,
@@ -53,6 +87,22 @@ class SimilarityResult(BaseModel):
         default=None,
         description="Similarity scores cho từng chunk abstract",
     )
+    context_status: str = Field(
+        default="NOT_APPLICABLE",
+        description="Trạng thái kiểm tra ngữ cảnh (SUPPORTED, TOPIC_RELEVANT, TOPIC_DIVERGENT, UNVERIFIABLE_NO_ABSTRACT, UNVERIFIABLE_NO_CLAIM)",
+    )
+    is_applicable: bool = Field(
+        default=True,
+        description="False nếu thiếu claim hoặc abstract để kiểm tra",
+    )
+    language_detected: Optional[str] = Field(
+        default="en",
+        description="Ngôn ngữ nhận diện được (en, vi, other)",
+    )
+    language_warning: Optional[str] = Field(
+        default=None,
+        description="Cảnh báo suy giảm độ tin cậy nếu claim/abstract không phải tiếng Anh",
+    )
 
 
 # ─── Sentence Splitting Helper ────────────────────────────────────────────────
@@ -60,16 +110,27 @@ class SimilarityResult(BaseModel):
 
 def _split_into_sentences(text: str) -> List[str]:
     """
-    Tách text thành danh sách câu.
-
-    Sử dụng regex đơn giản: tách theo dấu chấm, chấm hỏi, chấm than
-    theo sau bởi khoảng trắng hoặc cuối chuỗi.
+    Tách text thành danh sách câu, bảo vệ các từ viết tắt học thuật thông dụng.
     """
     if not text:
         return []
 
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    return [s.strip() for s in sentences if s.strip() and len(s.strip()) > 10]
+    # Bảo vệ abbreviations phổ biến
+    protected = text.strip()
+    abbrevs = ["et al.", "e.g.", "i.e.", "Fig.", "fig.", "Dr.", "Prof.", "vs.", "Vol.", "No.", "al."]
+    for ab in abbrevs:
+        protected = protected.replace(ab, ab.replace(".", "<DOT>"))
+
+    raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])", protected)
+    if len(raw_sentences) <= 1:
+        raw_sentences = re.split(r"(?<=[.!?])\s+", protected)
+
+    sentences = []
+    for s in raw_sentences:
+        clean = s.replace("<DOT>", ".").strip()
+        if clean and len(clean) > 10:
+            sentences.append(clean)
+    return sentences
 
 
 def _chunk_sentences(sentences: List[str], chunk_size: int = 3) -> List[str]:
@@ -171,44 +232,81 @@ class SimilarityChecker:
         Encode cả claim và abstract thành vectors, tính cosine similarity,
         rồi phân loại theo ngưỡng.
 
+        Lưu ý quan trọng:
+        - Cosine similarity chỉ đo lường sự tương đồng về từ vựng và chủ đề (topical relevance).
+        - Cosine cao KHÔNG đồng nghĩa claim được hỗ trợ factual (cần NLI để kiểm tra entailment).
+        - Nếu thiếu claim hoặc abstract, trả về UNVERIFIABLE mà không tự quy kết Type 3.
+
         Args:
             claim: Câu khẳng định chứa trích dẫn (từ thân bài).
             abstract: Abstract từ nguồn gốc (từ API).
 
         Returns:
-            SimilarityResult với score và verdict.
+            SimilarityResult với score, verdict, context_status và ngôn ngữ.
         """
-        if not claim or not abstract:
-            logger.warning("Empty claim or abstract, returning score=0")
+        claim_str = (claim or "").strip()
+        abstract_str = (abstract or "").strip()
+
+        if not claim_str:
+            logger.warning("Empty claim text provided, returning UNVERIFIABLE without Type 3 accusation")
             return SimilarityResult(
-                claim_text=claim or "",
-                abstract_text=abstract or "",
+                claim_text="",
+                abstract_text=abstract_str,
                 similarity_score=0.0,
-                verdict=VerificationStatus.SUSPICIOUS,
-                error_type=ErrorType.TYPE_3_CONTEXT,
+                verdict=VerificationStatus.UNVERIFIABLE,
+                error_type=None,
+                context_status="UNVERIFIABLE_NO_CLAIM",
+                is_applicable=False,
             )
 
+        if not abstract_str:
+            logger.warning("Empty abstract provided, returning UNVERIFIABLE without Type 3 accusation")
+            return SimilarityResult(
+                claim_text=claim_str,
+                abstract_text="",
+                similarity_score=0.0,
+                verdict=VerificationStatus.UNVERIFIABLE,
+                error_type=None,
+                context_status="UNVERIFIABLE_NO_ABSTRACT",
+                is_applicable=False,
+            )
+
+        # Detect language
+        lang_claim, warn_claim = _detect_language(claim_str)
+        lang_abs, warn_abs = _detect_language(abstract_str)
+        lang_warning = warn_claim or warn_abs
+        detected_lang = lang_claim if lang_claim != "en" else lang_abs
+
         # Encode
-        claim_vec = self._embedder.encode(claim, normalize=True)
-        abstract_vec = self._embedder.encode(abstract, normalize=True)
+        claim_vec = self._embedder.encode(claim_str, normalize=True)
+        abstract_vec = self._embedder.encode(abstract_str, normalize=True)
 
         # Cosine similarity
         score = self._cosine_similarity(claim_vec, abstract_vec)
         verdict, error_type = self._classify_score(score)
 
+        context_status = "TOPIC_RELEVANT" if score >= self._threshold_low else "TOPIC_DIVERGENT"
+
         logger.debug(
-            "Similarity: %.4f | verdict=%s | claim='%s…'",
+            "Similarity: %.4f | verdict=%s | status=%s | claim='%s…'",
             score,
             verdict.value,
-            claim[:50],
+            context_status,
+            claim_str[:50],
         )
 
         return SimilarityResult(
-            claim_text=claim,
-            abstract_text=abstract,
+            claim_text=claim_str,
+            abstract_text=abstract_str,
             similarity_score=round(score, 4),
             verdict=verdict,
             error_type=error_type,
+            best_matching_chunk=abstract_str,
+            chunk_scores=[round(score, 4)],
+            context_status=context_status,
+            is_applicable=True,
+            language_detected=detected_lang,
+            language_warning=lang_warning,
         )
 
     def compute_similarity_chunked(
@@ -221,10 +319,9 @@ class SimilarityChecker:
         Cosine similarity với chunked abstract.
 
         Cho abstract dài: chia thành chunks (theo câu),
-        tính similarity với mỗi chunk, lấy max score.
+        tính similarity với mỗi chunk, lấy max score và trích xuất best_matching_chunk.
 
-        Giúp handle trường hợp claim chỉ liên quan đến
-        một phần cụ thể của abstract.
+        Giúp handle trường hợp claim chỉ liên quan đến một câu/đoạn cụ thể của abstract.
 
         Args:
             claim: Câu khẳng định.
@@ -234,31 +331,31 @@ class SimilarityChecker:
         Returns:
             SimilarityResult với max score và best matching chunk.
         """
-        if not claim or not abstract:
-            return SimilarityResult(
-                claim_text=claim or "",
-                abstract_text=abstract or "",
-                similarity_score=0.0,
-                verdict=VerificationStatus.SUSPICIOUS,
-                error_type=ErrorType.TYPE_3_CONTEXT,
-            )
+        claim_str = (claim or "").strip()
+        abstract_str = (abstract or "").strip()
 
-        # Tách abstract thành chunks
-        sentences = _split_into_sentences(abstract)
+        if not claim_str or not abstract_str:
+            return self.compute_similarity(claim_str, abstract_str)
 
+        sentences = _split_into_sentences(abstract_str)
         if len(sentences) <= chunk_size:
-            # Abstract ngắn → không cần chunk, dùng full similarity
-            result = self.compute_similarity(claim, abstract)
-            result.best_matching_chunk = abstract
+            result = self.compute_similarity(claim_str, abstract_str)
+            result.best_matching_chunk = abstract_str
             result.chunk_scores = [result.similarity_score]
             return result
 
         chunks = _chunk_sentences(sentences, chunk_size)
         if not chunks:
-            return self.compute_similarity(claim, abstract)
+            return self.compute_similarity(claim_str, abstract_str)
+
+        # Detect language
+        lang_claim, warn_claim = _detect_language(claim_str)
+        lang_abs, warn_abs = _detect_language(abstract_str)
+        lang_warning = warn_claim or warn_abs
+        detected_lang = lang_claim if lang_claim != "en" else lang_abs
 
         # Encode claim
-        claim_vec = self._embedder.encode(claim, normalize=True)
+        claim_vec = self._embedder.encode(claim_str, normalize=True)
 
         # Encode tất cả chunks cùng lúc (batch)
         chunk_vecs = self._embedder.encode(chunks, normalize=True)
@@ -275,6 +372,7 @@ class SimilarityChecker:
         best_chunk = chunks[max_idx]
 
         verdict, error_type = self._classify_score(max_score)
+        context_status = "TOPIC_RELEVANT" if max_score >= self._threshold_low else "TOPIC_DIVERGENT"
 
         logger.debug(
             "Chunked similarity: max=%.4f (chunk %d/%d) | verdict=%s",
@@ -285,13 +383,17 @@ class SimilarityChecker:
         )
 
         return SimilarityResult(
-            claim_text=claim,
-            abstract_text=abstract,
+            claim_text=claim_str,
+            abstract_text=abstract_str,
             similarity_score=max_score,
             verdict=verdict,
             error_type=error_type,
             best_matching_chunk=best_chunk,
             chunk_scores=scores,
+            context_status=context_status,
+            is_applicable=True,
+            language_detected=detected_lang,
+            language_warning=lang_warning,
         )
 
     def batch_check(

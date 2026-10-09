@@ -111,16 +111,21 @@ class VerificationService:
         self._semantic_scholar = semantic_scholar or SemanticScholarClient(self._settings)
         self._openalex = openalex or OpenAlexClient(self._settings)
 
-        # Thứ tự ưu tiên tra cứu
-        self._clients: List[AcademicAPIClient] = [
-            self._crossref,
-            self._semantic_scholar,
-            self._openalex,
-        ]
+        # Thứ tự ưu tiên tra cứu tuân thủ cấu hình bật/tắt an toàn
+        self._clients: List[AcademicAPIClient] = []
+        if getattr(self._settings, "ENABLE_CROSSREF", True):
+            self._clients.append(self._crossref)
+        if getattr(self._settings, "ENABLE_SEMANTIC_SCHOLAR", True):
+            self._clients.append(self._semantic_scholar)
+        if getattr(self._settings, "ENABLE_OPENALEX", True):
+            self._clients.append(self._openalex)
 
         logger.info(
-            "VerificationService initialized with %d API clients",
+            "VerificationService initialized with %d active API clients (CrossRef=%s, S2=%s, OpenAlex=%s)",
             len(self._clients),
+            getattr(self._settings, "ENABLE_CROSSREF", True),
+            getattr(self._settings, "ENABLE_SEMANTIC_SCHOLAR", True),
+            getattr(self._settings, "ENABLE_OPENALEX", True),
         )
 
     # ─── Cache Integration ────────────────────────────────────────────
@@ -142,15 +147,27 @@ class VerificationService:
         query: str,
         record: Optional[ExternalPaperRecord],
     ) -> None:
-        """Lưu kết quả vào cache (cả tìm thấy và không tìm thấy)."""
+        """Lưu kết quả vào cache kèm thông tin provenance/audit."""
         try:
             data = record.model_dump(exclude={"raw_response"}) if record else None
+            external_id = (
+                (record.external_id or record.doi) if record else None
+            )
+            fields_retrieved = (
+                [k for k, v in data.items() if v is not None]
+                if data else []
+            )
+            has_abstract = bool(record and record.abstract)
+
             self._cache.set(
                 api_source=source,
                 lookup_type=lookup_type,
                 query=query,
                 response_data=data,
                 found=record is not None,
+                external_id=external_id,
+                fields_retrieved=fields_retrieved,
+                has_abstract=has_abstract,
             )
         except Exception as exc:
             logger.warning("Cache write error: %s", exc)

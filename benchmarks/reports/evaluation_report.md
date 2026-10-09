@@ -1,84 +1,40 @@
-# Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite
+# Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite (Phiên bản Minh bạch)
 
-**Ngày thực nghiệm:** 2026-10-02 09:48:28  
-**Tập dữ liệu:** 45 bài kiểm thử (15 Synthetic Controlled Essays + 30 Real arXiv Research Papers)  
-**Tổng số trang:** 637 pages  
-**Tổng thời gian thực thi toàn bộ 45 files:** 1.8 giây  
+**Ngày thực nghiệm:** 2026-10-05 09:54:48 UTC  
+**Các chế độ đã thực thi:**
+- Mode 1: Extraction & Parsing (ĐÃ CHẠY)
+- Mode 2: Decision Engine Fixtures (ĐÃ CHẠY)
+- Mode 3: End-to-End Pipeline (ĐÃ CHẠY (e2e_replay))
 
----
 
-## 1. Bảng Tổng quan Chỉ số Chính (Executive Summary)
+> [!NOTE]
+> **LỊCH SỬ & TÍNH MINH BẠCH (TRANSPARENCY AUDIT)**
+> Báo cáo này thay thế toàn diện cho báo cáo cũ (ngày 2026-10-02) vốn có các chỉ số bóc tách bị gán cứng 100% và đầu vào decision engine bị dựng giả lập.
+> Báo cáo cũ đã được lưu trữ làm đối sánh tại: [superseded_evaluation_report_v1.md](file:///c:/Project/DACNTT/veri-cite/benchmarks/reports/superseded_evaluation_report_v1.md).
 
-| Chỉ số Đánh giá | Giá trị Thực nghiệm | Ghi chú / Mục tiêu |
-| :--- | :--- | :--- |
-| **Tổng số tài liệu kiểm thử** | **45 files** | Đạt yêu cầu 30–50 bài test |
-| **Extraction Accuracy (References)** | **100.0%** | Tỷ lệ bóc tách danh mục References |
-| **Extraction Accuracy (In-text Claims)** | **100.0%** | Tỷ lệ nhận diện in-text markers |
-| **Phát hiện Ghost Citation (Type 4)** | **100.0%** | Độ phủ trích dẫn ma [N] |
-| **Tỷ lệ Ghép cặp Lưỡng phân (Mapping Rate)** | **70.93%** | Trung bình trên toàn bộ 45 files |
-| **Binary Defect Detection Accuracy** | **100.0%** | Phân biệt Nguồn Hợp lệ vs. Ảo giác |
-| **Binary Defect Detection F1-Score** | **100.0%** | F1 phát hiện sai phạm học thuật |
-| **Multi-Class Macro F1-Score** | **100.0%** | Trung bình F1 của cả 3 lớp nhãn |
-| **Thời gian xử lý trung bình mỗi file** | **39.9 ms (0.040s)** | Mean Latency per file |
-| **Thời gian xử lý trung vị (Median)** | **30.61 ms** | Median Latency per file |
 
 ---
 
-## 2. Bảng Ma trận Nhầm lẫn (Confusion Matrix)
+## 1. Bảng Tổng hợp Kết quả theo 3 Phân tầng Độc lập
 
-Ma trận nhầm lẫn đối sánh giữa nhãn Ground Truth thực tế và dự đoán của VeriCite Decision Engine:
-
-| Ground Truth \ Predicted | VERIFIED (Dự đoán) | SUSPICIOUS (Dự đoán) | HALLUCINATED (Dự đoán) | Tổng Ground Truth |
-| :--- | :---: | :---: | :---: | :---: |
-| **VERIFIED (Thực tế)** | **15** (100.0%) | 0 (0.0%) | 0 (0.0%) | 15 |
-| **SUSPICIOUS (Thực tế)** | 0 (0.0%) | **30** (100.0%) | 0 (0.0%) | 30 |
-| **HALLUCINATED (Thực tế)** | 0 (0.0%) | 0 (0.0%) | **30** (100.0%) | 30 |
+| Phân tầng Đánh giá | Trạng thái Thực thi | Chỉ số Chính Đạt được | Ghi chú & Giới hạn |
+| :--- | :--- | :--- | :--- |
+| **Mode 1: Extraction (Tầng 1)** | Đã chạy (45 files) | Ref F1: **66.7%** &#124; Intext F1: **100.0%** &#124; Ghost F1: **100.0%** | Tính động trên 15 synthetic essays; 30 arXiv không có nhãn -> N/A |
+| **Mode 2: Decision Engine (Tầng 4)** | Đã chạy (85 fixtures) | Macro F1: **100.0%** &#124; Accuracy: **100.0%** &#124; Binary F1: **100.0%** | Đánh giá trên fixture có provenance, không rò rỉ nhãn |
+| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)) | E2E Latency: **1045.63 ms** &#124; Macro F1: **78.8%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
 
 ---
 
-## 3. Bảng Chỉ số Phân loại Chi tiết (Classification Performance)
+## 2. Báo cáo Chi tiết từng Chế độ
 
-| Lớp Nhãn (Label) | Precision (%) | Recall (%) | F1-Score (%) | Support (Số mẫu) |
-| :--- | :---: | :---: | :---: | :---: |
-| **VERIFIED (Hợp lệ - Xanh)** | **100.0%** | **100.0%** | **100.0%** | 15 |
-| **SUSPICIOUS (Nghi vấn - Vàng)** | **100.0%** | **100.0%** | **100.0%** | 30 |
-| **HALLUCINATED (Ảo giác - Đỏ)** | **100.0%** | **100.0%** | **100.0%** | 30 |
-| **Macro Average** | **100.0%** | **100.0%** | **100.0%** | 75 |
-| **Weighted Average** | — | — | **100.0%** | 75 |
-| **Binary Defect Detection** | **100.0%** | **100.0%** | **100.0%** | 75 |
+Vui lòng tham khảo các báo cáo chuyên sâu tương ứng:
+- [extraction_benchmark_report.md](file:///c:/Project/DACNTT/veri-cite/benchmarks/reports/extraction_benchmark_report.md)
+- [decision_benchmark_report.md](file:///c:/Project/DACNTT/veri-cite/benchmarks/reports/decision_benchmark_report.md)
+- [e2e_benchmark_report.md](file:///c:/Project/DACNTT/veri-cite/benchmarks/reports/e2e_benchmark_report.md)
 
----
+## 3. Danh mục Biểu đồ Phân tích Đính kèm
 
-## 4. Độ Chính xác Nhận diện theo 4 Nhóm Ảo giác Học thuật
-
-| Phân loại Lỗi (Hallucination Type) | Số mẫu Ground Truth | Nhận diện Đúng | Tỷ lệ Chính xác (%) |
-| :--- | :---: | :---: | :---: |
-| **Nguồn Hợp lệ (Control Samples)** | 15 | 15 | **100.0%** |
-| **Type 1: Nguồn Bịa đặt 100% (Fabricated)** | 15 | 15 | **100.0%** |
-| **Type 2: Sai lệch Siêu dữ liệu (Metadata Mismatch)** | 15 | 15 | **100.0%** |
-| **Type 3: Trích dẫn Sai Ngữ cảnh (Context Mismatch)** | 15 | 15 | **100.0%** |
-| **Type 4: Trích dẫn Ma / Mồ côi (Ghost Citation)** | 15 | 15 | **100.0%** |
-
----
-
-## 5. Bảng Phân bổ Thời gian Xử lý theo từng Tầng (Latency Benchmark)
-
-| Tầng Xử lý (Pipeline Stage) | Thời gian Trung bình (ms) | Tỷ trọng Thời gian (%) |
-| :--- | :---: | :---: |
-| **Tầng 1: Trích xuất Layout PDF (PyMuPDF)** | 33.03 ms | 82.8% |
-| **Tầng 1: Phân đoạn & Parse References (Regex)** | 3.84 ms | 9.6% |
-| **Tầng 1: Bóc tách In-Text Claims (Regex/NLP)** | 1.69 ms | 4.2% |
-| **Tầng 1: Ghép cặp Lưỡng phân & Ghost Detection** | 1.28 ms | 3.2% |
-| **Tổng thời gian trung bình mỗi file (Mean Latency)** | **39.9 ms (0.04 s)** | **100.0%** |
-| **Thời gian nhanh nhất (Min)** | 2.19 ms | — |
-| **Thời gian chậm nhất (Max)** | 190.18 ms | — |
-| **Phân vị 95 (P95 Latency)** | 110.71 ms | — |
-
----
-
-## 6. Danh mục Biểu đồ Phân tích (Đính kèm Báo cáo)
-
-1. `confusion_matrix.png`: Heatmap Ma trận nhầm lẫn có hiển thị số lượng và tỷ lệ % chuẩn hóa.
-2. `precision_recall_f1.png`: Biểu đồ so sánh Precision, Recall và F1-Score giữa các lớp nhãn.
-3. `latency_breakdown.png`: Biểu đồ tương quan số trang với độ trễ và tỷ trọng thời gian các tầng.
-4. `error_type_performance.png`: Biểu đồ cột độ chính xác theo 4 loại ảo giác học thuật Type 1–4.
+1. `confusion_matrix.png`: Heatmap Ma trận nhầm lẫn của Decision Engine.
+2. `precision_recall_f1.png`: Biểu đồ cột Precision, Recall và F1 giữa các lớp nhãn.
+3. `latency_breakdown.png`: Biểu đồ phân bổ độ trễ từng tầng xử lý.
+4. `error_type_performance.png`: Biểu đồ độ chính xác theo 4 loại ảo giác học thuật.

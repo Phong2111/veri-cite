@@ -716,3 +716,138 @@ class TestVerificationService:
         assert result.status == VerificationStatus.VERIFIED
         # DOI lookup không được gọi khi DOI is None
         mock_crossref.search_by_title_author.assert_called_once()
+
+
+# ─── Regression Tests: Author Matching & Diacritic Normalization ─────────────
+
+
+class TestAuthorAndDiacriticRegression:
+    """
+    Bộ kiểm thử hồi quy cho:
+    1. 'Ashish Vaswani' ↔ 'Vaswani, Ashish'
+    2. 'Tomas Mikolov' ↔ 'Tomáš Mikolov'
+    3. Cùng first name nhưng khác surname không được match
+    4. Cùng surname nhưng khác full given name không được match
+    5. Initials với tên đầy đủ
+    6. Danh sách nhiều tác giả khác thứ tự
+    7. Tên có dấu tiếng Việt, tiếng Séc và dấu câu
+    """
+
+    def test_vaswani_ashish_order_permutation(self, fuzzy_matcher):
+        """Ashish Vaswani ↔ Vaswani, Ashish phải match."""
+        res1 = fuzzy_matcher.compare_authors(
+            ["Ashish Vaswani"],
+            ["Vaswani, Ashish"],
+        )
+        assert res1.is_match is True
+        assert res1.score >= 0.9
+
+        res2 = fuzzy_matcher.compare_authors(
+            ["Vaswani, Ashish"],
+            ["Ashish Vaswani"],
+        )
+        assert res2.is_match is True
+        assert res2.score >= 0.9
+
+    def test_tomas_mikolov_diacritic_equivalence(self, fuzzy_matcher):
+        """Tomas Mikolov ↔ Tomáš Mikolov phải được nhận diện tương đương."""
+        res = fuzzy_matcher.compare_authors(
+            ["Tomas Mikolov"],
+            ["Tomáš Mikolov"],
+        )
+        assert res.is_match is True
+        assert res.score >= 0.95
+
+    def test_same_first_name_different_surname_no_match(self, fuzzy_matcher):
+        """Cùng first name nhưng khác surname TUYỆT ĐỐI không được match."""
+        res = fuzzy_matcher.compare_authors(
+            ["John Smith"],
+            ["John Doe"],
+        )
+        assert res.is_match is False
+        assert res.score == 0.0
+
+    def test_same_surname_different_given_name_no_match(self, fuzzy_matcher):
+        """Cùng surname nhưng hai bên có full given name khác nhau không được match."""
+        res = fuzzy_matcher.compare_authors(
+            ["John Smith"],
+            ["James Smith"],
+        )
+        assert res.is_match is False
+        assert res.score < 0.5
+
+    def test_initials_with_full_name_controlled_match(self, fuzzy_matcher):
+        """Initials khớp với full name khi cùng family name."""
+        # A. Vaswani ↔ Ashish Vaswani
+        r1 = fuzzy_matcher.compare_authors(
+            ["A. Vaswani"],
+            ["Ashish Vaswani"],
+        )
+        assert r1.is_match is True
+        assert r1.score >= 0.9
+
+        # Vaswani, A. ↔ Vaswani, Ashish
+        r2 = fuzzy_matcher.compare_authors(
+            ["Vaswani, A."],
+            ["Vaswani, Ashish"],
+        )
+        assert r2.is_match is True
+        assert r2.score >= 0.9
+
+        # Khác initials không được match: B. Vaswani vs Ashish Vaswani
+        r3 = fuzzy_matcher.compare_authors(
+            ["B. Vaswani"],
+            ["Ashish Vaswani"],
+        )
+        assert r3.is_match is False
+
+    def test_multi_author_order_independent(self, fuzzy_matcher):
+        """Danh sách nhiều tác giả khác thứ tự vẫn khớp."""
+        local = ["Ashish Vaswani", "Noam Shazeer", "Jakob Uszkoreit"]
+        external = ["Uszkoreit, Jakob", "Vaswani, Ashish", "Shazeer, Noam"]
+
+        res = fuzzy_matcher.compare_authors(local, external)
+        assert res.is_match is True
+        assert res.score >= 0.95
+
+    def test_vietnamese_diacritics_and_variants(self, fuzzy_matcher):
+        """Tác giả tiếng Việt có dấu và không dấu, đảo thứ tự họ tên."""
+        r1 = fuzzy_matcher.compare_authors(
+            ["Nguyễn Văn An"],
+            ["Nguyen Van An"],
+        )
+        assert r1.is_match is True
+        assert r1.score >= 0.95
+
+        r2 = fuzzy_matcher.compare_authors(
+            ["Võ Hoàng Phong"],
+            ["Vo Hoang Phong"],
+        )
+        assert r2.is_match is True
+
+        r3 = fuzzy_matcher.compare_authors(
+            ["Nguyễn Văn An"],
+            ["Nguyen, V. A."],
+        )
+        assert r3.is_match is True
+
+        # Khác họ tiếng Việt không match
+        r4 = fuzzy_matcher.compare_authors(
+            ["Nguyễn Văn An"],
+            ["Trần Văn An"],
+        )
+        assert r4.is_match is False
+
+    def test_metadata_full_match_with_accent_and_reorder(self, fuzzy_matcher):
+        """Tổng thể compare_metadata cho kết quả FULL_MATCH khi khác dấu/thứ tự."""
+        res = fuzzy_matcher.compare_metadata(
+            local_title="Distributed Representations of Words and Phrases",
+            local_authors=["Tomas Mikolov", "Ilya Sutskever"],
+            local_year=2013,
+            external_title="Distributed Representations of Words and Phrases",
+            external_authors=["Tomáš Mikolov", "Sutskever, Ilya"],
+            external_year=2013,
+        )
+        assert res.match_level == MatchLevel.FULL_MATCH
+        assert res.author_match.is_match is True
+

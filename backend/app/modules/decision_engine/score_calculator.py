@@ -28,9 +28,9 @@ class ScoreCalculator:
     """
 
     # Trọng số trừ điểm cho từng loại vi phạm
-    PENALTY_HALLUCINATED: float = 25.0
+    PENALTY_HALLUCINATED: float = 15.0
     PENALTY_GHOST_FORWARD: float = 20.0
-    PENALTY_CONTEXT_SUSPICIOUS: float = 10.0
+    PENALTY_CONTEXT_SUSPICIOUS: float = 5.0
     PENALTY_METADATA_MISMATCH: float = 5.0
     PENALTY_ORPHAN_BACKWARD: float = 3.0
     PENALTY_UNVERIFIABLE: float = 2.0

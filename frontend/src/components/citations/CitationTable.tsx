@@ -29,6 +29,8 @@ export const CitationTable: React.FC<CitationTableProps> = ({
         return (
           c.marker.toLowerCase().includes(q) ||
           c.title.toLowerCase().includes(q) ||
+          (c.primaryAuthor && c.primaryAuthor.toLowerCase().includes(q)) ||
+          (c.displayAuthor && c.displayAuthor.toLowerCase().includes(q)) ||
           c.authors.some((a) => a.toLowerCase().includes(q)) ||
           (c.doi && c.doi.toLowerCase().includes(q)) ||
           c.citationText.toLowerCase().includes(q)
@@ -172,7 +174,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                           {citation.marker}
                         </div>
                         <div className="text-2xs mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
-                          {citation.authors.join(', ')}{citation.year ? ` (${citation.year})` : ''}
+                          {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` (${citation.year})` : ''}
                         </div>
                       </td>
 

@@ -50,6 +50,10 @@ export interface Citation {
   marker: string; // e.g. [1] or (Vaswani et al., 2017)
   citationText: string;
   authors: string[];
+  primaryAuthor?: string; // Tác giả đầu tiên của reference
+  displayAuthor?: string; // Tác giả hiển thị rút gọn (kèm fallback)
+  matchedPrimaryAuthor?: string; // Tác giả đầu tiên của paper tìm được trong CSDL
+  matchedAuthors?: string[];
   year?: number;
   title: string;
   venue?: string;
@@ -63,7 +67,13 @@ export interface Citation {
   apiSource?: string;
   metadataSimilarity?: number; // 0.0 - 1.0 (e.g. 0.92)
   semanticSimilarity?: number; // 0.0 - 1.0 (e.g. 0.43)
+  similarityThreshold?: number; // e.g. 0.45 from backend settings
+  similarityHighThreshold?: number; // e.g. 0.65 from backend settings
   nliLabel?: 'entailment' | 'neutral' | 'contradiction';
+  nliEntailmentProb?: number; // 0.0 - 1.0
+  nliContradictionProb?: number; // 0.0 - 1.0
+  contextStatus?: string; // e.g. UNVERIFIABLE_NO_ABSTRACT | VERIFIED | CONTRADICTION
+  languageWarning?: string;
   confidence: number;
 
   // Human explanations

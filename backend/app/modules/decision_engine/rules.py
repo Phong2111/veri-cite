@@ -245,24 +245,26 @@ class NeuroSymbolicRuleEngine:
         # ---------------------------------------------------------------------
         # 5. RULE_05_CONTEXT_MISMATCH (Trích dẫn sai ngữ cảnh - Type 3)
         # ---------------------------------------------------------------------
-        # Áp dụng khi nguồn có thật, nhưng kiểm tra ngữ nghĩa giữa câu khẳng định (claim) và abstract bị lệch
-        if s_res is not None:
+        # Áp dụng khi nguồn có thật, nhưng kiểm tra ngữ nghĩa giữa câu khẳng định (claim) và abstract bị lệch.
+        # CHỈ áp dụng khi s_res có thể áp dụng (is_applicable=True, có abstract và có claim).
+        # Tuyệt đối không quy kết Type 3 khi thiếu abstract hoặc thiếu claim (khi đó là thiếu bằng chứng/unverifiable).
+        if s_res is not None and getattr(s_res, "is_applicable", True):
             sim_score = s_res.similarity_score
             has_contradiction = bool(nli_res and nli_res.label == "contradiction" and nli_res.contradiction_prob >= 0.6)
             is_low_sim = sim_score < self.sim_low_threshold
 
             if has_contradiction or is_low_sim:
                 reason = (
-                    f"Nội dung trích dẫn mâu thuẫn trực tiếp với abstract của bài báo gốc (NLI Contradiction: {nli_res.contradiction_prob:.2f})."
+                    f"Nội dung trích dẫn mâu thuẫn trực tiếp với tóm tắt của bài báo gốc (NLI Contradiction: {nli_res.contradiction_prob:.2f})."
                     if has_contradiction
-                    else f"Độ tương đồng ngữ nghĩa giữa câu trích dẫn và abstract quá thấp ({sim_score:.2f} < {self.sim_low_threshold})."
+                    else f"Độ tương đồng ngữ nghĩa (cosine similarity) giữa câu trích dẫn và abstract quá thấp ({sim_score:.2f} < {self.sim_low_threshold})."
                 )
                 return RuleDecision(
                     verdict=VerificationStatus.SUSPICIOUS,
                     error_type=ErrorType.TYPE_3_CONTEXT,
                     rule_id=self.RULE_CONTEXT_MISMATCH,
                     rule_name="Contextual Distortion / Citation Out of Context (Type 3)",
-                    confidence=0.85 if has_contradiction else 0.80,
+                    confidence=0.88 if has_contradiction else 0.80,
                     primary_reason=reason,
                     matched_conditions=[
                         f"similarity_score={sim_score:.3f}",
@@ -273,7 +275,9 @@ class NeuroSymbolicRuleEngine:
                         "ref_id": ref.ref_id,
                         "similarity_score": sim_score,
                         "nli_label": nli_res.label if nli_res else None,
+                        "nli_contradiction_prob": nli_res.contradiction_prob if nli_res else None,
                         "best_matching_chunk": s_res.best_matching_chunk,
+                        "language_detected": getattr(s_res, "language_detected", None),
                     },
                 )
             elif sim_score < self.sim_high_threshold:
@@ -286,7 +290,10 @@ class NeuroSymbolicRuleEngine:
                         rule_id=self.RULE_CONTEXT_MISMATCH,
                         rule_name="Weak Contextual Support (Type 3)",
                         confidence=0.75,
-                        primary_reason=f"Độ tương đồng ngữ nghĩa ở mức trung bình ({sim_score:.2f}) và không đủ bằng chứng suy diễn từ abstract (NLI Neutral).",
+                        primary_reason=(
+                            f"Độ tương đồng ngữ nghĩa ở mức trung bình ({sim_score:.2f}) "
+                            f"và mô hình NLI không tìm thấy đủ bằng chứng suy diễn từ abstract (NLI Neutral, entailment prob: {nli_res.entailment_prob:.2f})."
+                        ),
                         matched_conditions=[
                             f"threshold_low <= {sim_score:.3f} < threshold_high",
                             "nli_label == neutral",
@@ -295,6 +302,7 @@ class NeuroSymbolicRuleEngine:
                             "ref_id": ref.ref_id,
                             "similarity_score": sim_score,
                             "nli_label": nli_res.label,
+                            "nli_entailment_prob": nli_res.entailment_prob,
                             "best_matching_chunk": s_res.best_matching_chunk,
                         },
                     )
@@ -318,10 +326,24 @@ class NeuroSymbolicRuleEngine:
         # 7. RULE_07_VERIFIED (Hợp lệ hoàn toàn)
         # ---------------------------------------------------------------------
         confidence = 0.95
-        if s_res and s_res.similarity_score >= self.sim_high_threshold:
+        is_context_checked = s_res is not None and getattr(s_res, "is_applicable", True)
+        if is_context_checked and s_res.similarity_score >= self.sim_high_threshold:
             confidence = min(0.99, 0.90 + s_res.similarity_score * 0.1)
         elif v_res and v_res.confidence:
             confidence = v_res.confidence
+
+        primary_reason = "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và nội dung trích dẫn hoàn toàn phù hợp."
+        if s_res and not getattr(s_res, "is_applicable", True):
+            if getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_ABSTRACT":
+                primary_reason = (
+                    "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và siêu dữ liệu chính xác. "
+                    "Lưu ý: Không thể đối soát ngữ cảnh nội dung do cơ sở dữ liệu không cung cấp bản tóm tắt (abstract)."
+                )
+            elif getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_CLAIM":
+                primary_reason = (
+                    "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và siêu dữ liệu chính xác. "
+                    "Lưu ý: Không tìm thấy câu khẳng định trong thân bài để đối soát ngữ cảnh."
+                )
 
         return RuleDecision(
             verdict=VerificationStatus.VERIFIED,
@@ -329,15 +351,16 @@ class NeuroSymbolicRuleEngine:
             rule_id=self.RULE_VERIFIED,
             rule_name="Verified Authentic Citation",
             confidence=confidence,
-            primary_reason="Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và nội dung trích dẫn hoàn toàn phù hợp.",
+            primary_reason=primary_reason,
             matched_conditions=[
                 "source_exists == True",
                 "metadata_match == High",
-                f"similarity_score_pass" if s_res else "no_context_violations",
+                "similarity_score_pass" if is_context_checked else "context_check_skipped_or_insufficient_data",
             ],
             metadata={
                 "ref_id": ref.ref_id,
                 "api_source": v_res.matched_record.source.value if (v_res and v_res.matched_record) else None,
-                "similarity_score": s_res.similarity_score if s_res else None,
+                "similarity_score": s_res.similarity_score if (s_res and is_context_checked) else None,
+                "context_status": getattr(s_res, "context_status", None) if s_res else None,
             },
         )

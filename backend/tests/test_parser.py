@@ -218,3 +218,18 @@ class TestPDFExtractor:
         assert refs == ""
         assert body == "A short essay without any bibliography."
 
+    def test_parse_author_list_full_name_and_order_regression(self):
+        """Kiểm tra không bị cắt lẻ tên 'Vaswani, Ashish' thành hai tác giả."""
+        parser = ReferenceListParser()
+        assert parser._parse_author_list("Vaswani, Ashish") == ["Vaswani, Ashish"]
+        assert parser._parse_author_list("Ashish Vaswani") == ["Ashish Vaswani"]
+        assert parser._parse_author_list("Tomas Mikolov") == ["Tomas Mikolov"]
+        assert parser._parse_author_list("Tomáš Mikolov") == ["Tomáš Mikolov"]
+
+        multi = parser._parse_author_list("Vaswani, Ashish, Shazeer, Noam, and Uszkoreit, Jakob")
+        assert multi == ["Vaswani, Ashish", "Shazeer, Noam", "Uszkoreit, Jakob"]
+
+        semi = parser._parse_author_list("Mikolov, Tomas; Sutskever, Ilya; Chen, Kai")
+        assert semi == ["Mikolov, Tomas", "Sutskever, Ilya", "Chen, Kai"]
+
+

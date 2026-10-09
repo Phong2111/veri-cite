@@ -262,20 +262,23 @@ class DocumentPipelineService:
         else:
             for n_idx, (ref_id, abstract_text, primary_claim) in enumerate(neuro_candidates):
                 try:
-                    s_res = self.similarity_checker.compute_similarity(
+                    s_res = self.similarity_checker.compute_similarity_chunked(
                         claim=primary_claim,
                         abstract=abstract_text,
                     )
                     similarity_results[ref_id] = s_res
 
+                    # Chạy NLI kiểm tra suy diễn/mâu thuẫn khi claim có liên quan chủ đề (>= threshold_low)
+                    # Giúp phát hiện cả:
+                    # 1. Mâu thuẫn sự thật (contradiction) dù cosine cao (lexical overlap lớn nhưng claim sai)
+                    # 2. Mức độ hỗ trợ thực tế (entailment vs neutral) trong vùng xám
                     if (
                         self.nli_checker
-                        and self.similarity_checker._threshold_low
-                        <= s_res.similarity_score
-                        < self.similarity_checker._threshold_high
+                        and s_res.similarity_score >= self.similarity_checker._threshold_low
                     ):
+                        nli_premise = s_res.best_matching_chunk or abstract_text
                         nli_res = self.nli_checker.check_entailment(
-                            premise=abstract_text,
+                            premise=nli_premise,
                             hypothesis=primary_claim,
                         )
                         nli_results[ref_id] = nli_res
