@@ -29,6 +29,13 @@
   --accent-bg:      rgba(255,255,255,0.08);
   --accent-border:  rgba(255,255,255,0.14);
 
+  /* Admin accent: amber — visually distinct from user layout */
+  --admin-accent:        #f59e0b;
+  --admin-accent-bg:     rgba(245, 158, 11, 0.08);
+  --admin-accent-border: rgba(245, 158, 11, 0.22);
+  --admin-accent-text:   #fbbf24;
+  --admin-accent-muted:  rgba(245, 158, 11, 0.45);
+
   /* Semantic status — vibrant for data legibility */
   --status-verified:    #4ade80;
   --status-suspicious:  #fbbf24;
@@ -67,6 +74,13 @@
   --accent:         #09090b;
   --accent-bg:      rgba(0,0,0,0.05);
   --accent-border:  rgba(0,0,0,0.10);
+
+  /* Admin accent: amber (same hue, adjusted for light bg) */
+  --admin-accent:        #d97706;
+  --admin-accent-bg:     rgba(217, 119, 6, 0.08);
+  --admin-accent-border: rgba(217, 119, 6, 0.22);
+  --admin-accent-text:   #b45309;
+  --admin-accent-muted:  rgba(217, 119, 6, 0.40);
 
   /* Status colors: slightly deeper for legibility on white */
   --status-verified:    #16a34a;

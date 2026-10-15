@@ -5,7 +5,7 @@ Analysis endpoints — documents, history, settings, auth with real JWT.
 import logging
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -191,15 +191,22 @@ class RegisterRequest(BaseModel):
     summary="Login and obtain real JWT access token",
     tags=["Auth"],
 )
-async def login(body: LoginRequest):
+async def login(body: LoginRequest, request: Request):
     """
     Authenticate user credentials with bcrypt and return a signed JWT Bearer token.
     """
     logger.info("Login attempt for email: %s", body.email)
     store = get_document_store()
+    ip = request.client.host if request.client else "127.0.0.1"
+
     user = store.get_user_by_email(body.email)
     if not user:
         logger.warning("Login failed: User with email %s not found in database", body.email)
+        store.log_audit(
+            action="LOGIN_FAIL",
+            detail=f"Failed login attempt: email not found ({body.email})",
+            ip=ip,
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -207,11 +214,43 @@ async def login(body: LoginRequest):
         )
     if not verify_password(body.password, user.hashed_password):
         logger.warning("Login failed: Password mismatch for email %s", body.email)
+        store.log_audit(
+            action="LOGIN_FAIL",
+            user_id=user.id,
+            user_name=user.name,
+            detail=f"Failed login attempt: incorrect password for {body.email}",
+            ip=ip,
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if getattr(user, "status", "active") == "locked":
+        store.log_audit(
+            action="LOGIN_FAIL",
+            user_id=user.id,
+            user_name=user.name,
+            detail=f"Blocked login attempt for locked account: {body.email}",
+            ip=ip,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is locked. Please contact administrator.",
+        )
+
+    store.update_last_login(user.id)
+    store.log_audit(
+        action="LOGIN_SUCCESS",
+        user_id=user.id,
+        user_name=user.name,
+        target_type="USER",
+        target_id=user.id,
+        target_label=user.name,
+        detail="User signed in successfully",
+        ip=ip,
+    )
 
     access_token = create_access_token(
         data={"sub": user.id, "email": user.email, "role": user.role}
@@ -226,11 +265,13 @@ async def login(body: LoginRequest):
     summary="Register a new researcher account and return JWT access token",
     tags=["Auth"],
 )
-async def register(body: RegisterRequest):
+async def register(body: RegisterRequest, request: Request):
     """
     Register a new user with bcrypt-hashed password and return JWT Bearer token.
     """
     store = get_document_store()
+    ip = request.client.host if request.client else "127.0.0.1"
+
     existing = store.get_user_by_email(body.email)
     if existing:
         raise HTTPException(
@@ -258,6 +299,17 @@ async def register(body: RegisterRequest):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
+
+    store.log_audit(
+        action="REGISTER",
+        user_id=new_user.id,
+        user_name=new_user.name,
+        target_type="USER",
+        target_id=new_user.id,
+        target_label=new_user.name,
+        detail="New user account registered",
+        ip=ip,
+    )
 
     access_token = create_access_token(
         data={"sub": new_user.id, "email": new_user.email, "role": new_user.role}

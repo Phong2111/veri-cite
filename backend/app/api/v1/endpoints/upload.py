@@ -294,6 +294,16 @@ async def upload_and_analyze(
     doc_store = get_document_store()
     doc_store.save_document(doc_item, user_id=current_user.id)
     doc_store.save_report(report_resp)
+    doc_store.log_audit(
+        action="UPLOAD_DOCUMENT",
+        user_id=current_user.id,
+        user_name=current_user.name,
+        target_type="DOCUMENT",
+        target_id=doc_item.id,
+        target_label=doc_item.filename,
+        detail=f"Uploaded and analyzed {doc_item.filename} ({doc_item.fileSize}). Integrity: {doc_item.integrityScore}%",
+        ip=request.client.host if request.client else "127.0.0.1",
+    )
 
     logger.info(
         "Analysis completed: %s | Score: %d | Citations: %d",
