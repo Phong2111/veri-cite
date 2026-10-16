@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
+import { CoAuthorChip } from './CoAuthorChip';
 import { Input } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -173,8 +174,15 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                         <div className="font-medium transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
                           {citation.marker}
                         </div>
-                        <div className="text-2xs mt-0.5 line-clamp-1" style={{ color: 'var(--text-muted)' }}>
-                          {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` (${citation.year})` : ''}
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          <span className="text-2xs line-clamp-1" style={{ color: 'var(--text-muted)' }}>
+                            {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` (${citation.year})` : ''}
+                          </span>
+                          <CoAuthorChip
+                            authors={citation.authors}
+                            primaryAuthor={citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : null)}
+                            size="xs"
+                          />
                         </div>
                       </td>
 

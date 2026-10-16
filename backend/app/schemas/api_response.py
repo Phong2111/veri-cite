@@ -125,6 +125,8 @@ class UserResponse(BaseModel):
     avatar: Optional[str] = None
     role: str = "lecturer"
     department: str = "Faculty of IT"
+    status: str = "active"
+    last_login: Optional[str] = None
     access_token: Optional[str] = None
     token_type: Optional[str] = "bearer"
 
@@ -147,6 +149,8 @@ class UserInDB(BaseModel):
     avatar: Optional[str] = None
     role: str = "lecturer"
     department: str = "Faculty of Information Technology"
+    status: str = "active"
+    last_login: Optional[str] = None
     created_at: Optional[str] = None
 
     def to_response(self, access_token: Optional[str] = None) -> UserResponse:
@@ -157,6 +161,8 @@ class UserInDB(BaseModel):
             avatar=self.avatar,
             role=self.role,
             department=self.department,
+            status=self.status,
+            last_login=self.last_login,
             access_token=access_token,
             token_type="bearer" if access_token else None,
         )

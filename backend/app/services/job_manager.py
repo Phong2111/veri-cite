@@ -100,6 +100,28 @@ class JobManager:
         with self._state_lock:
             return self._jobs.get(job_id)
 
+    def list_jobs(self) -> List[JobState]:
+        """Liệt kê toàn bộ background jobs hiện có."""
+        with self._state_lock:
+            return list(self._jobs.values())
+
+    def cancel_job(self, job_id: str) -> bool:
+        """Hủy một background job đang chạy."""
+        now = datetime.now(timezone.utc).isoformat()
+        payload = None
+        with self._state_lock:
+            state = self._jobs.get(job_id)
+            if not state:
+                return False
+            state.status = "cancelled"
+            state.message = "Job cancelled by administrator."
+            state.updated_at = now
+            state.completed_at = now
+            payload = state.to_dict()
+        self._broadcast(job_id, payload)
+        logger.info("Job %s cancelled by admin", job_id)
+        return True
+
     def update_progress(
         self,
         job_id: str,

@@ -4,7 +4,7 @@ API v1 Router — mount tất cả endpoint routers.
 
 from fastapi import APIRouter
 
-from backend.app.api.v1.endpoints import analysis, jobs, reports, upload
+from backend.app.api.v1.endpoints import admin, analysis, jobs, reports, upload
 
 api_router = APIRouter()
 
@@ -19,3 +19,6 @@ api_router.include_router(reports.router)
 
 # Documents, history, settings, auth
 api_router.include_router(analysis.router)
+
+# Admin Panel
+api_router.include_router(admin.router)

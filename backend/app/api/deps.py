@@ -98,6 +98,12 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        if getattr(user, "status", "active") == "locked":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is locked. Please contact administrator.",
+            )
+
         return user.to_response(access_token=token)
 
     if settings.AUTH_REQUIRED:
@@ -108,6 +114,20 @@ async def get_current_user(
         )
 
     return _DEMO_USER
+
+
+async def get_current_admin_user(
+    current_user: UserResponse = Depends(get_current_user),
+) -> UserResponse:
+    """
+    Ensure that the authenticated user has administrative privileges (role == 'admin').
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required to access this resource",
+        )
+    return current_user
 
 
 # ─── Settings (mutable, in-memory — thesis scope) ──────────────────────────

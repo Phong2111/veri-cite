@@ -1,0 +1,345 @@
+import React, { useEffect, useState } from 'react';
+import {
+  TrendingDown,
+  Download,
+  Building,
+  Award,
+  Percent,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  BarChart,
+  Bar,
+  Legend,
+} from 'recharts';
+import { adminApi } from '../../services/adminApi';
+import { AnalyticsData } from '../../types/admin';
+
+export const AdminAnalytics: React.FC = () => {
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [timeRange, setTimeRange] = useState<'30d' | '90d' | '1y'>('90d');
+
+  useEffect(() => {
+    adminApi
+      .getAnalytics()
+      .then((res) => {
+        setData(res);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const handleExportData = () => {
+    if (!data) return;
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vericite_analytics_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (loading || !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+        <div
+          className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
+          style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
+        />
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Aggregating system analytics…
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            System Analytics & Research Integrity Metrics
+          </h1>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            Longitudinal trends in hallucination rates, departmental breakdowns, and integrity score distributions.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Time range picker */}
+          <div
+            className="flex items-center p-1 rounded-lg border text-xs"
+            style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+          >
+            {(['30d', '90d', '1y'] as const).map((r) => (
+              <button
+                key={r}
+                onClick={() => setTimeRange(r)}
+                className="px-2.5 py-1 rounded-md font-medium transition-all"
+                style={{
+                  background: timeRange === r ? 'var(--bg-elevated)' : 'transparent',
+                  color: timeRange === r ? 'var(--text-primary)' : 'var(--text-muted)',
+                }}
+              >
+                {r === '30d' ? '30 Days' : r === '90d' ? '90 Days' : '1 Year'}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={handleExportData}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all hover:opacity-90"
+            style={{
+              background: 'var(--bg-card)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Metrics</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Row 1: Charts (Hallucination Rate Trend + Distribution Histogram) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Chart 1: Hallucination Rate Trend */}
+        <div
+          className="rounded-xl p-5 border space-y-4"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <TrendingDown className="w-4 h-4 text-emerald-400" /> Hallucination Rate Over Time (%)
+              </h2>
+              <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Monthly percentage of citations flagged as fabricated
+              </p>
+            </div>
+            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800 px-2 py-0.5 rounded">
+              -4.9% vs Aug
+            </span>
+          </div>
+
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={data.hallucinationTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <XAxis dataKey="date" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
+                <YAxis
+                  stroke="var(--text-muted)"
+                  fontSize={11}
+                  tickLine={false}
+                  domain={[0, 15]}
+                  tickFormatter={(v: number) => `${v}%`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    color: 'var(--text-primary)',
+                  }}
+                  formatter={(val: any) => [`${val}%`, 'Hallucination Rate']}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="rate"
+                  stroke="#f87171"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: '#f87171' }}
+                  activeDot={{ r: 6 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Chart 2: Integrity Score Distribution */}
+        <div
+          className="rounded-xl p-5 border space-y-4"
+          style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                <Percent className="w-4 h-4 text-amber-400" /> Document Integrity Distribution
+              </h2>
+              <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Number of analyzed research works across integrity brackets
+              </p>
+            </div>
+          </div>
+
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.integrityDistribution}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <XAxis dataKey="range" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
+                <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    color: 'var(--text-primary)',
+                  }}
+                  formatter={(val: any) => [val, 'Documents']}
+                />
+                <Bar dataKey="count" fill="var(--admin-accent)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Department Breakdown Stacked Bar Chart */}
+      <div
+        className="rounded-xl p-5 border space-y-4"
+        style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+      >
+        <div>
+          <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <Building className="w-4 h-4 text-amber-400" /> Citations Breakdown by Academic Faculty
+          </h2>
+          <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            Comparative ratio of verified, suspicious, and hallucinated citations across departments
+          </p>
+        </div>
+
+        <div className="h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data.byDepartment}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+              <XAxis dataKey="department" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
+              <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} />
+              <Tooltip
+                contentStyle={{
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-strong)',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
+              <Bar dataKey="verified" name="Verified" fill="var(--status-verified)" stackId="a" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="suspicious" name="Suspicious" fill="var(--status-suspicious)" stackId="a" />
+              <Bar dataKey="hallucinated" name="Hallucinated" fill="var(--status-hallucinated)" stackId="a" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Row 3: Top Users Leaderboard */}
+      <div
+        className="rounded-xl overflow-hidden border"
+        style={{ background: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
+      >
+        <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Top Active Researchers & Authors
+            </h2>
+          </div>
+          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Ranked by total documents submitted
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr
+                className="text-left font-medium border-b"
+                style={{
+                  background: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <th className="py-2.5 px-4 w-12 text-center">Rank</th>
+                <th className="py-2.5 px-3">Researcher</th>
+                <th className="py-2.5 px-3">Faculty / Department</th>
+                <th className="py-2.5 px-3 text-center">Documents</th>
+                <th className="py-2.5 px-3 text-right">Avg Integrity Score</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+              {data.topUsers.map((user) => (
+                <tr
+                  key={user.rank}
+                  className="hover:bg-white/[0.02] transition-colors"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <td className="py-3 px-4 text-center">
+                    <span
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full font-mono text-2xs font-bold ${
+                        user.rank === 1
+                          ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
+                          : user.rank === 2
+                            ? 'bg-zinc-400/20 text-zinc-300 border border-zinc-400/30'
+                            : user.rank === 3
+                              ? 'bg-amber-700/20 text-amber-600 border border-amber-700/30'
+                              : 'text-zinc-500'
+                      }`}
+                    >
+                      {user.rank}
+                    </span>
+                  </td>
+
+                  <td className="py-3 px-3">
+                    <span className="font-semibold text-xs text-white block">{user.name}</span>
+                    <span className="text-3xs text-zinc-400 font-mono">{user.email}</span>
+                  </td>
+
+                  <td className="py-3 px-3">
+                    <span className="text-zinc-300">{user.department}</span>
+                  </td>
+
+                  <td className="py-3 px-3 text-center font-mono font-semibold text-zinc-200">
+                    {user.documentCount}
+                  </td>
+
+                  <td className="py-3 px-3 text-right">
+                    <span
+                      className="font-mono font-bold px-2 py-0.5 rounded text-2xs"
+                      style={{
+                        color:
+                          user.avgIntegrity >= 80
+                            ? 'var(--status-verified)'
+                            : user.avgIntegrity >= 65
+                              ? 'var(--status-suspicious)'
+                              : 'var(--status-hallucinated)',
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                      }}
+                    >
+                      {user.avgIntegrity}%
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminAnalytics;

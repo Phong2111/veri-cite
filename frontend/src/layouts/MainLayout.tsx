@@ -198,6 +198,26 @@ export const MainLayout: React.FC = () => {
             </span>
           </button>
 
+          {currentUser.role === 'admin' && (
+            <NavLink
+              to="/admin"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg mb-2 text-xs font-medium transition-all hover:opacity-90"
+              style={{
+                background: 'var(--admin-accent-bg)',
+                border: '1px solid var(--admin-accent-border)',
+                color: 'var(--admin-accent-text)',
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <Shield className="w-3.5 h-3.5" />
+                <span>Admin Console</span>
+              </div>
+              <span className="text-3xs font-mono px-1 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                PRO
+              </span>
+            </NavLink>
+          )}
+
           <div
             className="flex items-center gap-2.5 px-2 py-2 rounded-lg"
             style={{ background: 'rgba(128,128,128,0.05)', border: '1px solid var(--border-subtle)' }}
