@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
+import { CoAuthorChip } from './CoAuthorChip';
 import { Button } from '../ui/Button';
 
 interface CitationDetailDrawerProps {
@@ -168,9 +169,16 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
               <h3 className="text-sm font-semibold leading-snug" style={{ color: 'var(--text-primary)' }}>
                 {citation.title}
               </h3>
-              <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` · ${citation.year}` : ''}
-              </p>
+              <div className="mt-1 flex items-center gap-2 flex-wrap">
+                <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` · ${citation.year}` : ''}
+                </p>
+                <CoAuthorChip
+                  authors={citation.authors}
+                  primaryAuthor={citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : null)}
+                  size="sm"
+                />
+              </div>
               {citation.venue && (
                 <p className="text-2xs italic mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {citation.venue}
