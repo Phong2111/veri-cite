@@ -47,6 +47,10 @@ class CrossRefClient(AcademicAPIClient):
         self._last_request_time: float = 0.0
         self._rate_lock = threading.Lock()
 
+        self.reconfigure()
+
+    def reconfigure(self) -> None:
+        """Áp dụng lại mailto (polite pool) từ settings khi admin đổi cấu hình."""
         # Polite pool: thêm mailto vào User-Agent
         mailto = self._settings.CROSSREF_MAILTO
         self._headers: Dict[str, str] = {

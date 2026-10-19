@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   TrendingDown,
   Download,
@@ -19,22 +19,16 @@ import {
   Legend,
 } from 'recharts';
 import { adminApi } from '../../services/adminApi';
-import { AnalyticsData } from '../../types/admin';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
 
 export const AdminAnalytics: React.FC = () => {
-  const [data, setData] = useState<AnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState<'30d' | '90d' | '1y'>('90d');
-
-  useEffect(() => {
-    adminApi
-      .getAnalytics()
-      .then((res) => {
-        setData(res);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+  const [timeRange, setTimeRange] = useState<'30d' | '90d' | '1y'>('30d');
+  const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData(
+    (signal) => adminApi.getAnalytics(timeRange, signal),
+    [timeRange],
+    { intervalMs: 30000, topics: ['documents'] },
+  );
 
   const handleExportData = () => {
     if (!data) return;
@@ -43,24 +37,40 @@ export const AdminAnalytics: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vericite_analytics_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `vericite_analytics_${timeRange}_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  if (loading || !data) {
+  if (!data) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-        <div
-          className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
-          style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
-        />
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Aggregating system analytics…
-        </p>
+        {error && !loading ? (
+          <>
+            <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>⚠️ {error}</p>
+            <button onClick={refresh} className="px-3 py-1.5 rounded-lg text-xs border" style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}>
+              Retry
+            </button>
+          </>
+        ) : (
+          <>
+            <div
+              className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
+              style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
+            />
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Aggregating system analytics…
+            </p>
+          </>
+        )}
       </div>
     );
   }
+
+  const maxRate = Math.max(0, ...data.hallucinationTrend.map((p) => p.rate));
+  const yMax = Math.max(5, Math.ceil((maxRate * 1.2) / 5) * 5);
+  const delta = data.trendDelta;
+  const prevLabel = timeRange === '30d' ? 'prev. 30 days' : timeRange === '90d' ? 'prev. 90 days' : 'prev. year';
 
   return (
     <div className="space-y-6">
@@ -75,7 +85,14 @@ export const AdminAnalytics: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 flex-wrap">
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={refresh}
+            error={error}
+            intervalSec={30}
+          />
           {/* Time range picker */}
           <div
             className="flex items-center p-1 rounded-lg border text-xs"
@@ -124,12 +141,23 @@ export const AdminAnalytics: React.FC = () => {
                 <TrendingDown className="w-4 h-4 text-emerald-400" /> Hallucination Rate Over Time (%)
               </h2>
               <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Monthly percentage of citations flagged as fabricated
+                {timeRange === '1y' ? 'Monthly' : 'Daily'} percentage of citations flagged as fabricated
               </p>
             </div>
-            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800 px-2 py-0.5 rounded">
-              -4.9% vs Aug
-            </span>
+            {delta != null ? (
+              <span
+                className="font-mono text-xs font-bold px-2 py-0.5 rounded border"
+                style={{
+                  color: delta <= 0 ? 'var(--status-verified)' : 'var(--status-hallucinated)',
+                  background: delta <= 0 ? 'var(--status-verified-bg)' : 'var(--status-hallucinated-bg)',
+                  borderColor: delta <= 0 ? 'var(--status-verified-border)' : 'var(--status-hallucinated-border)',
+                }}
+              >
+                {delta > 0 ? '+' : ''}{delta} pts vs {prevLabel}
+              </span>
+            ) : (
+              <span className="font-mono text-2xs" style={{ color: 'var(--text-xmuted)' }}>No prior-period data</span>
+            )}
           </div>
 
           <div className="h-64">
@@ -141,7 +169,7 @@ export const AdminAnalytics: React.FC = () => {
                   stroke="var(--text-muted)"
                   fontSize={11}
                   tickLine={false}
-                  domain={[0, 15]}
+                  domain={[0, yMax]}
                   tickFormatter={(v: number) => `${v}%`}
                 />
                 <Tooltip
@@ -159,7 +187,7 @@ export const AdminAnalytics: React.FC = () => {
                   dataKey="rate"
                   stroke="#f87171"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#f87171' }}
+                  dot={data.hallucinationTrend.length > 31 ? false : { r: 3, fill: '#f87171' }}
                   activeDot={{ r: 6 }}
                 />
               </LineChart>

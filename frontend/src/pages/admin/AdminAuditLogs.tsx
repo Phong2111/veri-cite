@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollText,
   Search,
@@ -18,7 +18,9 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
-import { AuditLog, AuditAction } from '../../types/admin';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
+import { AuditAction } from '../../types/admin';
 
 const getActionIcon = (action: AuditAction) => {
   switch (action) {
@@ -54,58 +56,77 @@ const getActionIcon = (action: AuditAction) => {
 };
 
 export const AdminAuditLogs: React.FC = () => {
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [actionFilter, setActionFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
-  const [pageSize] = useState(15);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 15;
+  const [exporting, setExporting] = useState(false);
 
-  const fetchLogs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getAuditLogs({
-        search: search.trim() || undefined,
-        action: actionFilter !== 'all' ? actionFilter : undefined,
-        page,
-        pageSize,
-      });
-      setLogs(res.items);
-      setTotal(res.total);
-      setTotalPages(res.totalPages);
-    } catch {
-      setLogs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, actionFilter, page, pageSize]);
+  const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData(
+    (signal) =>
+      adminApi.getAuditLogs(
+        {
+          search: debouncedSearch || undefined,
+          action: actionFilter !== 'all' ? actionFilter : undefined,
+          page,
+          pageSize,
+        },
+        signal,
+      ),
+    [debouncedSearch, actionFilter, page],
+    { intervalMs: 10000, topics: ['audit'] },
+  );
+  const logs = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  const handleExportCSV = () => {
-    if (logs.length === 0) return;
-    const headers = ['ID', 'Action', 'Actor', 'Target', 'Detail', 'IP', 'Timestamp'];
-    const rows = logs.map((l) => [
-      l.id,
-      l.action,
-      `"${l.userName || 'System'}"`,
-      `"${l.targetLabel || ''}"`,
-      `"${(l.detail || '').replace(/"/g, '""')}"`,
-      l.ip || '',
-      l.createdAt,
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  /** Export ALL records matching the current filters (not just the visible page). */
+  const handleExportCSV = async () => {
+    setExporting(true);
+    try {
+      const all: typeof logs = [];
+      let p = 1;
+      let pages = 1;
+      do {
+        const res = await adminApi.getAuditLogs({
+          search: debouncedSearch || undefined,
+          action: actionFilter !== 'all' ? actionFilter : undefined,
+          page: p,
+          pageSize: 100,
+        });
+        all.push(...res.items);
+        pages = res.totalPages;
+        p += 1;
+      } while (p <= pages && p <= 50);
+
+      const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+      const headers = ['ID', 'Action', 'Actor', 'Target', 'Detail', 'IP', 'Timestamp'];
+      const rows = all.map((l) =>
+        [l.id, l.action, esc(l.userName || 'System'), esc(l.targetLabel || ''), esc(l.detail || ''), l.ip || '', l.createdAt].join(','),
+      );
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      /* surfaced by the live error indicator on next refresh */
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -121,19 +142,28 @@ export const AdminAuditLogs: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleExportCSV}
-          disabled={logs.length === 0}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all hover:opacity-90"
-          style={{
-            background: 'var(--bg-card)',
-            borderColor: 'var(--border-default)',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export CSV</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={refresh}
+            error={error}
+            intervalSec={10}
+          />
+          <button
+            onClick={handleExportCSV}
+            disabled={logs.length === 0 || exporting}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-all hover:opacity-90 disabled:opacity-50"
+            style={{
+              background: 'var(--bg-card)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
@@ -148,7 +178,7 @@ export const AdminAuditLogs: React.FC = () => {
           <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search actor, target, IP address…"
+            placeholder="Search actor, action, target, IP, detail…"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -182,15 +212,15 @@ export const AdminAuditLogs: React.FC = () => {
             }}
           >
             <option value="all">All Actions</option>
-            <option value="LOGIN_SUCCESS">Login Success</option>
-            <option value="LOGIN_FAIL">Login Failure</option>
-            <option value="UPLOAD_DOCUMENT">Upload Document</option>
-            <option value="DELETE_DOCUMENT">Delete Document</option>
-            <option value="LOCK_USER">Lock User</option>
-            <option value="UNLOCK_USER">Unlock User</option>
-            <option value="CITATION_OVERRIDE">Citation Override</option>
-            <option value="CHANGE_SETTINGS">Change Settings</option>
-            <option value="RESET_PASSWORD">Reset Password</option>
+            {[
+              'LOGIN_SUCCESS', 'LOGIN_FAIL', 'REGISTER', 'UPLOAD_DOCUMENT', 'DELETE_DOCUMENT',
+              'CREATE_USER', 'UPDATE_USER', 'CHANGE_ROLE', 'LOCK_USER', 'UNLOCK_USER', 'DELETE_USER',
+              'RESET_PASSWORD', 'ASSIGN_OWNER', 'CITATION_OVERRIDE', 'CHANGE_SETTINGS',
+            ].map((a) => (
+              <option key={a} value={a}>
+                {a.split('_').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ')}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -203,7 +233,7 @@ export const AdminAuditLogs: React.FC = () => {
           borderColor: 'var(--border-default)',
         }}
       >
-        {loading ? (
+        {loading && !data ? (
           <div className="flex flex-col items-center justify-center p-12 gap-3">
             <div
               className="w-7 h-7 rounded-full border-2 border-t-transparent animate-spin"

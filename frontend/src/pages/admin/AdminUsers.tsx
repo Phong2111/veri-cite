@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Plus,
@@ -15,6 +15,8 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
 import { AdminUser, UserRole, UserStatus } from '../../types/admin';
 
 // ─── Role Badge ─────────────────────────────────────────────────────────────────
@@ -145,92 +147,145 @@ const inputStyle: React.CSSProperties = {
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export const AdminUsers: React.FC = () => {
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [loading, setLoading] = useState(true);
+  const [currentAdminId, setCurrentAdminId] = useState('');
 
   // Modals
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
+  const [transferTo, setTransferTo] = useState('');
+  const [transferCandidates, setTransferCandidates] = useState<AdminUser[]>([]);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const [tempPassword, setTempPassword] = useState('');
   const [toast, setToast] = useState('');
+  const [, setBusy] = useState(false);
 
   // Create form state
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'student', department: '' });
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'student',
+    department: 'Faculty of Information Technology',
+  });
 
   const PAGE_SIZE = 8;
 
-  const currentAdminId = 'usr-1'; // Would come from auth context in production
-
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
+    setTimeout(() => setToast(''), 3500);
   };
 
-  const load = useCallback(() => {
-    setLoading(true);
+  const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData(
+    (signal) =>
+      adminApi.getUsers(
+        {
+          search: debouncedSearch || undefined,
+          role: roleFilter as UserRole | 'all',
+          status: statusFilter as UserStatus | 'all',
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal,
+      ),
+    [debouncedSearch, roleFilter, statusFilter, page],
+    { intervalMs: 15000, topics: ['users'] },
+  );
+  const users = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const load = refresh;
+
+  // Current admin identity (real, from the JWT) — used to block self-lock / self-delete
+  useEffect(() => {
+    adminApi.getMe().then((u) => setCurrentAdminId(u.id)).catch(() => {});
+  }, []);
+
+  // Debounce search input
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // Clamp page when the list shrinks (e.g. after delete / live update)
+  useEffect(() => {
+    if (data && data.totalPages > 0 && page > data.totalPages) setPage(data.totalPages);
+  }, [data, page]);
+
+  // Load other users as document-transfer targets when the delete modal opens
+  useEffect(() => {
+    if (!deleteUser) return;
+    setTransferTo('');
     adminApi
-      .getUsers({
-        search: search || undefined,
-        role: roleFilter as UserRole | 'all',
-        status: statusFilter as UserStatus | 'all',
-        page,
-        pageSize: PAGE_SIZE,
-      })
-      .then((r) => {
-        setUsers(r.items);
-        setTotal(r.total);
-      })
-      .finally(() => setLoading(false));
-  }, [search, roleFilter, statusFilter, page]);
+      .getUsers({ pageSize: 100 })
+      .then((r) => setTransferCandidates(r.items.filter((u) => u.id !== deleteUser.id)))
+      .catch(() => setTransferCandidates([]));
+  }, [deleteUser]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [search, roleFilter, statusFilter]);
+  /** Run an async admin action with busy state, error toast and refresh. */
+  const run = async (fn: () => Promise<unknown>, okMsg: string): Promise<boolean> => {
+    setBusy(true);
+    try {
+      await fn();
+      showToast(okMsg);
+      await load();
+      return true;
+    } catch (e: any) {
+      showToast(`⚠️ ${e?.message || 'Action failed'}`);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleToggleLock = async (user: AdminUser) => {
     if (user.id === currentAdminId) {
       showToast('⚠️ Cannot lock your own account');
       return;
     }
-    await adminApi.updateUser(user.id, {
-      status: user.status === 'active' ? 'locked' : 'active',
-    });
-    showToast(user.status === 'active' ? `${user.name} locked` : `${user.name} unlocked`);
-    load();
+    await run(
+      () => adminApi.updateUser(user.id, { status: user.status === 'active' ? 'locked' : 'active' }),
+      user.status === 'active' ? `${user.name} locked` : `${user.name} unlocked`,
+    );
   };
 
   const handleDelete = async () => {
     if (!deleteUser) return;
-    await adminApi.deleteUser(deleteUser.id);
-    setDeleteUser(null);
-    showToast(`${deleteUser.name} deleted`);
-    load();
+    const target = deleteUser;
+    const ok = await run(() => adminApi.deleteUser(target.id, transferTo || undefined), `${target.name} deleted`);
+    if (ok) setDeleteUser(null);
   };
 
   const handleResetPassword = async () => {
     if (!resetUser) return;
-    const { tempPassword: tp } = await adminApi.resetUserPassword(resetUser.id);
-    setTempPassword(tp);
+    setBusy(true);
+    try {
+      const { tempPassword: tp } = await adminApi.resetUserPassword(resetUser.id);
+      setTempPassword(tp);
+    } catch (e: any) {
+      showToast(`⚠️ ${e?.message || 'Reset failed'}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleCreate = async () => {
-    await adminApi.createUser(form);
-    setCreateOpen(false);
-    setForm({ name: '', email: '', password: '', role: 'student', department: '' });
-    showToast('User created');
-    load();
+    if (!form.name.trim() || !form.email.trim() || form.password.length < 6) {
+      showToast('⚠️ Name, email and a password of at least 6 characters are required');
+      return;
+    }
+    const ok = await run(() => adminApi.createUser(form), 'User created');
+    if (ok) {
+      setCreateOpen(false);
+      setForm({ name: '', email: '', password: '', role: 'student', department: 'Faculty of Information Technology' });
+    }
   };
 
   const handleEditSave = async () => {
@@ -239,17 +294,19 @@ export const AdminUsers: React.FC = () => {
       showToast('⚠️ Cannot demote your own admin role');
       return;
     }
-    await adminApi.updateUser(editUser.id, {
-      name: editUser.name,
-      department: editUser.department,
-      role: editUser.role,
-    });
-    setEditUser(null);
-    showToast('User updated');
-    load();
+    const target = editUser;
+    const ok = await run(
+      () => adminApi.updateUser(target.id, { name: target.name, department: target.department, role: target.role }),
+      'User updated',
+    );
+    if (ok) setEditUser(null);
   };
 
   const totalPages = Math.ceil(total / PAGE_SIZE);
+  // Windowed page numbers: first, last, and neighbours of the current page
+  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
+    (n) => n === 1 || n === totalPages || Math.abs(n - page) <= 1,
+  );
 
   return (
     <div className="space-y-5">
@@ -263,20 +320,35 @@ export const AdminUsers: React.FC = () => {
             Users
           </h1>
         </div>
-        <button
-          id="create-user-btn"
-          onClick={() => setCreateOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-          style={{
-            background: 'var(--admin-accent-bg)',
-            border: '1px solid var(--admin-accent-border)',
-            color: 'var(--admin-accent-text)',
-          }}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Create User
-        </button>
+        <div className="flex items-center gap-3">
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={refresh}
+            error={error}
+            intervalSec={15}
+          />
+          <button
+            id="create-user-btn"
+            onClick={() => setCreateOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+            style={{
+              background: 'var(--admin-accent-bg)',
+              border: '1px solid var(--admin-accent-border)',
+              color: 'var(--admin-accent-text)',
+            }}
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Create User
+          </button>
+        </div>
       </div>
+
+      {error && !data && (
+        <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>
+          ⚠️ {error}
+        </p>
+      )}
 
       {/* Filters */}
       <div
@@ -298,7 +370,7 @@ export const AdminUsers: React.FC = () => {
         <select
           id="user-role-filter"
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
+          onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
           className="px-2.5 py-1.5 rounded-lg text-xs"
           style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}
         >
@@ -310,7 +382,7 @@ export const AdminUsers: React.FC = () => {
         <select
           id="user-status-filter"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
           className="px-2.5 py-1.5 rounded-lg text-xs"
           style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}
         >
@@ -474,27 +546,31 @@ export const AdminUsers: React.FC = () => {
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            {[...Array(totalPages)].map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setPage(i + 1)}
-                className="w-7 h-7 rounded-md text-xs transition-all"
-                style={
-                  page === i + 1
-                    ? {
-                        background: 'var(--admin-accent-bg)',
-                        border: '1px solid var(--admin-accent-border)',
-                        color: 'var(--admin-accent-text)',
-                        fontWeight: 600,
-                      }
-                    : {
-                        color: 'var(--text-secondary)',
-                        border: '1px solid var(--border-subtle)',
-                      }
-                }
-              >
-                {i + 1}
-              </button>
+            {pageNumbers.map((n, idx) => (
+              <React.Fragment key={n}>
+                {idx > 0 && n - pageNumbers[idx - 1] > 1 && (
+                  <span className="text-xs px-1" style={{ color: 'var(--text-muted)' }}>…</span>
+                )}
+                <button
+                  onClick={() => setPage(n)}
+                  className="w-7 h-7 rounded-md text-xs transition-all"
+                  style={
+                    page === n
+                      ? {
+                          background: 'var(--admin-accent-bg)',
+                          border: '1px solid var(--admin-accent-border)',
+                          color: 'var(--admin-accent-text)',
+                          fontWeight: 600,
+                        }
+                      : {
+                          color: 'var(--text-secondary)',
+                          border: '1px solid var(--border-subtle)',
+                        }
+                  }
+                >
+                  {n}
+                </button>
+              </React.Fragment>
             ))}
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
@@ -599,9 +675,22 @@ export const AdminUsers: React.FC = () => {
             <div className="flex items-center gap-3 p-3 rounded-lg" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)' }}>
               <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--status-hallucinated)' }} />
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Delete <strong>{deleteUser.name}</strong>? This action cannot be undone. Their {deleteUser.documentCount} document(s) will also be deleted.
+                Delete <strong>{deleteUser.name}</strong>? This action cannot be undone.{' '}
+                {transferTo
+                  ? `Their ${deleteUser.documentCount} document(s) will be transferred.`
+                  : `Their ${deleteUser.documentCount} document(s) will also be deleted.`}
               </p>
             </div>
+            {deleteUser.documentCount > 0 && (
+              <Field label="Transfer documents to (optional)">
+                <select style={{ ...inputStyle, cursor: 'pointer' }} value={transferTo} onChange={(e) => setTransferTo(e.target.value)}>
+                  <option value="">— Delete documents with the user —</option>
+                  {transferCandidates.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <div className="flex justify-end gap-2">
               <button onClick={() => setDeleteUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
                 Cancel

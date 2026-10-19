@@ -46,9 +46,13 @@ class OpenAlexClient(AcademicAPIClient):
         self._max_retries = self._settings.HTTP_MAX_RETRIES
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._last_request_time: float = 0.0
-        self._mailto = self._settings.OPENALEX_MAILTO
         self._rate_lock = threading.Lock()
+        self.reconfigure()
 
+    def reconfigure(self) -> None:
+        """Áp dụng lại mailto / API key / rate limit từ settings (gọi khi admin đổi cấu hình)."""
+        self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
+        self._mailto = self._settings.OPENALEX_MAILTO
         self._api_key = self._settings.OPENALEX_API_KEY
         self._headers: Dict[str, str] = {
             "Accept": "application/json",

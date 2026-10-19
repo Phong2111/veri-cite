@@ -22,7 +22,14 @@ import {
   Check,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
-import type { AdminUserDetail as IAdminUserDetail, UserRole, UserStatus } from '../../types/admin';
+import type {
+  AdminUser,
+  AdminUserDetail as IAdminUserDetail,
+  UserRole,
+  UserStatus,
+} from '../../types/admin';
+import { RefreshControl } from '../../components/ui/RefreshControl';
+import { subscribeAdminEvents } from '../../services/adminEvents';
 
 // ─── Badges & Helpers ──────────────────────────────────────────────────────────
 const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
@@ -99,31 +106,91 @@ export const AdminUserDetail: React.FC = () => {
 
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [transferTo, setTransferTo] = useState('');
+  const [transferCandidates, setTransferCandidates] = useState<AdminUser[]>([]);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadUser = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const data = await adminApi.getUserById(id);
-      setUser(data);
-      setEditName(data.name);
-      setEditDept(data.department);
-      setEditRole(data.role);
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const modalOpen = showEditModal || showDeleteConfirm || !!tempPassword;
+
+  const loadUser = useCallback(
+    async (silent = false) => {
+      if (!id) return;
+      if (silent) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const data = await adminApi.getUserById(id);
+        setUser(data);
+        setLoadError(null);
+        setLastUpdated(new Date());
+        if (!silent) {
+          setEditName(data.name);
+          setEditDept(data.department);
+          setEditRole(data.role);
+        }
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Failed to load user');
+        if (!silent) setUser(null);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [id]
+  );
 
   useEffect(() => {
     loadUser();
   }, [loadUser]);
 
+  // Real-time sync: poll every 15s while idle and the tab is visible
+  useEffect(() => {
+    if (modalOpen) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') loadUser(true);
+    }, 15000);
+    return () => clearInterval(t);
+  }, [loadUser, modalOpen]);
+
+  // Real-time push (SSE): refetch (debounced) when users/documents/audit change
+  useEffect(() => {
+    if (modalOpen) return;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const unsub = subscribeAdminEvents((topics) => {
+      if (!topics.some((t) => ['users', 'documents', 'audit'].includes(t))) return;
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(() => {
+        if (document.visibilityState === 'visible') loadUser(true);
+      }, 300);
+    });
+    return () => {
+      if (debounce) clearTimeout(debounce);
+      unsub();
+    };
+  }, [loadUser, modalOpen]);
+
+  // Load other users as document-transfer targets when the delete modal opens
+  useEffect(() => {
+    if (!showDeleteConfirm || !id) return;
+    setTransferTo('');
+    adminApi
+      .getUsers({ pageSize: 100 })
+      .then((r) => setTransferCandidates(r.items.filter((u) => u.id !== id && u.status === 'active')))
+      .catch(() => setTransferCandidates([]));
+  }, [showDeleteConfirm, id]);
+
   const triggerToast = (msg: string) => {
+    setActionError(null);
     setActionSuccess(msg);
     setTimeout(() => setActionSuccess(null), 3500);
+  };
+
+  const fail = (err: unknown, fallback: string) => {
+    setActionError(err instanceof Error && err.message ? err.message : fallback);
+    setTimeout(() => setActionError(null), 6000);
   };
 
   const handleToggleStatus = async () => {
@@ -133,8 +200,8 @@ export const AdminUserDetail: React.FC = () => {
       await adminApi.updateUser(user.id, { status: newStatus });
       setUser({ ...user, status: newStatus });
       triggerToast(`User account has been ${newStatus === 'locked' ? 'locked' : 'activated'}.`);
-    } catch {
-      alert('Failed to update status');
+    } catch (err) {
+      fail(err, 'Failed to update status');
     }
   };
 
@@ -143,8 +210,8 @@ export const AdminUserDetail: React.FC = () => {
     try {
       const res = await adminApi.resetUserPassword(user.id);
       setTempPassword(res.tempPassword);
-    } catch {
-      alert('Failed to reset password');
+    } catch (err) {
+      fail(err, 'Failed to reset password');
     }
   };
 
@@ -161,8 +228,8 @@ export const AdminUserDetail: React.FC = () => {
       setUser({ ...user, ...updated });
       setShowEditModal(false);
       triggerToast('User profile updated successfully.');
-    } catch {
-      alert('Failed to update user profile');
+    } catch (err) {
+      fail(err, 'Failed to update user profile');
     } finally {
       setSubmitting(false);
     }
@@ -172,10 +239,11 @@ export const AdminUserDetail: React.FC = () => {
     if (!user) return;
     setSubmitting(true);
     try {
-      await adminApi.deleteUser(user.id);
+      await adminApi.deleteUser(user.id, transferTo || undefined);
       navigate('/admin/users');
-    } catch {
-      alert('Failed to delete user');
+    } catch (err) {
+      setShowDeleteConfirm(false);
+      fail(err, 'Failed to delete user');
     } finally {
       setSubmitting(false);
     }
@@ -237,6 +305,19 @@ export const AdminUserDetail: React.FC = () => {
         </div>
       )}
 
+      {actionError && (
+        <div
+          className="px-4 py-2.5 rounded-xl text-xs border"
+          style={{
+            background: 'var(--status-hallucinated-bg)',
+            borderColor: 'var(--status-hallucinated-border)',
+            color: 'var(--status-hallucinated)',
+          }}
+        >
+          {actionError}
+        </div>
+      )}
+
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -268,6 +349,13 @@ export const AdminUserDetail: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={() => loadUser(true)}
+            error={loadError}
+            intervalSec={15}
+          />
           <button
             onClick={() => setShowEditModal(true)}
             className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90"
@@ -807,6 +895,34 @@ export const AdminUserDetail: React.FC = () => {
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               Are you sure you want to permanently delete <strong>{user.name}</strong>? This action cannot be undone.
             </p>
+            <div className="space-y-1.5 text-xs">
+              <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Transfer {user.documentCount} document(s) to
+              </label>
+              <select
+                id="delete-transfer-to"
+                value={transferTo}
+                onChange={(e) => setTransferTo(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg outline-none text-xs"
+                style={{
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-default)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <option value="">— Do not transfer (delete documents too) —</option>
+                {transferCandidates.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.email})
+                  </option>
+                ))}
+              </select>
+              {!transferTo && user.documentCount > 0 && (
+                <span className="text-3xs block" style={{ color: 'var(--status-hallucinated)' }}>
+                  Warning: all documents and reports of this user will be permanently deleted.
+                </span>
+              )}
+            </div>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"

@@ -49,6 +49,7 @@ class AdminDocumentItem(BaseModel):
     filename: str
     fileSize: str
     uploadDate: str
+    createdAt: Optional[str] = None
     status: str
     totalCitations: int = 0
     verified: int = 0
@@ -113,12 +114,14 @@ class BackgroundJobItem(BaseModel):
     type: str = "document_analysis"
     documentId: Optional[str] = None
     documentFilename: Optional[str] = None
-    status: str  # running | completed | failed | cancelled
+    status: str  # pending | processing | completed | failed | cancelled
     progress: int = 0
     startedAt: str
     completedAt: Optional[str] = None
     durationMs: Optional[int] = None
     errorMessage: Optional[str] = None
+    step: Optional[str] = None
+    message: Optional[str] = None
 
 
 class ModuleHealthItem(BaseModel):
@@ -152,8 +155,8 @@ class UploadPolicySettings(BaseModel):
 
 
 class AnalysisDefaultsSettings(BaseModel):
-    similarityThreshold: float = 0.75
-    citationStyle: str = "APA"
+    similarityThreshold: float = 0.45
+    citationStyle: str = "UNKNOWN"
 
 
 class NotificationsSettings(BaseModel):
@@ -167,7 +170,7 @@ class SecuritySettings(BaseModel):
 
 
 class IntegrationsSettings(BaseModel):
-    openAlexMailto: str = "admin@vericite.edu"
+    openAlexMailto: str = ""
     semanticScholarApiKey: str = ""
 
 
@@ -177,6 +180,8 @@ class SystemSettingsResponse(BaseModel):
     notifications: NotificationsSettings = Field(default_factory=NotificationsSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     integrations: IntegrationsSettings = Field(default_factory=IntegrationsSettings)
+    # Chỉ đọc: server có cấu hình SMTP để gửi email thông báo hay không
+    smtpConfigured: bool = False
 
 
 class PaginatedResponse(BaseModel, Generic[T]):
@@ -237,6 +242,8 @@ class TopUserItem(BaseModel):
 
 class AnalyticsDataResponse(BaseModel):
     hallucinationTrend: List[HallucinationTrendPoint] = Field(default_factory=list)
+    trendDelta: Optional[float] = None
+    rangeDays: int = 30
     byDepartment: List[DepartmentBreakdown] = Field(default_factory=list)
     integrityDistribution: List[IntegrityDistributionBucket] = Field(default_factory=list)
     topUsers: List[TopUserItem] = Field(default_factory=list)

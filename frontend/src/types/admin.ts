@@ -2,7 +2,7 @@
 
 export type UserRole = 'admin' | 'lecturer' | 'student';
 export type UserStatus = 'active' | 'locked';
-export type JobStatus = 'running' | 'completed' | 'failed' | 'cancelled';
+export type JobStatus = 'pending' | 'processing' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type ModuleStatus = 'healthy' | 'degraded' | 'offline';
 export type AuditAction =
   | 'LOGIN_SUCCESS'
@@ -88,6 +88,7 @@ export interface AdminDocumentItem {
   filename: string;
   fileSize: string;
   uploadDate: string;
+  createdAt?: string;
   status: 'COMPLETED' | 'PROCESSING' | 'FAILED';
   totalCitations: number;
   verified: number;
@@ -120,7 +121,7 @@ export interface CitationOverride {
 export interface FlaggedCitation {
   id: string;
   citationText: string;
-  status: 'SUSPICIOUS' | 'HALLUCINATED';
+  status: 'SUSPICIOUS' | 'HALLUCINATED' | string;
   confidence: number;
   documentId: string;
   documentFilename: string;
@@ -143,6 +144,8 @@ export interface BackgroundJob {
   completedAt?: string;
   durationMs?: number;
   errorMessage?: string;
+  step?: string;
+  message?: string;
 }
 
 export interface ModuleHealth {
@@ -173,6 +176,8 @@ export interface PipelineStatus {
 // ─── System Settings ──────────────────────────────────────────────────────
 
 export interface SystemSettings {
+  /** Read-only: true when the server has SMTP_HOST configured (email can actually be sent). */
+  smtpConfigured?: boolean;
   uploadPolicy: {
     maxFileSizeMB: number;
     allowedFormats: string[];
@@ -214,6 +219,8 @@ export interface AuditLog {
 
 export interface AnalyticsData {
   hallucinationTrend: { date: string; rate: number }[];
+  trendDelta?: number | null;
+  rangeDays?: number;
   byDepartment: { department: string; hallucinated: number; suspicious: number; verified: number }[];
   integrityDistribution: { range: string; count: number }[];
   topUsers: { rank: number; name: string; email: string; department: string; documentCount: number; avgIntegrity: number }[];

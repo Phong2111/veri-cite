@@ -30,16 +30,30 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Hard ceiling — never load more than this into RAM from a single upload.
-_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024  # 50 MB
+_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024  # 50 MB (fallback when settings are unavailable)
+
+
+def _load_upload_policy() -> Tuple[int, Tuple[str, ...]]:
+    """Read the admin-configured upload policy (size limit, allowed extensions)."""
+    try:
+        policy = get_document_store().get_system_settings().get("uploadPolicy", {})
+        max_bytes = int(policy.get("maxFileSizeMB", 50)) * 1024 * 1024
+        formats = tuple(str(f).lower() for f in policy.get("allowedFormats", [".pdf"]) if f)
+        return max(1, max_bytes), formats or (".pdf",)
+    except Exception:
+        return _MAX_UPLOAD_BYTES, (".pdf",)
 
 
 async def _validate_and_read_pdf(request: Request, file: UploadFile) -> Tuple[bytes, str]:
     """Validate upload parameters (BUG-010 protection) and read PDF bytes with size ceiling."""
+    max_bytes, _allowed = _load_upload_policy()
+
     # ── Step 1: Filename / extension ────────────────────────────────────────
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename provided")
 
-    if not file.filename.lower().endswith(".pdf"):
+    # Only PDF is parseable by the pipeline, regardless of admin policy.
+    if not file.filename.lower().endswith(".pdf") or ".pdf" not in _allowed:
         raise HTTPException(
             status_code=400,
             detail=f"Only PDF files are supported. Got: {file.filename}",
@@ -53,26 +67,26 @@ async def _validate_and_read_pdf(request: Request, file: UploadFile) -> Tuple[by
         except ValueError:
             declared_size = None
 
-        if declared_size is not None and declared_size > _MAX_UPLOAD_BYTES:
+        if declared_size is not None and declared_size > max_bytes:
             raise HTTPException(
                 status_code=413,
                 detail=(
                     f"File too large: declared {declared_size / (1024 * 1024):.1f} MB. "
-                    f"Maximum allowed is {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+                    f"Maximum allowed is {max_bytes // (1024 * 1024)} MB."
                 ),
             )
 
     # ── Step 3: Capped stream-read (RAM ceiling) ─────────────────────────────
     try:
-        pdf_bytes = await file.read(_MAX_UPLOAD_BYTES + 1)
+        pdf_bytes = await file.read(max_bytes + 1)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to read file: {e}")
 
-    if len(pdf_bytes) > _MAX_UPLOAD_BYTES:
+    if len(pdf_bytes) > max_bytes:
         raise HTTPException(
             status_code=413,
             detail=(
-                f"File too large: exceeds {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
+                f"File too large: exceeds {max_bytes // (1024 * 1024)} MB limit. "
                 "Please upload a smaller PDF."
             ),
         )

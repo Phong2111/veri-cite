@@ -1,15 +1,17 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   Cpu,
   Database,
-  RefreshCw,
   Activity,
   Terminal,
   X,
-  Radio,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
-import { PipelineStatus, BackgroundJob, JobStatus } from '../../types/admin';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
+import { BackgroundJob, JobStatus } from '../../types/admin';
+
+const isActive = (s: JobStatus) => s === 'pending' || s === 'processing' || s === 'running';
 
 const StatusDot: React.FC<{ status: 'healthy' | 'degraded' | 'offline' }> = ({ status }) => {
   const map = {
@@ -26,6 +28,16 @@ const JobStatusPill: React.FC<{ status: JobStatus }> = ({ status }) => {
       bg: 'rgba(59,130,246,0.1)',
       color: '#60a5fa',
       border: 'rgba(59,130,246,0.25)',
+    },
+    processing: {
+      bg: 'rgba(59,130,246,0.1)',
+      color: '#60a5fa',
+      border: 'rgba(59,130,246,0.25)',
+    },
+    pending: {
+      bg: 'var(--status-suspicious-bg)',
+      color: 'var(--status-suspicious)',
+      border: 'var(--status-suspicious-border)',
     },
     completed: {
       bg: 'var(--status-verified-bg)',
@@ -55,44 +67,34 @@ const JobStatusPill: React.FC<{ status: JobStatus }> = ({ status }) => {
 };
 
 export const AdminPipeline: React.FC = () => {
-  const [pipeline, setPipeline] = useState<PipelineStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [selectedJob, setSelectedJob] = useState<BackgroundJob | null>(null);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchStatus = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const data = await adminApi.getPipelineStatus();
-      setPipeline(data);
-    } catch {
-      // Error handling
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, []);
+  // Poll faster (3s) while jobs are active, otherwise every 10s.
+  const [fast, setFast] = useState(false);
+  const { data: pipeline, error, loading, refreshing, lastUpdated, refresh } = useLiveData(
+    (signal) => adminApi.getPipelineStatus(signal),
+    [],
+    { intervalMs: fast ? 3000 : 10000, topics: ['pipeline'] },
+  );
+  React.useEffect(() => {
+    const hasActive = (pipeline?.activeJobs ?? 0) > 0;
+    if (hasActive !== fast) setFast(hasActive);
+  }, [pipeline, fast]);
 
-  useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
-
-  // Real-time polling
-  useEffect(() => {
-    if (!autoRefresh) return;
-    const interval = setInterval(() => {
-      fetchStatus(true);
-    }, 10000); // 10s poll
-    return () => clearInterval(interval);
-  }, [autoRefresh, fetchStatus]);
+  // Keep the open log modal in sync with live data
+  const selectedJob: BackgroundJob | null =
+    pipeline?.jobs.find((j) => j.id === selectedJobId) ?? null;
 
   const handleCancelJob = async (jobId: string) => {
     setCancellingJobId(jobId);
+    setActionError(null);
     try {
       await adminApi.cancelJob(jobId);
-      await fetchStatus(true);
-    } catch {
-      alert('Failed to cancel job');
+      await refresh();
+    } catch (e: any) {
+      setActionError(e?.message || 'Failed to cancel job');
     } finally {
       setCancellingJobId(null);
     }
@@ -107,39 +109,22 @@ export const AdminPipeline: React.FC = () => {
             Pipeline & Workers Monitor
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Real-time status of analysis engines, external academic APIs, and background job queue.
+            Live status of analysis engines, external academic APIs, and background job queue.
           </p>
         </div>
 
-        {/* Polling & Refresh controls */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all"
-            style={{
-              background: autoRefresh ? 'var(--admin-accent-bg)' : 'var(--bg-card)',
-              borderColor: autoRefresh ? 'var(--admin-accent-border)' : 'var(--border-default)',
-              color: autoRefresh ? 'var(--admin-accent-text)' : 'var(--text-secondary)',
-            }}
-          >
-            <Radio className={`w-3.5 h-3.5 ${autoRefresh ? 'animate-pulse text-amber-400' : ''}`} />
-            <span>Auto-poll (10s): {autoRefresh ? 'ON' : 'OFF'}</span>
-          </button>
-
-          <button
-            onClick={() => fetchStatus()}
-            className="p-2 rounded-lg text-xs font-medium border transition-all hover:opacity-80"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-default)',
-              color: 'var(--text-primary)',
-            }}
-            title="Refresh now"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+        <RefreshControl
+          refreshing={refreshing}
+          lastUpdated={lastUpdated}
+          onRefresh={refresh}
+          error={error}
+          intervalSec={fast ? 3 : 10}
+        />
       </div>
+
+      {actionError && (
+        <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>⚠️ {actionError}</p>
+      )}
 
       {loading && !pipeline ? (
         <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3">
@@ -185,17 +170,17 @@ export const AdminPipeline: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span style={{ color: 'var(--text-muted)' }}>Latency</span>
                       <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                        {mod.latencyMs !== undefined ? `${mod.latencyMs} ms` : 'N/A'}
+                        {mod.latencyMs != null ? `${mod.latencyMs} ms` : 'N/A'}
                       </span>
                     </div>
                     {mod.modelLoaded !== undefined && (
                       <div className="flex items-center justify-between">
-                        <span style={{ color: 'var(--text-muted)' }}>Model VRAM</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Model</span>
                         <span
                           className="font-mono font-medium"
                           style={{ color: mod.modelLoaded ? 'var(--status-verified)' : 'var(--text-muted)' }}
                         >
-                          {mod.modelLoaded ? 'Loaded in GPU' : 'Cold Standby'}
+                          {mod.modelLoaded ? 'Ready' : 'Not loaded'}
                         </span>
                       </div>
                     )}
@@ -241,7 +226,7 @@ export const AdminPipeline: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span style={{ color: 'var(--text-muted)' }}>Roundtrip Ping</span>
                       <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                        {source.responseTimeMs !== undefined ? `${source.responseTimeMs} ms` : 'N/A'}
+                        {source.responseTimeMs != null ? `${source.responseTimeMs} ms` : 'N/A'}
                       </span>
                     </div>
                     {source.cacheSize !== undefined && (
@@ -339,7 +324,7 @@ export const AdminPipeline: React.FC = () => {
                               <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all duration-300 ${
-                                    job.status === 'running'
+                                    isActive(job.status)
                                       ? 'bg-blue-500 animate-pulse'
                                       : job.status === 'completed'
                                         ? 'bg-emerald-400'
@@ -356,13 +341,13 @@ export const AdminPipeline: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
-                            {job.durationMs !== undefined ? `${(job.durationMs / 1000).toFixed(1)}s` : 'In progress'}
+                            {job.durationMs != null ? `${(job.durationMs / 1000).toFixed(1)}s` : '—'}
                           </td>
 
                           <td className="py-3 px-3 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={() => setSelectedJob(job)}
+                                onClick={() => setSelectedJobId(job.id)}
                                 className="px-2 py-1 rounded text-2xs font-medium border hover:opacity-80 transition-all"
                                 style={{
                                   background: 'var(--bg-elevated)',
@@ -372,7 +357,7 @@ export const AdminPipeline: React.FC = () => {
                               >
                                 View Log
                               </button>
-                              {job.status === 'running' && (
+                              {isActive(job.status) && (
                                 <button
                                   onClick={() => handleCancelJob(job.id)}
                                   disabled={cancellingJobId === job.id}
@@ -412,7 +397,7 @@ export const AdminPipeline: React.FC = () => {
                 </h3>
               </div>
               <button
-                onClick={() => setSelectedJob(null)}
+                onClick={() => setSelectedJobId(null)}
                 className="p-1 rounded-lg hover:opacity-75"
                 style={{ color: 'var(--text-muted)' }}
               >
@@ -447,11 +432,15 @@ export const AdminPipeline: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono text-2xs space-y-1">
-                  <p className="text-emerald-400">✓ Execution initialized and queued into worker thread</p>
-                  <p className="text-zinc-400">✓ Ingesting text blocks and reference citations</p>
-                  <p className="text-zinc-400">✓ Cross-referencing against CrossRef and OpenAlex caches</p>
-                  {selectedJob.status === 'completed' && (
-                    <p className="text-emerald-400">✓ Finished with zero pipeline faults</p>
+                  <p className="text-zinc-400">Step: <span className="text-zinc-200">{selectedJob.step || '—'}</span></p>
+                  <p className={selectedJob.status === 'completed' ? 'text-emerald-400' : 'text-zinc-300'}>
+                    {selectedJob.message || 'No message reported.'}
+                  </p>
+                  {selectedJob.durationMs != null && (
+                    <p className="text-zinc-400">Duration: {(selectedJob.durationMs / 1000).toFixed(1)}s</p>
+                  )}
+                  {selectedJob.documentId && (
+                    <p className="text-zinc-400">Document: {selectedJob.documentId}</p>
                   )}
                 </div>
               )}
@@ -459,7 +448,7 @@ export const AdminPipeline: React.FC = () => {
 
             <div className="flex justify-end pt-2">
               <button
-                onClick={() => setSelectedJob(null)}
+                onClick={() => setSelectedJobId(null)}
                 className="px-4 py-1.5 rounded-lg text-xs font-medium"
                 style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
               >

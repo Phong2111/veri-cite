@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import get_settings
@@ -23,6 +24,17 @@ async def lifespan(app: FastAPI):
 
     _log = logging.getLogger("vericite.startup")
     settings = get_settings()
+
+    # Áp dụng System Settings do admin đã lưu và khôi phục lịch sử background jobs
+    try:
+        from backend.app.api.deps import get_document_store
+        from backend.app.services.job_manager import get_job_manager
+        from backend.app.services.runtime_config import apply_runtime_settings
+
+        apply_runtime_settings(get_document_store().get_system_settings())
+        get_job_manager().restore_from_store()
+    except Exception as exc:
+        _log.warning("Startup runtime-config/job restore failed: %s", exc)
 
     if getattr(settings, "PREWARM_MODELS", True):
         # Pre-warm ML models in background thread to avoid blocking event loop
@@ -85,6 +97,8 @@ def create_app(lifespan_override=None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Compress large JSON payloads (admin lists, reports); SSE streams are excluded by Starlette.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     # Mount API v1 router
     app.include_router(api_router, prefix="/api/v1")

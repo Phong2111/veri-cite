@@ -87,6 +87,30 @@ class DocumentPipelineService:
         # Decision Engine & XAI
         self.decision_engine = decision_engine or DecisionEngine(settings=self.settings)
 
+    def reconfigure(self) -> None:
+        """
+        Áp dụng cấu hình runtime (admin Settings) lên các thành phần đã khởi tạo
+        mà không phải nạp lại model ML: ngưỡng similarity và danh tính API clients.
+        """
+        threshold = self.settings.SIMILARITY_THRESHOLD
+        if self.similarity_checker is not None and hasattr(self.similarity_checker, "_threshold_low"):
+            self.similarity_checker._threshold_low = threshold
+        rule_engine = getattr(self.decision_engine, "rule_engine", None)
+        if rule_engine is not None and hasattr(rule_engine, "sim_low_threshold"):
+            rule_engine.sim_low_threshold = threshold
+        for attr in ("_crossref", "_semantic_scholar", "_openalex"):
+            client = getattr(self.verification_service, attr, None)
+            reconf = getattr(client, "reconfigure", None)
+            if callable(reconf):
+                reconf()
+
+    def _configured_default_style(self) -> Optional[CitationStyle]:
+        """Phong cách mặc định do admin cấu hình (None nếu để Auto-detect)."""
+        raw = str(getattr(self.settings, "DEFAULT_CITATION_STYLE", "UNKNOWN") or "UNKNOWN").upper()
+        if raw in ("APA", "IEEE"):
+            return CitationStyle(raw)
+        return None
+
     def process_pdf_file(
         self,
         file_path: Union[str, Path],
@@ -169,11 +193,15 @@ class DocumentPipelineService:
         logger.info("Extracted %d reference entries from references list", len(references))
 
         # Bóc tách in-text citations từ thân bài
-        detected_style = (
-            extracted_doc.detected_style
-            if extracted_doc.detected_style != CitationStyle.UNKNOWN
-            else (references[0].style if references else CitationStyle.IEEE)
-        )
+        configured_style = self._configured_default_style()
+        if extracted_doc.detected_style != CitationStyle.UNKNOWN:
+            detected_style = extracted_doc.detected_style
+        elif references:
+            detected_style = references[0].style
+            if detected_style == CitationStyle.UNKNOWN and configured_style:
+                detected_style = configured_style
+        else:
+            detected_style = configured_style or CitationStyle.IEEE
         parsed_citations = self.intext_parser.parse(body_text, style=detected_style)
         logger.info("Extracted %d in-text citations from body text", len(parsed_citations))
 
