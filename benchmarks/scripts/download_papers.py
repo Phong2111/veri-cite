@@ -5,11 +5,19 @@
 
 import os
 import re
+import sys
 import time
 import urllib.request
 import urllib.parse
 import urllib.error
 import xml.etree.ElementTree as ET
+
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 
 # ============================================================
@@ -25,7 +33,9 @@ QUERIES = [
     'all:"large language models" AND cat:cs.CL',
     'all:"microservices architecture" AND cat:cs.SE',
     'all:"retrieval augmented generation" AND cat:cs.AI',
-    'all:"blockchain security" AND cat:cs.CR'
+    'all:"blockchain security" AND cat:cs.CR',
+    'all:"hallucination detection" AND cat:cs.CL',
+    'all:"graph neural networks" AND cat:cs.LG',
 ]
 
 MAX_PAPERS_PER_QUERY = 6
@@ -153,6 +163,12 @@ for query_index, query in enumerate(QUERIES, start=1):
     except ET.ParseError:
 
         print("❌ Không thể parse XML từ arXiv.")
+        papers_failed += 1
+        continue
+
+    except Exception as e:
+
+        print(f"❌ Query Error: {e}")
         papers_failed += 1
         continue
 
@@ -293,7 +309,7 @@ for query_index, query in enumerate(QUERIES, start=1):
         # Avoid hitting arXiv too aggressively
         # ----------------------------------------------------
 
-        time.sleep(3)
+        time.sleep(2)
 
 
 # ============================================================

@@ -1,0 +1,880 @@
+{
+  "benchmark_mode": "decision",
+  "metadata": {
+    "timestamp": "2026-10-28T04:05:15.217405+00:00",
+    "split": "train",
+    "total_fixtures": 63,
+    "labeled_fixtures_count": 63,
+    "executed_stages": [
+      "Tầng 4 (NeuroSymbolicRuleEngine)"
+    ],
+    "data_provenance": "63 Pre-recorded & Frozen Fixtures (split=train; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)",
+    "limitations": "Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.",
+    "total_elapsed_sec": 0.0
+  },
+  "classification": {
+    "total": 63,
+    "accuracy": 100.0,
+    "macro_precision": 100.0,
+    "macro_recall": 100.0,
+    "macro_f1": 100.0,
+    "weighted_f1": 100.0,
+    "per_class": {
+      "VERIFIED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 11
+      },
+      "SUSPICIOUS": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 26
+      },
+      "HALLUCINATED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 22
+      },
+      "UNVERIFIABLE": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 4
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "VERIFIED",
+        "SUSPICIOUS",
+        "HALLUCINATED",
+        "UNVERIFIABLE"
+      ],
+      "matrix": [
+        [
+          11,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          26,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          22,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4
+        ]
+      ]
+    },
+    "binary_defect": {
+      "accuracy": 93.7,
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1_score": 100.0,
+      "support": 63
+    }
+  },
+  "error_type_performance": {
+    "NONE": {
+      "support": 19,
+      "correct": 15,
+      "accuracy": 78.9
+    },
+    "TYPE_1_FABRICATED": {
+      "support": 11,
+      "correct": 11,
+      "accuracy": 100.0
+    },
+    "TYPE_2_METADATA_MISMATCH": {
+      "support": 11,
+      "correct": 11,
+      "accuracy": 100.0
+    },
+    "TYPE_3_CONTEXT_MISMATCH": {
+      "support": 11,
+      "correct": 11,
+      "accuracy": 100.0
+    },
+    "TYPE_4_GHOST_CITATION": {
+      "support": 11,
+      "correct": 11,
+      "accuracy": 100.0
+    }
+  },
+  "decision_latency": {
+    "avg_ms": 0.005,
+    "median_ms": 0.003,
+    "p95_ms": 0.011
+  },
+  "eval_rows": [
+    {
+      "case_id": "DEC_FIX_CTRL_01",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.1706.03762",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.026
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_02",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1109/CVPR.2016.90",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.011
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_03",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.18653/v1/N19-1423",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.006
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_05",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1145/2491245",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_08",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1038/nature16961",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_09",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.1301.3781",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_10",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1145/3065386",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_12",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.2205.14135",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_13",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.2005.14165",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_14",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1109/ICCV48922.2021.00986",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_15",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.1145/1327452.1327492",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_01",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.01
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_02",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_03",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.006
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_05",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.011
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_08",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_09",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_10",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_12",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_13",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_14",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_15",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_01",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.1706.03762 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.006
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_02",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1109/CVPR.2016.90 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_03",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.18653/v1/N19-1423 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_05",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1145/2491245 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_08",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1038/nature16961 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_09",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.1301.3781 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_10",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1145/3065386 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_12",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.2205.14135 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_13",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.2005.14165 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_14",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1109/ICCV48922.2021.00986 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_15",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.1145/1327452.1327492 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.01
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_01",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Attention Is All You Need' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.012
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_02",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Deep Residual Learning for Image Recognition' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.008
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_03",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.006
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_05",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Spanner: Google's Globally-Distributed Database' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_08",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Mastering the Game of Go with Deep Neural Networks and Tree Search' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_09",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Efficient Estimation of Word Representations in Vector Space' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_10",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'ImageNet Classification with Deep Convolutional Neural Networks' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_12",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_13",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Language Models are Few-Shot Learners' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_14",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Swin Transformer: Hierarchical Vision Transformer using Shifted Windows' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_15",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'MapReduce: Simplified Data Processing on Large Clusters' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_01",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_02",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_03",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_05",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_08",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_09",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_10",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_12",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_13",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_14",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_15",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_ORPHAN_01",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Bibliography reference never cited in paper body text.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "NONE",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_06_ORPHAN",
+      "match": false,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_ORPHAN_02",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Bibliography reference never cited in paper body text.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "NONE",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_06_ORPHAN",
+      "match": false,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_ORPHAN_03",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Bibliography reference never cited in paper body text.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "NONE",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_06_ORPHAN",
+      "match": false,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_ORPHAN_05",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Bibliography reference never cited in paper body text.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "NONE",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_06_ORPHAN",
+      "match": false,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_UNVERIF_01",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Reference with insufficient metadata or academic database connection timeout.",
+      "gt_label": "UNVERIFIABLE",
+      "pred_label": "UNVERIFIABLE",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_03_UNVERIFIABLE",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_UNVERIF_02",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Reference with insufficient metadata or academic database connection timeout.",
+      "gt_label": "UNVERIFIABLE",
+      "pred_label": "UNVERIFIABLE",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_03_UNVERIFIABLE",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_UNVERIF_03",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Reference with insufficient metadata or academic database connection timeout.",
+      "gt_label": "UNVERIFIABLE",
+      "pred_label": "UNVERIFIABLE",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_03_UNVERIFIABLE",
+      "match": true,
+      "decision_time_ms": 0.002
+    },
+    {
+      "case_id": "DEC_FIX_UNVERIF_05",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Reference with insufficient metadata or academic database connection timeout.",
+      "gt_label": "UNVERIFIABLE",
+      "pred_label": "UNVERIFIABLE",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_03_UNVERIFIABLE",
+      "match": true,
+      "decision_time_ms": 0.002
+    }
+  ]
+}

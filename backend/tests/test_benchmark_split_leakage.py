@@ -197,7 +197,7 @@ def test_frozen_test_set_isolation(split_files):
     test_data = split_files["test"]
     assert test_data["frozen"] is True
     assert "FROZEN TEST SET" in test_data["disclaimer"].upper()
-    assert test_data["count"] == 16
+    assert test_data["count"] == 45
 
 
 def test_unsafe_provenance_sample_fails_loudly():

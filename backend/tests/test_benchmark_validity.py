@@ -6,6 +6,7 @@ Verifies:
 2. Missing annotations do NOT produce default 100% (return None / N/A).
 3. Decision benchmark fixtures possess explicit provenance and prevent label leakage.
 4. Generated report metadata accurately documents mode, labeled counts, executed tiers, and limitations.
+5. Split-aware evaluation (--split {train, dev, test}) accurately filters benchmark documents and fixtures.
 """
 
 import json
@@ -15,6 +16,7 @@ import pytest
 from benchmarks.evaluate import (
     calculate_classification_metrics,
     format_metric,
+    load_split_info,
     normalize_verdict_and_type,
     ExtractionBenchmark,
     DecisionBenchmark,
@@ -225,3 +227,42 @@ def test_latency_breakdown_stages_separation():
     # Tổng thời gian E2E phải lớn hơn thời gian chỉ chạy parser
     assert lat["avg_total_ms"] >= sb["stage1_parser_avg_ms"]
 
+
+def test_split_aware_evaluation_filtering(tmp_path):
+    """Chứng minh: Cờ --split {train, dev, test} lọc độc lập theo từng phân tập không chồng lấn."""
+    train_info = load_split_info("train")
+    dev_info = load_split_info("dev")
+    test_info = load_split_info("test")
+    valid_alias_info = load_split_info("valid")
+
+    assert valid_alias_info["split"] == "dev"
+    assert train_info["verified_samples_count"] == 210
+    assert dev_info["verified_samples_count"] == 45
+    assert test_info["verified_samples_count"] == 45
+    assert (
+        train_info["verified_samples_count"]
+        + dev_info["verified_samples_count"]
+        + test_info["verified_samples_count"]
+        == 300
+    )
+
+    # Đảm bảo danh sách tài liệu của 3 split hoàn toàn rời nhau (disjoint)
+    assert train_info["allowed_documents"].isdisjoint(dev_info["allowed_documents"])
+    assert train_info["allowed_documents"].isdisjoint(test_info["allowed_documents"])
+    assert dev_info["allowed_documents"].isdisjoint(test_info["allowed_documents"])
+
+    # Chạy DecisionBenchmark trên từng split và kiểm tra tổng số fixtures khớp với 85 fixtures
+    fixtures_file = PROJECT_ROOT / "benchmarks" / "data" / "decision_fixtures.json"
+    res_train = DecisionBenchmark(fixtures_path=fixtures_file, output_dir=tmp_path / "train", split="train").run()
+    res_dev = DecisionBenchmark(fixtures_path=fixtures_file, output_dir=tmp_path / "dev", split="dev").run()
+    res_test = DecisionBenchmark(fixtures_path=fixtures_file, output_dir=tmp_path / "test", split="test").run()
+
+    assert res_train["metadata"]["split"] == "train"
+    assert res_dev["metadata"]["split"] == "dev"
+    assert res_test["metadata"]["split"] == "test"
+    total_split_fixtures = (
+        res_train["metadata"]["total_fixtures"]
+        + res_dev["metadata"]["total_fixtures"]
+        + res_test["metadata"]["total_fixtures"]
+    )
+    assert total_split_fixtures == 85

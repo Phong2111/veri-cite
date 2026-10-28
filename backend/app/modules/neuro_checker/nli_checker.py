@@ -114,7 +114,10 @@ class NLIChecker:
 
         logger.info("Loading NLI model: %s ...", self._model_name)
         CrossEncoder = _import_cross_encoder()
-        self._model = CrossEncoder(self._model_name)
+        try:
+            self._model = CrossEncoder(self._model_name, local_files_only=True)
+        except Exception:
+            self._model = CrossEncoder(self._model_name)
         logger.info("NLI model loaded")
 
     @property

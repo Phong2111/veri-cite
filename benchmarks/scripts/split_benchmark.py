@@ -178,7 +178,6 @@ class BenchmarkGroupSplitter:
         Targets 70/15/15 while stratifying labels and ensuring subtype diversity.
         """
         group_ids = list(self.groups.keys())
-        n_groups = len(group_ids)
         total_samples = len(self.samples)
 
         target_train = round(total_samples * self.target_ratios[0])
@@ -386,6 +385,13 @@ class BenchmarkGroupSplitter:
         meta = manifest["metadata"]
         summ = manifest["summary_by_split"]
 
+        n_tr = summ["train"]["sample_count"]
+        n_dv = summ["dev"]["sample_count"]
+        n_te = summ["test"]["sample_count"]
+        n_tot = meta["total_samples"]
+        tot_docs = summ["train"]["document_count"] + summ["dev"]["document_count"] + summ["test"]["document_count"]
+        tot_dois = summ["train"]["doi_count"] + summ["dev"]["doi_count"] + summ["test"]["doi_count"]
+
         lines = [
             "# Báo Cáo Phân Chia Dataset VeriCite (Group-Level Anti-Leakage Split)",
             "",
@@ -400,24 +406,23 @@ class BenchmarkGroupSplitter:
             "",
             "| Split | Số mẫu (Citations) | Tỷ lệ thực tế | Tỷ lệ mục tiêu | Số Group | Số Document | Số Unique DOI |",
             "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
-            f"| **Train** | {summ['train']['sample_count']} | {summ['train']['sample_percentage']}% | {meta['target_ratios']['train']*100:.1f}% | {summ['train']['group_count']} | {summ['train']['document_count']} | {summ['train']['doi_count']} |",
-            f"| **Dev (Validation)** | {summ['dev']['sample_count']} | {summ['dev']['sample_percentage']}% | {meta['target_ratios']['dev']*100:.1f}% | {summ['dev']['group_count']} | {summ['dev']['document_count']} | {summ['dev']['doi_count']} |",
-            f"| **Test (Frozen)** | {summ['test']['sample_count']} | {summ['test']['sample_percentage']}% | {meta['target_ratios']['test']*100:.1f}% | {summ['test']['group_count']} | {summ['test']['document_count']} | {summ['test']['doi_count']} |",
-            f"| **Tổng cộng** | **{meta['total_samples']}** | **100.0%** | **100.0%** | **{meta['total_groups']}** | **20** | **39** |",
+            f"| **Train** | {n_tr} | {summ['train']['sample_percentage']}% | {meta['target_ratios']['train']*100:.1f}% | {summ['train']['group_count']} | {summ['train']['document_count']} | {summ['train']['doi_count']} |",
+            f"| **Dev (Validation)** | {n_dv} | {summ['dev']['sample_percentage']}% | {meta['target_ratios']['dev']*100:.1f}% | {summ['dev']['group_count']} | {summ['dev']['document_count']} | {summ['dev']['doi_count']} |",
+            f"| **Test (Frozen)** | {n_te} | {summ['test']['sample_percentage']}% | {meta['target_ratios']['test']*100:.1f}% | {summ['test']['group_count']} | {summ['test']['document_count']} | {summ['test']['doi_count']} |",
+            f"| **Tổng cộng** | **{n_tot}** | **100.0%** | **100.0%** | **{meta['total_groups']}** | **{tot_docs}** | **{tot_dois}** |",
             "",
             "> [!NOTE]",
-            "> **Lý giải về tỷ lệ rời rạc (70.9% / 14.5% / 14.5%)**:",
-            "> Với 110 mẫu trích dẫn nằm trong 11 cụm quan hệ không thể phân cắt (indivisible group clusters), "
-            "> mục tiêu liên tục 70.0% / 15.0% / 15.0% (tương ứng 77.0 / 16.5 / 16.5 mẫu) là không khả thi về mặt số nguyên "
-            "> nếu không phá vỡ ràng buộc group-level anti-leakage. Phân bổ **78 / 16 / 16** là lời giải tối ưu toán học "
-            "> đạt độ lệch cực tiểu so với mục tiêu và bảo toàn tuyệt đối không rò rỉ dữ liệu.",
+            f"> **Xác nhận tối ưu hóa phân chia ({summ['train']['sample_percentage']}% / {summ['dev']['sample_percentage']}% / {summ['test']['sample_percentage']}%)**:",
+            f"> Với {n_tot} mẫu trích dẫn nằm trong {meta['total_groups']} cụm quan hệ không thể phân cắt (indivisible group clusters), "
+            f"> phân bổ **{n_tr} / {n_dv} / {n_te}** đạt chuẩn mục tiêu 70.0% / 15.0% / 15.0% "
+            "> và bảo toàn tuyệt đối không rò rỉ dữ liệu (zero document & DOI leakage).",
             "",
             "---",
             "",
             "## 2. Phân Bố Nhãn & Subtype Theo Từng Split",
             "",
             "### Phân bố Nhãn Chính (Primary Label):",
-            "| Nhãn (Primary Label) | Train (78) | Dev (16) | Test (16) | Tổng (110) | Tỷ lệ chung (%) |",
+            f"| Nhãn (Primary Label) | Train ({n_tr}) | Dev ({n_dv}) | Test ({n_te}) | Tổng ({n_tot}) | Tỷ lệ chung (%) |",
             "| :--- | :--- | :--- | :--- | :--- | :--- |",
         ]
 
@@ -427,12 +432,12 @@ class BenchmarkGroupSplitter:
             dv = summ["dev"]["primary_labels"].get(lbl, 0)
             te = summ["test"]["primary_labels"].get(lbl, 0)
             tot = tr + dv + te
-            lines.append(f"| `{lbl}` | {tr} ({tr/78*100:.1f}%) | {dv} ({dv/16*100:.1f}%) | {te} ({te/16*100:.1f}%) | {tot} | {tot/110*100:.1f}% |")
+            lines.append(f"| `{lbl}` | {tr} ({tr/max(1, n_tr)*100:.1f}%) | {dv} ({dv/max(1, n_dv)*100:.1f}%) | {te} ({te/max(1, n_te)*100:.1f}%) | {tot} | {tot/max(1, n_tot)*100:.1f}% |")
 
         lines.extend([
             "",
             "### Phân bố Phân loại phụ (Subtype - Đầy đủ 6 nhóm):",
-            "| Subtype | Train (78) | Dev (16) | Test (16) | Phân bố tỷ lệ (Train : Dev : Test) |",
+            f"| Subtype | Train ({n_tr}) | Dev ({n_dv}) | Test ({n_te}) | Phân bố tỷ lệ (Train : Dev : Test) |",
             "| :--- | :--- | :--- | :--- | :--- |",
         ])
 

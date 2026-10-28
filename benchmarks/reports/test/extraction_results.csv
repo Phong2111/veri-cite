@@ -1,0 +1,9 @@
+file_idx,document_id,cohort,pages,refs_extracted,intexts_extracted,mapped_citations,ghost_citations,orphan_references,mapping_rate,ref_f1,intext_f1,t_extract_ms,t_ref_ms,t_intext_ms,t_map_ms,t_parser_total_ms
+1,synthetic_essay_06.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,20.27,1.03,0.14,0.07,21.52
+2,synthetic_essay_11.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,18.87,0.22,0.13,0.04,19.27
+3,synthetic_essay_16.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,18.69,0.44,0.12,0.04,19.29
+4,synthetic_essay_17.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,15.97,0.23,0.12,0.04,16.36
+5,synthetic_essay_18.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,13.11,0.26,0.13,0.04,13.54
+6,synthetic_essay_19.pdf,Annotated Synthetic,1,4,5,4,1,0,80.0,100.0,100.0,15.65,0.26,0.13,0.04,16.08
+7,arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf,Unannotated arXiv,19,361,39,0,39,361,0.0,,,74.36,8.51,1.93,3.45,88.25
+8,arxiv_2402.14679v2_Is_Self-knowledge_and_Action_Consistent_or_Not_Investigating_Large_Language_Model's_Personality.pdf,Unannotated arXiv,12,22,30,0,30,22,0.0,,,64.1,5.41,1.33,0.97,71.81
