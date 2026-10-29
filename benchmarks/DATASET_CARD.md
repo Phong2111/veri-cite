@@ -182,3 +182,9 @@ pytest backend/tests/test_benchmark_split_leakage.py -v
 pytest backend/tests/test_benchmark_dataset_integrity.py backend/tests/test_benchmark_validity.py -v
 ```
 
+
+---
+
+## 10. Corpus Parser mở rộng (arXiv, Tầng 1)
+
+Ngoài benchmark citation-level ở trên, repo có thêm **corpus đánh giá Parser** quy mô ~1000 bài báo cs.* giấy phép mở (CC BY / BY-SA / CC0) tại `benchmarks/data/arxiv_corpus/` (train/dev/test 70/15/15, chia chống rò rỉ theo tài liệu/tác giả/tiêu đề). Nhãn references / in-text citations / ghost / orphan được suy ra xác định từ mã nguồn LaTeX (không dùng LLM hay output VeriCite) và đối chiếu với PDF. Chi tiết, giới hạn (không phải essay sinh viên, orphan hiếm) và cách tái lập: `benchmarks/data/arxiv_corpus/README.md`.
