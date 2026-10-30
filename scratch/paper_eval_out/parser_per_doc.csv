@@ -1,0 +1,16 @@
+doc,expected_refs,parsed_refs,tp_ref,fp_ref,fn_ref,tp_intext,fp_intext,fn_intext,ghost_tp,ghost_fp,ghost_fn
+synthetic_essay_01.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_02.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_03.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_04.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_05.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_06.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_07.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_08.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_09.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_10.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_11.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_12.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_13.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_14.pdf,4,4,4,0,0,5,0,0,1,0,0
+synthetic_essay_15.pdf,4,4,4,0,0,5,0,0,1,0,0

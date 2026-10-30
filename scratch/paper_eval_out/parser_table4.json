@@ -1,0 +1,32 @@
+{
+  "n_documents": 15,
+  "reference_parsing": {
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1": 100.0,
+    "tp": 60,
+    "fp": 0,
+    "fn": 0
+  },
+  "intext_parsing": {
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1": 100.0,
+    "tp": 75,
+    "fp": 0,
+    "fn": 0
+  },
+  "ghost_detection": {
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1": 100.0,
+    "tp": 15,
+    "fp": 0,
+    "fn": 0
+  },
+  "strict_content_match": {
+    "tp": 60,
+    "expected": 60,
+    "recall": 100.0
+  }
+}
