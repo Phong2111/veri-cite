@@ -268,17 +268,20 @@ veri-cite/
 
 - **Nguyên nhân:** Chạy lệnh `pytest` trực tiếp mà không có đường dẫn module trong `PYTHONPATH`.
 - **Cách khắc phục:** Luôn chạy bằng lệnh:
+
   ```bash
   python -m pytest
   ```
 
   hoặc thiết lập biến môi trường trước khi chạy:- Trên PowerShell: `$env:PYTHONPATH="."`
+
   - Trên Linux/macOS: `export PYTHONPATH=.`
 
 ### ❌ Lỗi 2: `SKIPPED [1] backend/tests/test_parser.py: Chưa có file PDF trong benchmarks/raw_pdfs...`
 
 - **Nguyên nhân:** Chưa có file PDF mẫu nào để chạy kiểm thử tích hợp thực tế.
 - **Cách khắc phục:** Chạy lệnh tải bài báo từ arXiv:
+
   ```bash
   python benchmarks/scripts/download_papers.py
   ```
