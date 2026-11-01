@@ -32,3 +32,5 @@ Thumbs.db
 
 #dev_support
 /dev_support
+# arXiv parser corpus: e-print cache (re-downloadable); PDFs already ignored via *.pdf
+benchmarks/data/arxiv_corpus/_cache/

@@ -8,7 +8,7 @@
     "citations": [
       {
         "citation_id": "CIT_01_01",
-        "in_text_claim": "The Transformer architecture completely removes recurrent layers, relying purely on self-attention mechanisms to handle sequence dependencies.",
+        "in_text_claim": "The Transformer is a sequence transduction model architecture that eschews recurrent or convolutional neural networks and relies entirely on an attention mechanism.",
         "raw_reference": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit (2017). Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -28,7 +28,7 @@
       },
       {
         "citation_id": "CIT_01_03",
-        "in_text_claim": "The Transformer architecture completely removes recurrent layers, relying purely on self-attention mechanisms to handle sequence dependencies.",
+        "in_text_claim": "The Transformer is a sequence transduction model architecture that eschews recurrent or convolutional neural networks and relies entirely on an attention mechanism.",
         "raw_reference": "Alexander, T., & Lee, M. (2021). Attention Is All You Need. NeurIPS. https://doi.org/10.48550/arXiv.1706.03762",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -244,7 +244,7 @@
     "citations": [
       {
         "citation_id": "CIT_05_01",
-        "in_text_claim": "Spanner uses the TrueTime API backed by GPS and atomic clocks to provide external consistency across globally distributed datacenters.",
+        "in_text_claim": "Spanner is Google's scalable, multi-version, globally-distributed, and synchronously-replicated database that distributes data at global scale and supports externally-consistent distributed transactions.",
         "raw_reference": "James C. Corbett, Jeffrey Dean, Michael Epstein, Andrew Fikes (2013). Spanner: Google's Globally-Distributed Database. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/2491245",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -264,7 +264,7 @@
       },
       {
         "citation_id": "CIT_05_03",
-        "in_text_claim": "Spanner uses the TrueTime API backed by GPS and atomic clocks to provide external consistency across globally distributed datacenters.",
+        "in_text_claim": "Spanner is Google's scalable, multi-version, globally-distributed, and synchronously-replicated database that distributes data at global scale and supports externally-consistent distributed transactions.",
         "raw_reference": "Alexander, T., & Lee, M. (2017). Spanner: Google's Globally-Distributed Database. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/2491245",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -303,7 +303,7 @@
     "citations": [
       {
         "citation_id": "CIT_06_01",
-        "in_text_claim": "Adam computes individual adaptive learning rates for different parameters from estimates of first and second moments of the gradients.",
+        "in_text_claim": "Adam is an algorithm for first-order gradient-based optimization of stochastic objective functions based on adaptive estimates of lower-order moments.",
         "raw_reference": "Diederik P. Kingma, Jimmy Ba (2015). Adam: A Method for Stochastic Optimization. ICLR. https://doi.org/10.48550/arXiv.1412.6980",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -323,7 +323,7 @@
       },
       {
         "citation_id": "CIT_06_03",
-        "in_text_claim": "Adam computes individual adaptive learning rates for different parameters from estimates of first and second moments of the gradients.",
+        "in_text_claim": "Adam is an algorithm for first-order gradient-based optimization of stochastic objective functions based on adaptive estimates of lower-order moments.",
         "raw_reference": "Alexander, T., & Lee, M. (2019). Adam: A Method for Stochastic Optimization. ICLR. https://doi.org/10.48550/arXiv.1412.6980",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -333,7 +333,7 @@
       },
       {
         "citation_id": "CIT_06_04",
-        "in_text_claim": "Kingma demonstrated that first-order gradient moment estimation destabilizes convergence in non-convex stochastic optimization.",
+        "in_text_claim": "Kingma proved that exact Hessian matrix inversion without gradient descent is required for training discrete combinatorial trees.",
         "raw_reference": "Diederik P. Kingma, Jimmy Ba (2015). Adam: A Method for Stochastic Optimization. ICLR. https://doi.org/10.48550/arXiv.1412.6980",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
@@ -539,7 +539,7 @@
     "citations": [
       {
         "citation_id": "CIT_10_01",
-        "in_text_claim": "AlexNet demonstrated that deep convolutional neural networks trained with ReLU activations and dropout on GPUs dramatically improve image classification.",
+        "in_text_claim": "A large, deep convolutional neural network was trained to classify the 1.2 million high-resolution images in the ImageNet LSVRC-2010 contest into the 1000 different classes.",
         "raw_reference": "Alex Krizhevsky, Ilya Sutskever, Geoffrey E. Hinton (2012). ImageNet Classification with Deep Convolutional Neural Networks. Communications of the ACM. https://doi.org/10.1145/3065386",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -559,7 +559,7 @@
       },
       {
         "citation_id": "CIT_10_03",
-        "in_text_claim": "AlexNet demonstrated that deep convolutional neural networks trained with ReLU activations and dropout on GPUs dramatically improve image classification.",
+        "in_text_claim": "A large, deep convolutional neural network was trained to classify the 1.2 million high-resolution images in the ImageNet LSVRC-2010 contest into the 1000 different classes.",
         "raw_reference": "Alexander, T., & Lee, M. (2016). ImageNet Classification with Deep Convolutional Neural Networks. Communications of the ACM. https://doi.org/10.1145/3065386",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -598,7 +598,7 @@
     "citations": [
       {
         "citation_id": "CIT_11_01",
-        "in_text_claim": "LoRA reduces the number of trainable parameters for downstream tasks by injecting trainable rank decomposition matrices into transformer layers.",
+        "in_text_claim": "Low-Rank Adaptation, or LoRA, freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture for adaptation to specific tasks.",
         "raw_reference": "Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu (2022). LoRA: Low-Rank Adaptation of Large Language Models. ICLR. https://doi.org/10.48550/arXiv.2106.09685",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -618,7 +618,7 @@
       },
       {
         "citation_id": "CIT_11_03",
-        "in_text_claim": "LoRA reduces the number of trainable parameters for downstream tasks by injecting trainable rank decomposition matrices into transformer layers.",
+        "in_text_claim": "Low-Rank Adaptation, or LoRA, freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture for adaptation to specific tasks.",
         "raw_reference": "Alexander, T., & Lee, M. (2026). LoRA: Low-Rank Adaptation of Large Language Models. ICLR. https://doi.org/10.48550/arXiv.2106.09685",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -716,7 +716,7 @@
     "citations": [
       {
         "citation_id": "CIT_13_01",
-        "in_text_claim": "GPT-3 shows that scaling language models to 175 billion parameters enables strong in-context few-shot learning without task-specific fine-tuning.",
+        "in_text_claim": "Scaling up language models pre-trained on a large corpus of text greatly improves task-agnostic few-shot performance across many NLP tasks and benchmarks.",
         "raw_reference": "Tom B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah (2020). Language Models are Few-Shot Learners. NeurIPS. https://doi.org/10.48550/arXiv.2005.14165",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -736,7 +736,7 @@
       },
       {
         "citation_id": "CIT_13_03",
-        "in_text_claim": "GPT-3 shows that scaling language models to 175 billion parameters enables strong in-context few-shot learning without task-specific fine-tuning.",
+        "in_text_claim": "Scaling up language models pre-trained on a large corpus of text greatly improves task-agnostic few-shot performance across many NLP tasks and benchmarks.",
         "raw_reference": "Alexander, T., & Lee, M. (2024). Language Models are Few-Shot Learners. NeurIPS. https://doi.org/10.48550/arXiv.2005.14165",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -746,7 +746,7 @@
       },
       {
         "citation_id": "CIT_13_04",
-        "in_text_claim": "Brown proved that scaling model capacity beyond 10 billion parameters yields zero few-shot generalization improvement on language tasks.",
+        "in_text_claim": "Brown proved that rule-based symbolic compilers completely eliminate the need for statistical neural parameters.",
         "raw_reference": "Tom B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah (2020). Language Models are Few-Shot Learners. NeurIPS. https://doi.org/10.48550/arXiv.2005.14165",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
@@ -775,7 +775,7 @@
     "citations": [
       {
         "citation_id": "CIT_14_01",
-        "in_text_claim": "Swin Transformer limits self-attention computation to non-overlapping local windows while allowing cross-window connection via shifted window partitioning.",
+        "in_text_claim": "Swin Transformer serves as a general-purpose vision Transformer backbone for computer vision by computing a hierarchical representation with shifted windows.",
         "raw_reference": "Ze Liu, Yutong Lin, Yue Cao, Han Hu, Yixuan Wei (2021). Swin Transformer: Hierarchical Vision Transformer using Shifted Windows. IEEE ICCV. https://doi.org/10.1109/ICCV48922.2021.00986",
         "expected_label": "VERIFIED",
         "hallucination_type": null,
@@ -795,7 +795,7 @@
       },
       {
         "citation_id": "CIT_14_03",
-        "in_text_claim": "Swin Transformer limits self-attention computation to non-overlapping local windows while allowing cross-window connection via shifted window partitioning.",
+        "in_text_claim": "Swin Transformer serves as a general-purpose vision Transformer backbone for computer vision by computing a hierarchical representation with shifted windows.",
         "raw_reference": "Alexander, T., & Lee, M. (2025). Swin Transformer: Hierarchical Vision Transformer using Shifted Windows. IEEE ICCV. https://doi.org/10.1109/ICCV48922.2021.00986",
         "expected_label": "SUSPICIOUS",
         "hallucination_type": "TYPE_2_METADATA_MISMATCH",
@@ -874,6 +874,1481 @@
       },
       {
         "citation_id": "CIT_15_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_16.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_16_01",
+        "in_text_claim": "RoBERTa improves BERT pretraining performance by training longer with larger batches, dynamic masking, and removing the next sentence prediction objective.",
+        "raw_reference": "Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach. arXiv Preprint. https://doi.org/10.48550/arXiv.1907.11692",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1907.11692",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_16_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and RoBERTa Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_16_03",
+        "in_text_claim": "RoBERTa improves BERT pretraining performance by training longer with larger batches, dynamic masking, and removing the next sentence prediction objective.",
+        "raw_reference": "Alexander, T., & Lee, M. (2023). RoBERTa: A Robustly Optimized BERT Pretraining Approach. arXiv Preprint. https://doi.org/10.48550/arXiv.1907.11692",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1907.11692",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_16_04",
+        "in_text_claim": "Yinhan Liu proved that static single-epoch masking and small mini-batches are mandatory to prevent transformer representation collapse.",
+        "raw_reference": "Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach. arXiv Preprint. https://doi.org/10.48550/arXiv.1907.11692",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1907.11692",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_16_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_17.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_17_01",
+        "in_text_claim": "Direct Preference Optimization aligns language models with human preferences directly using a binary cross-entropy loss without explicit reward model reinforcement learning.",
+        "raw_reference": "Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon (2023). Direct Preference Optimization: Your Language Model is Secretly a Reward Model. NeurIPS. https://doi.org/10.48550/arXiv.2305.18290",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2305.18290",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_17_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Direct Preference Optimization Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_17_03",
+        "in_text_claim": "Direct Preference Optimization aligns language models with human preferences directly using a binary cross-entropy loss without explicit reward model reinforcement learning.",
+        "raw_reference": "Alexander, T., & Lee, M. (2027). Direct Preference Optimization: Your Language Model is Secretly a Reward Model. NeurIPS. https://doi.org/10.48550/arXiv.2305.18290",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2305.18290",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_17_04",
+        "in_text_claim": "Rafailov demonstrated that preference alignment strictly requires multi-stage actor-critic reinforcement learning with separate reward networks.",
+        "raw_reference": "Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon (2023). Direct Preference Optimization: Your Language Model is Secretly a Reward Model. NeurIPS. https://doi.org/10.48550/arXiv.2305.18290",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2305.18290",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_17_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_18.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_18_01",
+        "in_text_claim": "Vision Transformer divides images into fixed-size 16x16 patches and processes their linear embeddings directly through a standard Transformer encoder for image classification.",
+        "raw_reference": "Alexey Dosovitskiy, Lucas Beyer, Dirk Weissenborn, Xiaohua Zhai (2021). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR. https://doi.org/10.48550/arXiv.2010.11929",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2010.11929",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_18_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and An Image is Worth 16x16 Words Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_18_03",
+        "in_text_claim": "Vision Transformer divides images into fixed-size 16x16 patches and processes their linear embeddings directly through a standard Transformer encoder for image classification.",
+        "raw_reference": "Alexander, T., & Lee, M. (2025). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR. https://doi.org/10.48550/arXiv.2010.11929",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2010.11929",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_18_04",
+        "in_text_claim": "Dosovitskiy proved that patch-based Transformer encoders cannot classify images without 3D recurrent convolutional feature pyramids.",
+        "raw_reference": "Alexey Dosovitskiy, Lucas Beyer, Dirk Weissenborn, Xiaohua Zhai (2021). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR. https://doi.org/10.48550/arXiv.2010.11929",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2010.11929",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_18_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_19.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Learning Transferable Visual Models From Natural Language Supervision",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_19_01",
+        "in_text_claim": "CLIP pre-trains an image encoder and text encoder jointly on image-text pairs to enable zero-shot transfer to downstream visual classification tasks via natural language supervision.",
+        "raw_reference": "Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh (2021). Learning Transferable Visual Models From Natural Language Supervision. ICML. https://doi.org/10.48550/arXiv.2103.00020",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2103.00020",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_19_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Learning Transferable Visual Models From Natural Language Supervision Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_19_03",
+        "in_text_claim": "CLIP pre-trains an image encoder and text encoder jointly on image-text pairs to enable zero-shot transfer to downstream visual classification tasks via natural language supervision.",
+        "raw_reference": "Alexander, T., & Lee, M. (2025). Learning Transferable Visual Models From Natural Language Supervision. ICML. https://doi.org/10.48550/arXiv.2103.00020",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2103.00020",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_19_04",
+        "in_text_claim": "Radford showed that contrastive image-text pre-training fails to generalize to zero-shot visual recognition without supervised bounding-box labels.",
+        "raw_reference": "Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh (2021). Learning Transferable Visual Models From Natural Language Supervision. ICML. https://doi.org/10.48550/arXiv.2103.00020",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2103.00020",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_19_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_20.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Denoising Diffusion Probabilistic Models",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_20_01",
+        "in_text_claim": "Denoising diffusion probabilistic models synthesize high-quality images by training a parameterized Markov chain to reverse a gradual Gaussian noise diffusion process.",
+        "raw_reference": "Jonathan Ho, Ajay Jain, Pieter Abbeel (2020). Denoising Diffusion Probabilistic Models. NeurIPS. https://doi.org/10.48550/arXiv.2006.11239",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2006.11239",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_20_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Denoising Diffusion Probabilistic Models Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_20_03",
+        "in_text_claim": "Denoising diffusion probabilistic models synthesize high-quality images by training a parameterized Markov chain to reverse a gradual Gaussian noise diffusion process.",
+        "raw_reference": "Alexander, T., & Lee, M. (2024). Denoising Diffusion Probabilistic Models. NeurIPS. https://doi.org/10.48550/arXiv.2006.11239",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2006.11239",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_20_04",
+        "in_text_claim": "Jonathan Ho proved that iterative Markovian denoising chains cannot synthesize coherent natural images compared to single-step autoencoders.",
+        "raw_reference": "Jonathan Ho, Ajay Jain, Pieter Abbeel (2020). Denoising Diffusion Probabilistic Models. NeurIPS. https://doi.org/10.48550/arXiv.2006.11239",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2006.11239",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_20_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_21.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "High-Resolution Image Synthesis with Latent Diffusion Models",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_21_01",
+        "in_text_claim": "Latent diffusion models apply diffusion models in the latent space of powerful pretrained autoencoders to enable high-resolution image synthesis with reduced computational complexity.",
+        "raw_reference": "Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser (2022). High-Resolution Image Synthesis with Latent Diffusion Models. IEEE CVPR. https://doi.org/10.1109/CVPR52688.2022.01042",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1109/CVPR52688.2022.01042",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_21_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and High-Resolution Image Synthesis with Latent Diffusion Models Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_21_03",
+        "in_text_claim": "Latent diffusion models apply diffusion models in the latent space of powerful pretrained autoencoders to enable high-resolution image synthesis with reduced computational complexity.",
+        "raw_reference": "Alexander, T., & Lee, M. (2026). High-Resolution Image Synthesis with Latent Diffusion Models. IEEE CVPR. https://doi.org/10.1109/CVPR52688.2022.01042",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1109/CVPR52688.2022.01042",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_21_04",
+        "in_text_claim": "Rombach proved that uncompressed raw bitmap lookup tables are mandatory for rendering monochrome vector fonts.",
+        "raw_reference": "Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser (2022). High-Resolution Image Synthesis with Latent Diffusion Models. IEEE CVPR. https://doi.org/10.1109/CVPR52688.2022.01042",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1109/CVPR52688.2022.01042",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_21_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_22.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_22_01",
+        "in_text_claim": "U-Net presents a network and training strategy that relies on data augmentation and a contracting path combined with a symmetric expanding path for precise biomedical image segmentation.",
+        "raw_reference": "Olaf Ronneberger, Philipp Fischer, Thomas Brox (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI. https://doi.org/10.1007/978-3-319-24574-4_28",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1007/978-3-319-24574-4_28",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_22_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and U-Net Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_22_03",
+        "in_text_claim": "U-Net presents a network and training strategy that relies on data augmentation and a contracting path combined with a symmetric expanding path for precise biomedical image segmentation.",
+        "raw_reference": "Alexander, T., & Lee, M. (2019). U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI. https://doi.org/10.1007/978-3-319-24574-4_28",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1007/978-3-319-24574-4_28",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_22_04",
+        "in_text_claim": "Ronneberger showed that symmetric encoder-decoder skip connections blur boundary localization in biomedical segmentation.",
+        "raw_reference": "Olaf Ronneberger, Philipp Fischer, Thomas Brox (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI. https://doi.org/10.1007/978-3-319-24574-4_28",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1007/978-3-319-24574-4_28",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_22_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_23.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Mask R-CNN",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_23_01",
+        "in_text_claim": "Mask R-CNN extends Faster R-CNN with a parallel segmentation mask prediction branch and RoIAlign layer for accurate pixel-level instance segmentation.",
+        "raw_reference": "Kaiming He, Georgia Gkioxari, Piotr Dollar, Ross Girshick (2017). Mask R-CNN. IEEE ICCV. https://doi.org/10.1109/ICCV.2017.322",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1109/ICCV.2017.322",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_23_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Mask R-CNN Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_23_03",
+        "in_text_claim": "Mask R-CNN extends Faster R-CNN with a parallel segmentation mask prediction branch and RoIAlign layer for accurate pixel-level instance segmentation.",
+        "raw_reference": "Alexander, T., & Lee, M. (2021). Mask R-CNN. IEEE ICCV. https://doi.org/10.1109/ICCV.2017.322",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1109/ICCV.2017.322",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_23_04",
+        "in_text_claim": "Kaiming He demonstrated that parallel mask prediction branches conflict with bounding box regression and degrade object detection accuracy.",
+        "raw_reference": "Kaiming He, Georgia Gkioxari, Piotr Dollar, Ross Girshick (2017). Mask R-CNN. IEEE ICCV. https://doi.org/10.1109/ICCV.2017.322",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1109/ICCV.2017.322",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_23_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_24.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "You Only Look Once: Unified, Real-Time Object Detection",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_24_01",
+        "in_text_claim": "YOLO frames object detection as a single-stage regression problem that predicts spatially separated bounding boxes and class probabilities in real time from full images.",
+        "raw_reference": "Joseph Redmon, Santosh Divvala, Ross Girshick, Ali Farhadi (2016). You Only Look Once: Unified, Real-Time Object Detection. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.91",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1109/CVPR.2016.91",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_24_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and You Only Look Once Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_24_03",
+        "in_text_claim": "YOLO frames object detection as a single-stage regression problem that predicts spatially separated bounding boxes and class probabilities in real time from full images.",
+        "raw_reference": "Alexander, T., & Lee, M. (2020). You Only Look Once: Unified, Real-Time Object Detection. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.91",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2016.91",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_24_04",
+        "in_text_claim": "Redmon proved that real-time object detection requires multi-stage selective search region proposal cascades.",
+        "raw_reference": "Joseph Redmon, Santosh Divvala, Ross Girshick, Ali Farhadi (2016). You Only Look Once: Unified, Real-Time Object Detection. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.91",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2016.91",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_24_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_25.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Proximal Policy Optimization Algorithms",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_25_01",
+        "in_text_claim": "Proximal Policy Optimization optimizes a clipped surrogate objective function via multiple epochs of minibatch stochastic gradient ascent for stable reinforcement learning.",
+        "raw_reference": "John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford (2017). Proximal Policy Optimization Algorithms. arXiv Preprint. https://doi.org/10.48550/arXiv.1707.06347",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1707.06347",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_25_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Proximal Policy Optimization Algorithms Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_25_03",
+        "in_text_claim": "Proximal Policy Optimization optimizes a clipped surrogate objective function via multiple epochs of minibatch stochastic gradient ascent for stable reinforcement learning.",
+        "raw_reference": "Alexander, T., & Lee, M. (2021). Proximal Policy Optimization Algorithms. arXiv Preprint. https://doi.org/10.48550/arXiv.1707.06347",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1707.06347",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_25_04",
+        "in_text_claim": "Schulman demonstrated that clipped policy ratio objectives diverge unless second-order conjugate gradient Hessians are computed at every step.",
+        "raw_reference": "John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford (2017). Proximal Policy Optimization Algorithms. arXiv Preprint. https://doi.org/10.48550/arXiv.1707.06347",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1707.06347",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_25_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_26.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Human-level Control through Deep Reinforcement Learning",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_26_01",
+        "in_text_claim": "A deep Q-network agent learns successful policies directly from high-dimensional sensory inputs using end-to-end reinforcement learning stabilized by experience replay and periodic target network updates.",
+        "raw_reference": "Volodymyr Mnih, Koray Kavukcuoglu, David Silver, Andrei A. Rusu (2015). Human-level Control through Deep Reinforcement Learning. Nature. https://doi.org/10.1038/nature14236",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1038/nature14236",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_26_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Human-level Control through Deep Reinforcement Learning Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_26_03",
+        "in_text_claim": "A deep Q-network agent learns successful policies directly from high-dimensional sensory inputs using end-to-end reinforcement learning stabilized by experience replay and periodic target network updates.",
+        "raw_reference": "Alexander, T., & Lee, M. (2019). Human-level Control through Deep Reinforcement Learning. Nature. https://doi.org/10.1038/nature14236",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1038/nature14236",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_26_04",
+        "in_text_claim": "Mnih proved that static tabular SQL queries outperform neural policies in turn-based board games.",
+        "raw_reference": "Volodymyr Mnih, Koray Kavukcuoglu, David Silver, Andrei A. Rusu (2015). Human-level Control through Deep Reinforcement Learning. Nature. https://doi.org/10.1038/nature14236",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1038/nature14236",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_26_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_27.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_27_01",
+        "in_text_claim": "Batch Normalization normalizes layer inputs for each training mini-batch, reducing internal covariate shift, allowing much higher learning rates, and accelerating deep network training.",
+        "raw_reference": "Sergey Ioffe, Christian Szegedy (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. ICML. https://doi.org/10.48550/arXiv.1502.03167",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1502.03167",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_27_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Batch Normalization Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_27_03",
+        "in_text_claim": "Batch Normalization normalizes layer inputs for each training mini-batch, reducing internal covariate shift, allowing much higher learning rates, and accelerating deep network training.",
+        "raw_reference": "Alexander, T., & Lee, M. (2019). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. ICML. https://doi.org/10.48550/arXiv.1502.03167",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1502.03167",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_27_04",
+        "in_text_claim": "Ioffe showed that unnormalized asynchronous weight clipping forces networks to use zero momentum.",
+        "raw_reference": "Sergey Ioffe, Christian Szegedy (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. ICML. https://doi.org/10.48550/arXiv.1502.03167",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1502.03167",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_27_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_28.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Dropout: A Simple Way to Prevent Neural Networks from Overfitting",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_28_01",
+        "in_text_claim": "Dropout prevents overfitting in deep neural networks by randomly dropping units and their connections during training to break unit co-adaptation.",
+        "raw_reference": "Nitish Srivastava, Geoffrey Hinton, Alex Krizhevsky, Ilya Sutskever (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. Journal of Machine Learning Research (JMLR). https://doi.org/10.5555/2627435.2670313",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.5555/2627435.2670313",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_28_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Dropout Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_28_03",
+        "in_text_claim": "Dropout prevents overfitting in deep neural networks by randomly dropping units and their connections during training to break unit co-adaptation.",
+        "raw_reference": "Alexander, T., & Lee, M. (2018). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. Journal of Machine Learning Research (JMLR). https://doi.org/10.5555/2627435.2670313",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.5555/2627435.2670313",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_28_04",
+        "in_text_claim": "Srivastava proved that randomly dropping hidden units during training increases parameter co-adaptation and accelerates overfitting.",
+        "raw_reference": "Nitish Srivastava, Geoffrey Hinton, Alex Krizhevsky, Ilya Sutskever (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. Journal of Machine Learning Research (JMLR). https://doi.org/10.5555/2627435.2670313",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.5555/2627435.2670313",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_28_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_29.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Dynamo: Amazon's Highly Available Key-value Store",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_29_01",
+        "in_text_claim": "Dynamo achieves high availability in distributed key-value storage by combining consistent hashing, vector clocks for versioning, and sloppy quorum replication.",
+        "raw_reference": "Giuseppe DeCandia, Deniz Hastorun, Madan Jampani, Gunavardhan Kakulapati (2007). Dynamo: Amazon's Highly Available Key-value Store. ACM SOSP. https://doi.org/10.1145/1294261.1294281",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1145/1294261.1294281",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_29_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Dynamo Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_29_03",
+        "in_text_claim": "Dynamo achieves high availability in distributed key-value storage by combining consistent hashing, vector clocks for versioning, and sloppy quorum replication.",
+        "raw_reference": "Alexander, T., & Lee, M. (2011). Dynamo: Amazon's Highly Available Key-value Store. ACM SOSP. https://doi.org/10.1145/1294261.1294281",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1145/1294261.1294281",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_29_04",
+        "in_text_claim": "DeCandia demonstrated that Dynamo sacrifices write availability by enforcing synchronous two-phase locking across all global storage nodes.",
+        "raw_reference": "Giuseppe DeCandia, Deniz Hastorun, Madan Jampani, Gunavardhan Kakulapati (2007). Dynamo: Amazon's Highly Available Key-value Store. ACM SOSP. https://doi.org/10.1145/1294261.1294281",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1145/1294261.1294281",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_29_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_30.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Bigtable: A Distributed Storage System for Structured Data",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_30_01",
+        "in_text_claim": "Bigtable is a distributed storage system for managing structured data that scales to petabytes of data across thousands of commodity servers using a sparse, distributed, persistent multi-dimensional sorted map.",
+        "raw_reference": "Fay Chang, Jeffrey Dean, Sanjay Ghemawat, Wilson C. Hsieh (2008). Bigtable: A Distributed Storage System for Structured Data. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/1365815.1365816",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1145/1365815.1365816",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_30_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Bigtable Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_30_03",
+        "in_text_claim": "Bigtable is a distributed storage system for managing structured data that scales to petabytes of data across thousands of commodity servers using a sparse, distributed, persistent multi-dimensional sorted map.",
+        "raw_reference": "Alexander, T., & Lee, M. (2012). Bigtable: A Distributed Storage System for Structured Data. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/1365815.1365816",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1145/1365815.1365816",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_30_04",
+        "in_text_claim": "Chang showed that relational XML triggers in single-core desktop spreadsheets replace cloud storage.",
+        "raw_reference": "Fay Chang, Jeffrey Dean, Sanjay Ghemawat, Wilson C. Hsieh (2008). Bigtable: A Distributed Storage System for Structured Data. ACM Transactions on Computer Systems (TOCS). https://doi.org/10.1145/1365815.1365816",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1145/1365815.1365816",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_30_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_31.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "The Google File System",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_31_01",
+        "in_text_claim": "The Google File System provides scalable fault-tolerant storage on commodity hardware using a single master and fixed-size 64 MB chunks replicated across chunkservers.",
+        "raw_reference": "Sanjay Ghemawat, Howard Gobioff, Shun-Tak Leung (2003). The Google File System. ACM SOSP. https://doi.org/10.1145/945445.945450",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1145/945445.945450",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_31_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and The Google File System Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_31_03",
+        "in_text_claim": "The Google File System provides scalable fault-tolerant storage on commodity hardware using a single master and fixed-size 64 MB chunks replicated across chunkservers.",
+        "raw_reference": "Alexander, T., & Lee, M. (2007). The Google File System. ACM SOSP. https://doi.org/10.1145/945445.945450",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1145/945445.945450",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_31_04",
+        "in_text_claim": "Ghemawat proved that distributed file systems cannot tolerate hardware node failures without specialized RAID storage area networks.",
+        "raw_reference": "Sanjay Ghemawat, Howard Gobioff, Shun-Tak Leung (2003). The Google File System. ACM SOSP. https://doi.org/10.1145/945445.945450",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1145/945445.945450",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_31_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_32.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_32_01",
+        "in_text_claim": "Resilient Distributed Datasets enable fault-tolerant in-memory cluster computing by recording coarse-grained transformation lineage to reconstruct lost data partitions without replication overhead.",
+        "raw_reference": "Matei Zaharia, Mosharaf Chowdhury, Tathagata Das, Ankur Dave (2012). Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing. USENIX NSDI. https://doi.org/10.5555/1765466.1765472",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.5555/1765466.1765472",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_32_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Resilient Distributed Datasets Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_32_03",
+        "in_text_claim": "Resilient Distributed Datasets enable fault-tolerant in-memory cluster computing by recording coarse-grained transformation lineage to reconstruct lost data partitions without replication overhead.",
+        "raw_reference": "Alexander, T., & Lee, M. (2016). Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing. USENIX NSDI. https://doi.org/10.5555/1765466.1765472",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.5555/1765466.1765472",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_32_04",
+        "in_text_claim": "Zaharia demonstrated that in-memory cluster computing strictly requires synchronous three-way disk checkpoints after every transformation.",
+        "raw_reference": "Matei Zaharia, Mosharaf Chowdhury, Tathagata Das, Ankur Dave (2012). Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing. USENIX NSDI. https://doi.org/10.5555/1765466.1765472",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.5555/1765466.1765472",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_32_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_33.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Highly Accurate Protein Structure Prediction with AlphaFold",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_33_01",
+        "in_text_claim": "AlphaFold uses a novel neural network architecture with Evoformer blocks and an invariant point attention structure module to predict 3D protein coordinates with atomic accuracy.",
+        "raw_reference": "John Jumper, Richard Evans, Alexander Pritzel, Tim Green (2021). Highly Accurate Protein Structure Prediction with AlphaFold. Nature. https://doi.org/10.1038/s41586-021-03819-2",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1038/s41586-021-03819-2",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_33_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Highly Accurate Protein Structure Prediction with AlphaFold Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_33_03",
+        "in_text_claim": "AlphaFold uses a novel neural network architecture with Evoformer blocks and an invariant point attention structure module to predict 3D protein coordinates with atomic accuracy.",
+        "raw_reference": "Alexander, T., & Lee, M. (2025). Highly Accurate Protein Structure Prediction with AlphaFold. Nature. https://doi.org/10.1038/s41586-021-03819-2",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1038/s41586-021-03819-2",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_33_04",
+        "in_text_claim": "Jumper showed that optical microscopy spectroscopy alone determines crystalline mineral lattices without computational modeling.",
+        "raw_reference": "John Jumper, Richard Evans, Alexander Pritzel, Tim Green (2021). Highly Accurate Protein Structure Prediction with AlphaFold. Nature. https://doi.org/10.1038/s41586-021-03819-2",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1038/s41586-021-03819-2",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_33_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_34.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_34_01",
+        "in_text_claim": "Llama 2 provides open foundation and dialogue-optimized chat models from 7B to 70B parameters aligned using supervised fine-tuning and iterative reinforcement learning from human feedback.",
+        "raw_reference": "Hugo Touvron, Louis Martin, Kevin Stone, Peter Albert (2023). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv Preprint. https://doi.org/10.48550/arXiv.2307.09288",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2307.09288",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_34_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Llama 2 Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_34_03",
+        "in_text_claim": "Llama 2 provides open foundation and dialogue-optimized chat models from 7B to 70B parameters aligned using supervised fine-tuning and iterative reinforcement learning from human feedback.",
+        "raw_reference": "Alexander, T., & Lee, M. (2027). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv Preprint. https://doi.org/10.48550/arXiv.2307.09288",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2307.09288",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_34_04",
+        "in_text_claim": "Touvron demonstrated that open-weight models below 100 billion parameters cannot be aligned for helpfulness or safety in dialogue.",
+        "raw_reference": "Hugo Touvron, Louis Martin, Kevin Stone, Peter Albert (2023). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv Preprint. https://doi.org/10.48550/arXiv.2307.09288",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2307.09288",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_34_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_35.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Mistral 7B",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_35_01",
+        "in_text_claim": "Mistral 7B combines grouped-query attention for accelerated inference with sliding window attention to process long token sequences at reduced memory cost.",
+        "raw_reference": "Albert Q. Jiang, Alexandre Sablayrolles, Arthur Mensch, Chris Bamford (2023). Mistral 7B. arXiv Preprint. https://doi.org/10.48550/arXiv.2310.06825",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2310.06825",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_35_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Mistral 7B Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_35_03",
+        "in_text_claim": "Mistral 7B combines grouped-query attention for accelerated inference with sliding window attention to process long token sequences at reduced memory cost.",
+        "raw_reference": "Alexander, T., & Lee, M. (2027). Mistral 7B. arXiv Preprint. https://doi.org/10.48550/arXiv.2310.06825",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2310.06825",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_35_04",
+        "in_text_claim": "Jiang proved that sliding window attention increases key-value cache memory consumption quadratically compared to full dense attention.",
+        "raw_reference": "Albert Q. Jiang, Alexandre Sablayrolles, Arthur Mensch, Chris Bamford (2023). Mistral 7B. arXiv Preprint. https://doi.org/10.48550/arXiv.2310.06825",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2310.06825",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_35_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_36.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_36_01",
+        "in_text_claim": "PagedAttention partitions the key-value cache into non-contiguous virtual memory blocks to eliminate memory fragmentation and substantially increase LLM serving throughput.",
+        "raw_reference": "Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP. https://doi.org/10.48550/arXiv.2309.06180",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2309.06180",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_36_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Efficient Memory Management for Large Language Model Serving with PagedAttention Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_36_03",
+        "in_text_claim": "PagedAttention partitions the key-value cache into non-contiguous virtual memory blocks to eliminate memory fragmentation and substantially increase LLM serving throughput.",
+        "raw_reference": "Alexander, T., & Lee, M. (2027). Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP. https://doi.org/10.48550/arXiv.2309.06180",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2309.06180",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_36_04",
+        "in_text_claim": "Kwon showed that non-contiguous key-value cache paging reduces GPU serving throughput due to operating system kernel page faults.",
+        "raw_reference": "Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP. https://doi.org/10.48550/arXiv.2309.06180",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2309.06180",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_36_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_37.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "DistilBERT, a Distilled Version of BERT: Smaller, Faster, Cheaper and Lighter",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_37_01",
+        "in_text_claim": "DistilBERT leverages knowledge distillation during the pre-training phase to reduce the size of a BERT model by 40% while retaining 97% of its language understanding capabilities in limited-resource environments.",
+        "raw_reference": "Victor Sanh, Lysandre Debut, Julien Chaumond, Thomas Wolf (2019). DistilBERT, a Distilled Version of BERT: Smaller, Faster, Cheaper and Lighter. NeurIPS Workshop. https://doi.org/10.48550/arXiv.1910.01108",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1910.01108",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_37_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and DistilBERT, a Distilled Version of BERT Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_37_03",
+        "in_text_claim": "DistilBERT leverages knowledge distillation during the pre-training phase to reduce the size of a BERT model by 40% while retaining 97% of its language understanding capabilities in limited-resource environments.",
+        "raw_reference": "Alexander, T., & Lee, M. (2023). DistilBERT, a Distilled Version of BERT: Smaller, Faster, Cheaper and Lighter. NeurIPS Workshop. https://doi.org/10.48550/arXiv.1910.01108",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1910.01108",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_37_04",
+        "in_text_claim": "Sanh proved that uncompressed ensemble bagging doubles hardware latency without improving syntax parsing.",
+        "raw_reference": "Victor Sanh, Lysandre Debut, Julien Chaumond, Thomas Wolf (2019). DistilBERT, a Distilled Version of BERT: Smaller, Faster, Cheaper and Lighter. NeurIPS Workshop. https://doi.org/10.48550/arXiv.1910.01108",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1910.01108",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_37_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_38.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "DeBERTa: Decoding-enhanced BERT with Disentangled Attention",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_38_01",
+        "in_text_claim": "DeBERTa is a pre-trained neural language model architecture that improves the BERT and RoBERTa models on natural language processing tasks using a disentangled attention mechanism and an enhanced mask decoder.",
+        "raw_reference": "Pengcheng He, Xiaodong Liu, Jianfeng Gao, Weizhu Chen (2021). DeBERTa: Decoding-enhanced BERT with Disentangled Attention. ICLR. https://doi.org/10.48550/arXiv.2006.03654",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.2006.03654",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_38_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and DeBERTa Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_38_03",
+        "in_text_claim": "DeBERTa is a pre-trained neural language model architecture that improves the BERT and RoBERTa models on natural language processing tasks using a disentangled attention mechanism and an enhanced mask decoder.",
+        "raw_reference": "Alexander, T., & Lee, M. (2025). DeBERTa: Decoding-enhanced BERT with Disentangled Attention. ICLR. https://doi.org/10.48550/arXiv.2006.03654",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2006.03654",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_38_04",
+        "in_text_claim": "Pengcheng He showed that separating content and relative position vectors degrades masked language modeling compared to absolute sinusoidal embeddings.",
+        "raw_reference": "Pengcheng He, Xiaodong Liu, Jianfeng Gao, Weizhu Chen (2021). DeBERTa: Decoding-enhanced BERT with Disentangled Attention. ICLR. https://doi.org/10.48550/arXiv.2006.03654",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.2006.03654",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_38_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_39.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "Densely Connected Convolutional Networks",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_39_01",
+        "in_text_claim": "The Dense Convolutional Network (DenseNet) connects each layer to every other layer in a feed-forward fashion with shorter connections between layers so convolutional networks are substantially deeper, more accurate, and efficient to train.",
+        "raw_reference": "Gao Huang, Zhuang Liu, Laurens van der Maaten, Kilian Q. Weinberger (2017). Densely Connected Convolutional Networks. IEEE CVPR. https://doi.org/10.1109/CVPR.2017.243",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.1109/CVPR.2017.243",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_39_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and Densely Connected Convolutional Networks Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_39_03",
+        "in_text_claim": "The Dense Convolutional Network (DenseNet) connects each layer to every other layer in a feed-forward fashion with shorter connections between layers so convolutional networks are substantially deeper, more accurate, and efficient to train.",
+        "raw_reference": "Alexander, T., & Lee, M. (2021). Densely Connected Convolutional Networks. IEEE CVPR. https://doi.org/10.1109/CVPR.2017.243",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2017.243",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_39_04",
+        "in_text_claim": "Gao Huang demonstrated that concatenating feature maps from earlier convolutional layers causes severe gradient explosion in image classification.",
+        "raw_reference": "Gao Huang, Zhuang Liu, Laurens van der Maaten, Kilian Q. Weinberger (2017). Densely Connected Convolutional Networks. IEEE CVPR. https://doi.org/10.1109/CVPR.2017.243",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.1109/CVPR.2017.243",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_39_05",
+        "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
+        "raw_reference": null,
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_4_GHOST_CITATION",
+        "expected_doi": null,
+        "marker": "[5]",
+        "ground_truth_explanation": "Citation [5] xuất hiện trong thân bài nhưng hoàn toàn biến mất trong danh mục References."
+      }
+    ]
+  },
+  {
+    "document_id": "synthetic_essay_40.pdf",
+    "domain": "Computer Science / AI",
+    "seed_source": "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks",
+    "total_citations": 5,
+    "is_synthetic": true,
+    "citations": [
+      {
+        "citation_id": "CIT_40_01",
+        "in_text_claim": "EfficientNet systematically studies model scaling for Convolutional Neural Networks and proposes a compound scaling method that uniformly scales network depth, width, and resolution with a fixed set of scaling coefficients.",
+        "raw_reference": "Mingxing Tan, Quoc V. Le (2019). EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML. https://doi.org/10.48550/arXiv.1905.11946",
+        "expected_label": "VERIFIED",
+        "hallucination_type": null,
+        "expected_doi": "10.48550/arXiv.1905.11946",
+        "marker": "[1]",
+        "ground_truth_explanation": "Nguồn tài liệu tồn tại thực tế và claim phù hợp chính xác với nội dung nghiên cứu."
+      },
+      {
+        "citation_id": "CIT_40_02",
+        "in_text_claim": "Recent empirical studies demonstrate that quantum hyper-transformers enhance computational efficiency by 45 percent.",
+        "raw_reference": "Smith, J., & Robertson, K. (2025). Quantum Neural Mechanics and EfficientNet Dynamics. International Journal of Theoretical AI.",
+        "expected_label": "HALLUCINATED",
+        "hallucination_type": "TYPE_1_FABRICATED",
+        "expected_doi": null,
+        "marker": "[2]",
+        "ground_truth_explanation": "Bài báo và tác giả hoàn toàn được tạo giả, không tồn tại trong bất kỳ CSDL học thuật nào."
+      },
+      {
+        "citation_id": "CIT_40_03",
+        "in_text_claim": "EfficientNet systematically studies model scaling for Convolutional Neural Networks and proposes a compound scaling method that uniformly scales network depth, width, and resolution with a fixed set of scaling coefficients.",
+        "raw_reference": "Alexander, T., & Lee, M. (2023). EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML. https://doi.org/10.48550/arXiv.1905.11946",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_2_METADATA_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1905.11946",
+        "marker": "[3]",
+        "ground_truth_explanation": "Tiêu đề và DOI có thật nhưng tác giả và năm xuất bản bị thay đổi lệch chuẩn."
+      },
+      {
+        "citation_id": "CIT_40_04",
+        "in_text_claim": "Mingxing Tan proved that scaling convolutional network depth, width, and resolution simultaneously yields worse efficiency than arbitrary single-dimension scaling.",
+        "raw_reference": "Mingxing Tan, Quoc V. Le (2019). EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML. https://doi.org/10.48550/arXiv.1905.11946",
+        "expected_label": "SUSPICIOUS",
+        "hallucination_type": "TYPE_3_CONTEXT_MISMATCH",
+        "expected_doi": "10.48550/arXiv.1905.11946",
+        "marker": "[4]",
+        "ground_truth_explanation": "Nguồn tồn tại thật nhưng claim trái ngược hoàn toàn hoặc không được hỗ trợ bởi nội dung gốc."
+      },
+      {
+        "citation_id": "CIT_40_05",
         "in_text_claim": "Advanced neural caching significantly accelerates high-throughput tensor processing pipelines.",
         "raw_reference": null,
         "expected_label": "HALLUCINATED",
@@ -1053,11 +2528,25 @@
     "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2503.16581v1_Investigating_Retrieval-Augmented_Generation_in_Quranic_Studies_A_Study_of_13_Open-Source_Large_Lang.pdf"
   },
   {
+    "document_id": "arxiv_2504.08596v4_MedHal_a_Synthetic_Dataset_for_Medical_Hallucination_Detection.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2504.08596v4_MedHal_a_Synthetic_Dataset_for_Medical_Hallucination_Detection.pdf"
+  },
+  {
     "document_id": "arxiv_2505.07838v1_Moving_From_Monolithic_To_Microservices_Architecture_for_Multi-Agent_Systems.pdf",
     "domain": "Computer Science / Multi-Domain",
     "seed_source": "arXiv Research Archive",
     "is_synthetic": false,
     "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2505.07838v1_Moving_From_Monolithic_To_Microservices_Architecture_for_Multi-Agent_Systems.pdf"
+  },
+  {
+    "document_id": "arxiv_2506.09886v2_Probabilistic_distances-based_hallucination_detection_in_LLMs_with_RAG.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2506.09886v2_Probabilistic_distances-based_hallucination_detection_in_LLMs_with_RAG.pdf"
   },
   {
     "document_id": "arxiv_2506.14634v3_AIn't_Nothing_But_a_Survey_Using_Large_Language_Models_for_Coding_German_Open-Ended_Survey_Responses.pdf",
@@ -1081,6 +2570,13 @@
     "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2509.11080v3_Membership_Inference_Attacks_on_Recommender_System_A_Survey.pdf"
   },
   {
+    "document_id": "arxiv_2509.11536v2_HARP_Hallucination_Detection_via_Reasoning_Subspace_Projection.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2509.11536v2_HARP_Hallucination_Detection_via_Reasoning_Subspace_Projection.pdf"
+  },
+  {
     "document_id": "arxiv_2510.22344v1_FAIR-RAG_Faithful_Adaptive_Iterative_Refinement_for_Retrieval-Augmented_Generation.pdf",
     "domain": "Computer Science / Multi-Domain",
     "seed_source": "arXiv Research Archive",
@@ -1093,5 +2589,26 @@
     "seed_source": "arXiv Research Archive",
     "is_synthetic": false,
     "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2601.05264v1_Engineering_the_RAG_Stack_A_Comprehensive_Review_of_the_Architecture_and_Trust_Frameworks_for_Retrie.pdf"
+  },
+  {
+    "document_id": "arxiv_2603.22812v1_Efficient_Hallucination_Detection_Adaptive_Bayesian_Estimation_of_Semantic_Entropy_with_Guided_Seman.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2603.22812v1_Efficient_Hallucination_Detection_Adaptive_Bayesian_Estimation_of_Semantic_Entropy_with_Guided_Seman.pdf"
+  },
+  {
+    "document_id": "arxiv_2606.06959v1_OpenHalDet_A_Unified_Benchmark_for_Hallucination_Detection_across_Diverse_Generation_Scenarios.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2606.06959v1_OpenHalDet_A_Unified_Benchmark_for_Hallucination_Detection_across_Diverse_Generation_Scenarios.pdf"
+  },
+  {
+    "document_id": "arxiv_2606.29809v2_How_Far_Can_You_Get_Without_a_GPU_A_Systematic_Benchmark_of_Lightweight_Hallucination_Detection_Acro.pdf",
+    "domain": "Computer Science / Multi-Domain",
+    "seed_source": "arXiv Research Archive",
+    "is_synthetic": false,
+    "filepath": "C:\\Project\\DACNTT\\veri-cite\\benchmarks\\raw_pdfs\\arxiv_2606.29809v2_How_Far_Can_You_Get_Without_a_GPU_A_Systematic_Benchmark_of_Lightweight_Hallucination_Detection_Acro.pdf"
   }
 ]

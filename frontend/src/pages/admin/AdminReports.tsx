@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Filter,
@@ -13,6 +13,8 @@ import {
 import { adminApi } from '../../services/adminApi';
 import { FlaggedCitation } from '../../types/admin';
 import { Link } from 'react-router-dom';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
 
 const StatusPill: React.FC<{ status: string }> = ({ status }) => {
   const map: Record<string, { bg: string; color: string; border: string }> = {
@@ -49,9 +51,12 @@ const StatusPill: React.FC<{ status: string }> = ({ status }) => {
 };
 
 export const AdminReports: React.FC = () => {
-  const [citations, setCitations] = useState<FlaggedCitation[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'SUSPICIOUS' | 'HALLUCINATED'>('all');
   const [overrideFilter, setOverrideFilter] = useState<'all' | 'pending' | 'overridden'>('all');
 
@@ -62,43 +67,24 @@ export const AdminReports: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const fetchCitations = async () => {
-    setLoading(true);
-    try {
-      const data = await adminApi.getFlaggedCitations();
-      setCitations(data);
-    } catch {
-      setCitations([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchCitations();
-  }, []);
+  const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData<FlaggedCitation[]>(
+    (signal) =>
+      adminApi.getFlaggedCitations(
+        { status: statusFilter, override: overrideFilter, search: debouncedSearch },
+        signal
+      ),
+    [statusFilter, overrideFilter, debouncedSearch],
+    { intervalMs: 15000, enabled: !selectedCitation, topics: ['documents'] }
+  );
+  const citations = data ?? [];
+  const filteredCitations = citations;
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
   };
-
-  const filteredCitations = useMemo(() => {
-    return citations.filter((c) => {
-      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-      if (overrideFilter === 'overridden' && !c.override) return false;
-      if (overrideFilter === 'pending' && c.override) return false;
-
-      if (search) {
-        const q = search.toLowerCase();
-        const matchesText = c.citationText.toLowerCase().includes(q);
-        const matchesDoc = c.documentFilename.toLowerCase().includes(q);
-        const matchesOwner = c.owner.name.toLowerCase().includes(q);
-        if (!matchesText && !matchesDoc && !matchesOwner) return false;
-      }
-      return true;
-    });
-  }, [citations, statusFilter, overrideFilter, search]);
 
   const openOverrideModal = (citation: FlaggedCitation) => {
     setSelectedCitation(citation);
@@ -111,24 +97,18 @@ export const AdminReports: React.FC = () => {
     if (!selectedCitation || !reason.trim()) return;
 
     setSubmitting(true);
+    setActionError(null);
     try {
-      const result = await adminApi.overrideCitation(selectedCitation.id, {
+      await adminApi.overrideCitation(selectedCitation.id, {
         newStatus,
         reason: reason.trim(),
       });
 
-      setCitations((prev) =>
-        prev.map((item) =>
-          item.id === selectedCitation.id
-            ? { ...item, override: result }
-            : item
-        )
-      );
-
       setSelectedCitation(null);
       triggerToast(`Citation #${selectedCitation.id} override saved successfully.`);
-    } catch {
-      alert('Failed to save citation override');
+      refresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save citation override');
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +141,14 @@ export const AdminReports: React.FC = () => {
             Review suspicious or hallucinated citations flagged by AI and override verdicts with audit justification.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 flex-wrap">
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={refresh}
+            error={error}
+            intervalSec={15}
+          />
           <div
             className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2"
             style={{
@@ -175,6 +162,19 @@ export const AdminReports: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {error && (
+        <div
+          className="px-4 py-2.5 rounded-xl text-xs border"
+          style={{
+            background: 'var(--status-hallucinated-bg)',
+            borderColor: 'var(--status-hallucinated-border)',
+            color: 'var(--status-hallucinated)',
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       {/* Filter and Search Bar */}
       <div
@@ -473,6 +473,10 @@ export const AdminReports: React.FC = () => {
                   }}
                 />
               </div>
+
+              {actionError && (
+                <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>{actionError}</p>
+              )}
 
               {/* Modal Actions */}
               <div className="flex items-center justify-end gap-2 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>

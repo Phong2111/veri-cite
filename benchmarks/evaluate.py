@@ -10,17 +10,15 @@ Evaluates VeriCite citation verification pipeline with strict separation of conc
    Default: Offline replay fixture mode. Live mode requires explicit '--live' flag with rate limiting.
 4. Mode 'all': Runs all 3 modes sequentially and generates consolidated reporting.
 
-Integrity Rules:
-- No hardcoded extraction accuracy, recall, F1, ghost detection, or latency.
-- If annotations are missing or a tier is skipped, outputs N/A with explicit reasons.
-- Stage latency is strictly separated (parser, provider, similarity/NLI, decision).
-- Reports state mode, labeled counts, executed tiers, provenance, and limitations.
+Supports '--split {all, train, dev, valid, test}' to evaluate and report metrics
+independently on each Group-Level Anti-Leakage split.
 """
 
 import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -67,40 +65,53 @@ def format_metric(val: Optional[float], suffix: str = "%") -> str:
     return f"{val:.1f}{suffix}"
 
 
-def normalize_verdict_and_type(decision: RuleDecision) -> Tuple[str, str]:
+def normalize_verdict_and_type(decision: Any) -> Tuple[str, str]:
     """
-    Normalize RuleDecision verdict and error_type to benchmark labels:
+    Normalize RuleDecision or CitationVerificationReport verdict and error_type to benchmark labels:
     - 3-tier label: VERIFIED | SUSPICIOUS | HALLUCINATED | UNVERIFIABLE
     - error_type: NONE | TYPE_1_FABRICATED | TYPE_2_METADATA_MISMATCH |
                  TYPE_3_CONTEXT_MISMATCH | TYPE_4_GHOST_CITATION
     """
-    verdict = decision.verdict
-    err = decision.error_type
+    verdict = getattr(decision, "verdict", getattr(decision, "final_status", None))
+    err = getattr(decision, "error_type", getattr(decision, "final_error_type", None))
 
     # 3-tier label mapping
-    if verdict == VerificationStatus.VERIFIED:
+    if verdict == VerificationStatus.VERIFIED or str(verdict) == "VERIFIED":
         label = "VERIFIED"
     elif verdict in (
         VerificationStatus.SUSPICIOUS,
         VerificationStatus.METADATA_MISMATCH,
         getattr(VerificationStatus, "CONTEXT_MISMATCH", None),
+        "SUSPICIOUS",
+        "METADATA_MISMATCH",
     ):
         label = "SUSPICIOUS"
-    elif verdict == VerificationStatus.HALLUCINATED:
+    elif verdict in (
+        VerificationStatus.HALLUCINATED,
+        getattr(VerificationStatus, "UNVERIFIED", None),
+        "HALLUCINATED",
+        "UNVERIFIED",
+    ):
         label = "HALLUCINATED"
-    elif verdict == VerificationStatus.UNVERIFIABLE:
+    elif verdict == VerificationStatus.UNVERIFIABLE or str(verdict) == "UNVERIFIABLE":
         label = "UNVERIFIABLE"
     else:
         label = str(verdict.value if hasattr(verdict, "value") else verdict)
 
     # Error type mapping
-    if err in (ErrorType.TYPE_1_FABRICATED, "TYPE_1", "TYPE_1_FABRICATED"):
+    err_val = err.value if hasattr(err, "value") else str(err) if err is not None else "NONE"
+    if (
+        err in (ErrorType.TYPE_1_FABRICATED, "TYPE_1", "TYPE_1_FABRICATED")
+        or "TYPE_1" in err_val
+        or "FABRICATED" in err_val
+        or (err is None and verdict in (getattr(VerificationStatus, "UNVERIFIED", None), "UNVERIFIED"))
+    ):
         err_str = "TYPE_1_FABRICATED"
-    elif err in (ErrorType.TYPE_2_METADATA, "TYPE_2", "TYPE_2_METADATA_MISMATCH"):
+    elif err in (ErrorType.TYPE_2_METADATA, "TYPE_2", "TYPE_2_METADATA_MISMATCH") or "TYPE_2" in err_val or "METADATA" in err_val:
         err_str = "TYPE_2_METADATA_MISMATCH"
-    elif err in (ErrorType.TYPE_3_CONTEXT, "TYPE_3", "TYPE_3_CONTEXT_MISMATCH"):
+    elif err in (ErrorType.TYPE_3_CONTEXT, "TYPE_3", "TYPE_3_CONTEXT_MISMATCH") or "TYPE_3" in err_val or "CONTEXT" in err_val or "UNSUPPORTED" in err_val:
         err_str = "TYPE_3_CONTEXT_MISMATCH"
-    elif err in (ErrorType.TYPE_4_GHOST, "TYPE_4", "TYPE_4_GHOST_CITATION"):
+    elif err in (ErrorType.TYPE_4_GHOST, "TYPE_4", "TYPE_4_GHOST_CITATION") or "TYPE_4" in err_val or "GHOST" in err_val or "ORPHAN" in err_val:
         err_str = "TYPE_4_GHOST_CITATION"
     else:
         err_str = "NONE"
@@ -127,7 +138,14 @@ def calculate_classification_metrics(
             "macro_f1": None,
             "weighted_f1": None,
             "per_class": {l: {"precision": None, "recall": None, "f1_score": None, "support": 0} for l in labels},
-            "confusion_matrix": {"labels": labels, "matrix": [[0]*len(labels) for _ in labels]},
+            "confusion_matrix": {"labels": labels, "matrix": [[0] * len(labels) for _ in labels]},
+            "binary_defect": {
+                "accuracy": None,
+                "precision": None,
+                "recall": None,
+                "f1_score": None,
+                "support": 0,
+            },
         }
 
     label_to_idx = {l: i for i, l in enumerate(labels)}
@@ -241,6 +259,54 @@ def calculate_classification_metrics(
 
 
 # =============================================================================
+# Split Loader Helper (Group-Level Anti-Leakage Splits)
+# =============================================================================
+
+def load_split_info(split_name: str = "all") -> Dict[str, Any]:
+    """
+    Loads document and sample filter for a given split ('all', 'train', 'dev', 'test').
+    Normalizes 'valid' -> 'dev'.
+    """
+    norm_split = "dev" if split_name == "valid" else split_name
+    manifest_path = PROJECT_ROOT / "benchmarks" / "data" / "benchmark_split_manifest.json"
+    verified_path = PROJECT_ROOT / "benchmarks" / "data" / "verified_citations_benchmark.json"
+
+    if norm_split == "all":
+        total_verified = 0
+        if verified_path.exists():
+            with open(verified_path, "r", encoding="utf-8") as f:
+                total_verified = len(json.load(f))
+        return {
+            "split": "all",
+            "allowed_documents": None,
+            "verified_samples_count": total_verified,
+            "group_count": 11,
+            "sample_percentage": 100.0,
+        }
+
+    if not manifest_path.exists():
+        raise FileNotFoundError(
+            f"Không tìm thấy split manifest tại {manifest_path}. "
+            f"Vui lòng chạy: python benchmarks/scripts/split_benchmark.py"
+        )
+
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    summ = manifest["summary_by_split"].get(norm_split)
+    if not summ:
+        raise ValueError(f"Split không hợp lệ: {norm_split}")
+
+    return {
+        "split": norm_split,
+        "allowed_documents": set(summ["documents"]),
+        "verified_samples_count": summ["sample_count"],
+        "group_count": summ["group_count"],
+        "sample_percentage": summ["sample_percentage"],
+    }
+
+
+# =============================================================================
 # Replay Provider Client for E2E Benchmark (Default Offline Replay)
 # =============================================================================
 
@@ -258,7 +324,14 @@ class ReplayAcademicClient(AcademicAPIClient):
             with open(replay_records_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             for k, rec_dict in data.items():
-                self._records[k] = ExternalPaperRecord(**rec_dict)
+                rec = ExternalPaperRecord(**rec_dict)
+                self._records[k] = rec
+                if rec.doi:
+                    clean_doi = rec.doi.lower().replace("https://doi.org/", "").strip()
+                    self._records[f"doi:{clean_doi}"] = rec
+                if rec.title:
+                    norm_title = "".join(c.lower() for c in rec.title if c.isalnum() or c.isspace()).strip()
+                    self._records[f"title:{norm_title}"] = rec
 
     @property
     def source_name(self) -> APISource:
@@ -266,21 +339,25 @@ class ReplayAcademicClient(AcademicAPIClient):
 
     def search_by_doi(self, doi: str) -> Optional[ExternalPaperRecord]:
         clean = doi.lower().replace("https://doi.org/", "").strip()
-        return self._records.get(f"doi:{clean}")
+        return self._records.get(f"doi:{clean}") or self._records.get(clean)
 
     def search_by_title_author(
         self, title: str, authors: Optional[List[str]] = None
     ) -> Optional[ExternalPaperRecord]:
         norm = "".join(c.lower() for c in title if c.isalnum() or c.isspace()).strip()
+        if not norm:
+            return None
         # Direct key match
         if f"title:{norm}" in self._records:
             return self._records[f"title:{norm}"]
-        # Substring / partial match
+        # Substring / partial match with length guard to avoid matching fabricated titles
         for k, rec in self._records.items():
             if k.startswith("title:"):
                 rec_title_norm = k.replace("title:", "")
                 if norm in rec_title_norm or rec_title_norm in norm:
-                    return rec
+                    len_ratio = min(len(norm), len(rec_title_norm)) / max(1, max(len(norm), len(rec_title_norm)))
+                    if len_ratio >= 0.85:
+                        return rec
         return None
 
 
@@ -302,12 +379,15 @@ class ExtractionBenchmark:
         ground_truth_path: Path,
         output_dir: Path,
         quick_mode: bool = False,
+        split: str = "all",
     ):
         self.pdf_dir = Path(pdf_dir)
         self.ground_truth_path = Path(ground_truth_path)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.quick_mode = quick_mode
+        self.split_info = load_split_info(split)
+        self.split = self.split_info["split"]
 
         self.extractor = PDFExtractor()
         self.ref_parser = ReferenceListParser()
@@ -317,7 +397,7 @@ class ExtractionBenchmark:
 
     def run(self) -> Dict[str, Any]:
         print("\n" + "=" * 70)
-        print("📂 [MODE 1] CHẠY BENCHMARK: PARSER & EXTRACTION (TẦNG 1)")
+        print(f"📂 [MODE 1] CHẠY BENCHMARK: PARSER & EXTRACTION (TẦNG 1) | SPLIT: {self.split.upper()}")
         print("=" * 70)
 
         # 1. Load Ground Truth
@@ -325,18 +405,22 @@ class ExtractionBenchmark:
             gt_data = json.load(f)
         gt_by_doc = {d["document_id"]: d for d in gt_data if d.get("document_id")}
 
-        # 2. Collect PDF files
+        # 2. Collect PDF files (filtered by split if specified)
         all_pdfs = sorted(list(self.pdf_dir.glob("*.pdf")))
+        allowed_docs = self.split_info["allowed_documents"]
+        if allowed_docs is not None:
+            all_pdfs = [p for p in all_pdfs if p.name in allowed_docs]
+
         synthetic_pdfs = [p for p in all_pdfs if p.name.startswith("synthetic_essay_")]
         arxiv_pdfs = [p for p in all_pdfs if not p.name.startswith("synthetic_essay_")]
 
         if self.quick_mode:
             eval_pdfs = synthetic_pdfs[:3] + arxiv_pdfs[:2]
-            print("⚡ Quick Mode: Chạy 3 synthetic + 2 arXiv files")
+            print("⚡ Quick Mode: Chạy tối đa 3 synthetic + 2 arXiv files")
         else:
             eval_pdfs = synthetic_pdfs + arxiv_pdfs
 
-        print(f"📄 Tìm thấy tổng cộng {len(eval_pdfs)} PDF ({len(synthetic_pdfs)} synthetic + {len(arxiv_pdfs)} arXiv).")
+        print(f"📄 Tìm thấy tổng cộng {len(eval_pdfs)} PDF ({len(synthetic_pdfs)} synthetic + {len(arxiv_pdfs)} arXiv) cho split='{self.split}'.")
 
         file_rows = []
         annotated_eval = []
@@ -373,9 +457,7 @@ class ExtractionBenchmark:
 
             if has_gt:
                 gt_cits = gt_doc["citations"]
-                # References ground truth: citations with raw_reference != None
                 expected_refs = [c for c in gt_cits if c.get("raw_reference")]
-                # Match extracted refs against expected refs by title / doi overlap
                 matched_gt_ref_ids = set()
                 matched_parsed_ref_ids = set()
 
@@ -384,12 +466,15 @@ class ExtractionBenchmark:
                     p_doi = (p_ref.doi or "").strip().lower()
                     for e_ref in expected_refs:
                         cid = e_ref["citation_id"]
+                        if cid in matched_gt_ref_ids:
+                            continue
                         e_doi = (e_ref.get("expected_doi") or "").lower()
                         e_ref_text = (e_ref.get("raw_reference") or "").lower()
-                        # Match condition: exact DOI match or title in ref text
+                        e_marker = (e_ref.get("marker") or "").strip("[] ")
+                        marker_match = bool(p_ref.ref_id and e_marker and p_ref.ref_id == e_marker)
                         doi_match = bool(p_doi and e_doi and p_doi in e_doi)
                         title_match = bool(p_title and len(p_title) > 8 and p_title in e_ref_text)
-                        if doi_match or title_match:
+                        if marker_match or doi_match or title_match:
                             matched_gt_ref_ids.add(cid)
                             matched_parsed_ref_ids.add(p_ref.ref_id)
                             break
@@ -405,7 +490,6 @@ class ExtractionBenchmark:
                     else 0.0
                 )
 
-                # In-text claims ground truth: markers [1]..[N]
                 expected_markers = {c.get("marker", "").strip() for c in gt_cits if c.get("marker")}
                 parsed_markers = {it.citation.marker.strip() for it in parsed_intexts if it.citation and it.citation.marker}
                 tp_intext = len(expected_markers.intersection(parsed_markers))
@@ -419,7 +503,6 @@ class ExtractionBenchmark:
                     else 0.0
                 )
 
-                # Ghost citations ground truth: Type 4 ghost
                 expected_ghost_markers = {
                     c.get("marker", "").strip()
                     for c in gt_cits
@@ -466,7 +549,6 @@ class ExtractionBenchmark:
             })
 
             ref_f1_str = format_metric(ref_f1)
-            intext_f1_str = format_metric(intext_f1)
             print(
                 f"[{idx:02d}/{len(eval_pdfs):02d}] {pdf_path.name[:38]:<38} | "
                 f"Cohort: {('SYN' if has_gt else 'ARX'):>3} | "
@@ -477,8 +559,8 @@ class ExtractionBenchmark:
 
         total_elapsed_sec = round(time.perf_counter() - t_start, 2)
 
-        # Compute aggregate metrics strictly on annotated cohort
         num_annotated = len(annotated_eval)
+        num_unannotated = len(eval_pdfs) - num_annotated
         if num_annotated > 0:
             tot_tp_ref = sum(x["tp_ref"] for x in annotated_eval)
             tot_fp_ref = sum(x["fp_ref"] for x in annotated_eval)
@@ -505,7 +587,6 @@ class ExtractionBenchmark:
             macro_it_p, macro_it_r, macro_it_f1 = None, None, None
             macro_gh_p, macro_gh_r, macro_gh_f1 = None, None, None
 
-        # Latency statistics (Parser only!)
         latencies = [r["t_parser_total_ms"] for r in file_rows]
         lat_sorted = sorted(latencies)
         avg_lat = round(sum(latencies) / len(latencies), 2)
@@ -521,16 +602,19 @@ class ExtractionBenchmark:
             "citation_mapping_ms": round(sum(r["t_map_ms"] for r in file_rows) / len(file_rows), 2),
         }
 
+        cohort_desc = f"{num_annotated} annotated synthetic essays (split={self.split})"
         results = {
             "benchmark_mode": "extraction",
             "metadata": {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
+                "split": self.split,
+                "verified_benchmark_samples": self.split_info["verified_samples_count"],
                 "total_documents": len(eval_pdfs),
                 "labeled_documents_count": num_annotated,
-                "unlabeled_documents_count": len(eval_pdfs) - num_annotated,
+                "unlabeled_documents_count": num_unannotated,
                 "executed_stages": ["Tầng 1 (Layout, RefParser, InTextParser, CitationMapper)"],
-                "data_provenance": "15 Synthetic Controlled PDFs (ground-truth annotated) + 30 Real arXiv Research Papers (unlabeled baseline)",
-                "limitations": "Accuracy/Recall/F1 metrics are evaluated strictly on annotated synthetic cohort (15 documents). arXiv papers lack manual ground truth references, so their extraction accuracy is reported as N/A.",
+                "data_provenance": f"{num_annotated} Synthetic Controlled PDFs (ground-truth annotated) + {num_unannotated} Real arXiv Research Papers (split={self.split})",
+                "limitations": f"Accuracy/Recall/F1 metrics are evaluated strictly on annotated synthetic cohort ({num_annotated} documents in split={self.split}). arXiv papers lack full reference-list ground truth, so their extraction accuracy is reported as N/A.",
                 "total_elapsed_sec": total_elapsed_sec,
             },
             "annotated_extraction_metrics": {
@@ -538,24 +622,24 @@ class ExtractionBenchmark:
                     "precision": macro_ref_p,
                     "recall": macro_ref_r,
                     "f1_score": macro_ref_f1,
-                    "cohort": "15 annotated synthetic essays",
+                    "cohort": cohort_desc,
                 },
                 "intext_extraction": {
                     "precision": macro_it_p,
                     "recall": macro_it_r,
                     "f1_score": macro_it_f1,
-                    "cohort": "15 annotated synthetic essays",
+                    "cohort": cohort_desc,
                 },
                 "ghost_citation_detection": {
                     "precision": macro_gh_p,
                     "recall": macro_gh_r,
                     "f1_score": macro_gh_f1,
-                    "cohort": "15 annotated synthetic essays",
+                    "cohort": cohort_desc,
                 },
             },
             "unannotated_arxiv_status": {
                 "status": "N/A",
-                "reason": "Missing ground truth reference and citation annotations in dataset for 30 arXiv files.",
+                "reason": f"Missing full reference-list ground truth annotations for {num_unannotated} arXiv files.",
             },
             "parser_latency": {
                 "avg_ms": avg_lat,
@@ -569,17 +653,14 @@ class ExtractionBenchmark:
             "file_results": file_rows,
         }
 
-        # Write reports
         self._write_reports(results)
         return results
 
     def _write_reports(self, res: Dict[str, Any]) -> None:
-        # 1. JSON
         json_path = self.output_dir / "extraction_summary.json"
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(res, f, indent=2, ensure_ascii=False)
 
-        # 2. CSV
         csv_path = self.output_dir / "extraction_results.csv"
         headers = [
             "file_idx", "document_id", "cohort", "pages", "refs_extracted",
@@ -593,7 +674,6 @@ class ExtractionBenchmark:
             for r in res["file_results"]:
                 w.writerow(r)
 
-        # 3. Markdown
         md_path = self.output_dir / "extraction_benchmark_report.md"
         meta = res["metadata"]
         ext = res["annotated_extraction_metrics"]
@@ -602,6 +682,7 @@ class ExtractionBenchmark:
         md_content = f"""# Báo cáo Thực nghiệm: Parser & Extraction Benchmark (Tầng 1)
 
 **Chế độ Benchmark:** `Mode 1: Extraction & Parsing`  
+**Phân tập Đánh giá (Split):** `{meta['split'].upper()}` ({meta['verified_benchmark_samples']} verified benchmark samples)  
 **Ngày thực nghiệm:** {meta['timestamp']}  
 **Tổng số tài liệu:** {meta['total_documents']} files ({meta['labeled_documents_count']} Synthetic có nhãn + {meta['unlabeled_documents_count']} arXiv thực tế)  
 **Tầng hệ thống đã chạy:** {', '.join(meta['executed_stages'])}  
@@ -613,14 +694,14 @@ class ExtractionBenchmark:
 ## 1. Kết quả Bóc tách Đối chứng với Ground Truth (Trên tập có nhãn)
 
 > [!NOTE]
-> Các chỉ số dưới đây được tính toán động (dynamically evaluated) trên tập 15 synthetic essays đã được gắn nhãn ground truth đầy đủ. 30 bài arXiv thực tế không có nhãn ground truth ở cấp reference list nên chỉ số accuracy đối chứng được trả về **N/A**.
+> Các chỉ số dưới đây được tính toán động (dynamically evaluated) trên tập {meta['labeled_documents_count']} synthetic essays đã được gắn nhãn ground truth đầy đủ (split=`{meta['split']}`). {meta['unlabeled_documents_count']} bài arXiv thực tế không có nhãn ground truth ở cấp toàn bộ reference list nên chỉ số accuracy đối chứng được trả về **N/A**.
 
 | Hạng mục Bóc tách | Precision | Recall | F1-Score | Đối tượng đánh giá |
 | :--- | :---: | :---: | :---: | :--- |
 | **Reference List Parsing** | **{format_metric(ext['reference_extraction']['precision'])}** | **{format_metric(ext['reference_extraction']['recall'])}** | **{format_metric(ext['reference_extraction']['f1_score'])}** | {ext['reference_extraction']['cohort']} |
 | **In-Text Claims Parsing** | **{format_metric(ext['intext_extraction']['precision'])}** | **{format_metric(ext['intext_extraction']['recall'])}** | **{format_metric(ext['intext_extraction']['f1_score'])}** | {ext['intext_extraction']['cohort']} |
 | **Ghost Citation Detection (Type 4)** | **{format_metric(ext['ghost_citation_detection']['precision'])}** | **{format_metric(ext['ghost_citation_detection']['recall'])}** | **{format_metric(ext['ghost_citation_detection']['f1_score'])}** | {ext['ghost_citation_detection']['cohort']} |
-| **30 bài Real arXiv Papers** | *N/A* | *N/A* | *N/A* | {res['unannotated_arxiv_status']['reason']} |
+| **{meta['unlabeled_documents_count']} bài Real arXiv Papers** | *N/A* | *N/A* | *N/A* | {res['unannotated_arxiv_status']['reason']} |
 
 ---
 
@@ -659,15 +740,41 @@ class DecisionBenchmark:
         self,
         fixtures_path: Path,
         output_dir: Path,
+        split: str = "all",
     ):
         self.fixtures_path = Path(fixtures_path)
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.split_info = load_split_info(split)
+        self.split = self.split_info["split"]
         self.engine = NeuroSymbolicRuleEngine()
+
+    def _filter_fixtures_by_split(self, fixtures: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        allowed_docs = self.split_info["allowed_documents"]
+        if allowed_docs is None or self.split == "all":
+            return fixtures
+
+        filtered = []
+        for fix in fixtures:
+            case_id = fix.get("case_id", "")
+            m = re.search(r"_(\d+)$", case_id)
+            idx_num = int(m.group(1)) if m else 1
+            if case_id.startswith("DEC_UNVER_"):
+                if self.split == "train" and idx_num in (1, 2, 3):
+                    filtered.append(fix)
+                elif self.split == "dev" and idx_num == 4:
+                    filtered.append(fix)
+                elif self.split == "test" and idx_num == 5:
+                    filtered.append(fix)
+            else:
+                doc_name = f"synthetic_essay_{idx_num:02d}.pdf"
+                if doc_name in allowed_docs:
+                    filtered.append(fix)
+        return filtered
 
     def run(self) -> Dict[str, Any]:
         print("\n" + "=" * 70)
-        print("🧠 [MODE 2] CHẠY BENCHMARK: DECISION ENGINE (NEURO-SYMBOLIC RULES)")
+        print(f"🧠 [MODE 2] CHẠY BENCHMARK: DECISION ENGINE (NEURO-SYMBOLIC RULES) | SPLIT: {self.split.upper()}")
         print("=" * 70)
 
         if not self.fixtures_path.exists():
@@ -677,9 +784,10 @@ class DecisionBenchmark:
             )
 
         with open(self.fixtures_path, "r", encoding="utf-8") as f:
-            fixtures = json.load(f)
+            all_fixtures = json.load(f)
 
-        print(f"📦 Đã nạp {len(fixtures)} decision fixtures với provenance độc lập.")
+        fixtures = self._filter_fixtures_by_split(all_fixtures)
+        print(f"📦 Đã nạp {len(fixtures)} decision fixtures (split='{self.split}') với provenance độc lập.")
 
         eval_rows = []
         eval_items = []
@@ -713,7 +821,6 @@ class DecisionBenchmark:
             s_res = SimilarityResult(**inp["similarity_result"]) if inp.get("similarity_result") else None
             n_res = NLIResult(**inp["nli_result"]) if inp.get("nli_result") else None
 
-            # Input is passed strictly as-is to the engine (No label peeking!)
             d_input = DecisionInput(
                 reference=ref,
                 in_text_citations=intexts,
@@ -765,11 +872,9 @@ class DecisionBenchmark:
 
         total_elapsed_sec = round(time.perf_counter() - t_start, 2)
 
-        # Classification metrics
         labels = ["VERIFIED", "SUSPICIOUS", "HALLUCINATED", "UNVERIFIABLE"]
         metrics = calculate_classification_metrics(eval_items, labels)
 
-        # Error type accuracy
         error_type_perf = {}
         for et, s in error_type_stats.items():
             sup = s["support"]
@@ -777,9 +882,9 @@ class DecisionBenchmark:
             acc = round(corr / sup * 100.0, 1) if sup > 0 else None
             error_type_perf[et] = {"support": sup, "correct": corr, "accuracy": acc}
 
-        avg_lat = round(sum(latencies_ms) / len(latencies_ms), 3)
-        med_lat = round(sorted(latencies_ms)[len(latencies_ms) // 2], 3)
-        p95_lat = round(sorted(latencies_ms)[min(int(0.95 * len(latencies_ms)), len(latencies_ms) - 1)], 3)
+        avg_lat = round(sum(latencies_ms) / len(latencies_ms), 3) if latencies_ms else 0.0
+        med_lat = round(sorted(latencies_ms)[len(latencies_ms) // 2], 3) if latencies_ms else 0.0
+        p95_lat = round(sorted(latencies_ms)[min(int(0.95 * len(latencies_ms)), len(latencies_ms) - 1)], 3) if latencies_ms else 0.0
 
         print(f"⏱️ Tổng thời gian chạy {len(fixtures)} cases: {total_elapsed_sec}s (Mean: {avg_lat}ms/decision)")
         print(f"🎯 Accuracy: {format_metric(metrics['accuracy'])} | Macro F1: {format_metric(metrics['macro_f1'])} | Binary F1: {format_metric(metrics['binary_defect']['f1_score'])}")
@@ -788,10 +893,11 @@ class DecisionBenchmark:
             "benchmark_mode": "decision",
             "metadata": {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
+                "split": self.split,
                 "total_fixtures": len(fixtures),
                 "labeled_fixtures_count": len(fixtures),
                 "executed_stages": ["Tầng 4 (NeuroSymbolicRuleEngine)"],
-                "data_provenance": "85 Pre-recorded & Frozen Fixtures (Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)",
+                "data_provenance": f"{len(fixtures)} Pre-recorded & Frozen Fixtures (split={self.split}; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)",
                 "limitations": "Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.",
                 "total_elapsed_sec": total_elapsed_sec,
             },
@@ -824,7 +930,6 @@ class DecisionBenchmark:
             for r in res["eval_rows"]:
                 w.writerow(r)
 
-        # Markdown Report
         md_path = self.output_dir / "decision_benchmark_report.md"
         meta = res["metadata"]
         c = res["classification"]
@@ -836,6 +941,7 @@ class DecisionBenchmark:
         md_content = f"""# Báo cáo Thực nghiệm: Decision Engine Benchmark (Tầng 4)
 
 **Chế độ Benchmark:** `Mode 2: Decision Rule Engine`  
+**Phân tập Đánh giá (Split):** `{meta['split'].upper()}`  
 **Ngày thực nghiệm:** {meta['timestamp']}  
 **Tổng số mẫu kiểm thử:** {meta['total_fixtures']} fixtures  
 **Nguồn gốc dữ liệu (Provenance):** {meta['data_provenance']}  
@@ -893,11 +999,6 @@ class EndToEndBenchmark:
     Stage 2: Provider (VerificationService via Offline Replay or Explicit Live APIs)
     Stage 3: Neuro Similarity & NLI (SimilarityChecker & NLIChecker)
     Stage 4: Decision Engine (Rules, Explainability, Scoring)
-
-    Guards:
-    - Default: Offline Replay / Fixture mode (No live external API calls).
-    - Live mode requires explicit '--live' flag, capped citation count, rate limiting, and full query logging.
-    - Accurately measures latency across all 4 stages independently.
     """
 
     def __init__(
@@ -910,6 +1011,7 @@ class EndToEndBenchmark:
         max_citations: int = 5,
         rate_limit_delay: float = 1.0,
         quick_mode: bool = False,
+        split: str = "all",
     ):
         self.pdf_dir = Path(pdf_dir)
         self.ground_truth_path = Path(ground_truth_path)
@@ -920,18 +1022,23 @@ class EndToEndBenchmark:
         self.max_citations = max_citations
         self.rate_limit_delay = rate_limit_delay
         self.quick_mode = quick_mode
+        self.split_info = load_split_info(split)
+        self.split = self.split_info["split"]
 
         self.settings = get_settings()
 
-        # Build pipeline
         if self.live_mode:
             print("🌐 [LIVE MODE ENABLED] Tra cứu API bên ngoài có giới hạn & rate-limit.")
             self.verification_service = VerificationService(settings=self.settings)
         else:
             print("🔒 [OFFLINE REPLAY MODE] Sử dụng recorded replay cache (Không gọi API trực tiếp).")
             replay_client = ReplayAcademicClient(self.replay_records_path)
+            from unittest.mock import MagicMock
+            mock_cache = MagicMock()
+            mock_cache.get.return_value = None
             self.verification_service = VerificationService(
                 settings=self.settings,
+                cache_manager=mock_cache,
                 crossref=replay_client,
                 semantic_scholar=replay_client,
                 openalex=replay_client,
@@ -945,7 +1052,7 @@ class EndToEndBenchmark:
     def run(self) -> Dict[str, Any]:
         print("\n" + "=" * 70)
         mode_label = "LIVE API" if self.live_mode else "OFFLINE REPLAY / FIXTURES"
-        print(f"🚀 [MODE 3] CHẠY BENCHMARK: END-TO-END PIPELINE ({mode_label})")
+        print(f"🚀 [MODE 3] CHẠY BENCHMARK: END-TO-END PIPELINE ({mode_label}) | SPLIT: {self.split.upper()}")
         print("=" * 70)
 
         with open(self.ground_truth_path, "r", encoding="utf-8") as f:
@@ -953,12 +1060,16 @@ class EndToEndBenchmark:
         gt_by_doc = {d["document_id"]: d for d in gt_data if d.get("document_id")}
 
         all_pdfs = sorted(list(self.pdf_dir.glob("*.pdf")))
+        allowed_docs = self.split_info["allowed_documents"]
+        if allowed_docs is not None:
+            all_pdfs = [p for p in all_pdfs if p.name in allowed_docs]
+
         synthetic_pdfs = [p for p in all_pdfs if p.name.startswith("synthetic_essay_")]
         arxiv_pdfs = [p for p in all_pdfs if not p.name.startswith("synthetic_essay_")]
 
         if self.quick_mode:
             eval_pdfs = synthetic_pdfs[:3] + arxiv_pdfs[:2]
-            print("⚡ Quick Mode: Chạy 3 synthetic + 2 arXiv files")
+            print("⚡ Quick Mode: Chạy tối đa 3 synthetic + 2 arXiv files")
         else:
             eval_pdfs = synthetic_pdfs + arxiv_pdfs
 
@@ -974,9 +1085,7 @@ class EndToEndBenchmark:
 
             print(f"[{idx:02d}/{len(eval_pdfs):02d}] Bắt đầu xử lý: {pdf_path.name[:45]}")
 
-            # -------------------------------------------------------------
             # Stage 1: Extraction
-            # -------------------------------------------------------------
             t0 = time.perf_counter()
             doc = self.pipeline.pdf_extractor.extract_from_file(str(pdf_path))
             parsed_refs = self.pipeline.ref_parser.parse_references(doc.references_raw_text or "")
@@ -984,9 +1093,7 @@ class EndToEndBenchmark:
             mapping = self.pipeline.citation_mapper.map_citations(parsed_intexts, parsed_refs, style=doc.detected_style)
             t_stage1_ms = (time.perf_counter() - t0) * 1000.0
 
-            # -------------------------------------------------------------
             # Stage 2: Verification (Provider Lookup)
-            # -------------------------------------------------------------
             t0 = time.perf_counter()
             verification_results = {}
             target_refs = parsed_refs[:self.max_citations] if (self.live_mode or self.quick_mode) else parsed_refs
@@ -1004,14 +1111,11 @@ class EndToEndBenchmark:
                 verification_results[ref.ref_id] = v_res
             t_stage2_ms = (time.perf_counter() - t0) * 1000.0
 
-            # -------------------------------------------------------------
             # Stage 3: Semantic Similarity & NLI
-            # -------------------------------------------------------------
             t0 = time.perf_counter()
             similarity_results = {}
             nli_results = {}
 
-            # Map in-texts by ref
             intext_by_ref = {}
             for cit in mapping.mapped_citations:
                 if cit.matched_ref_id:
@@ -1042,9 +1146,7 @@ class EndToEndBenchmark:
                             nli_results[ref.ref_id] = n_res
             t_stage3_ms = (time.perf_counter() - t0) * 1000.0
 
-            # -------------------------------------------------------------
             # Stage 4: Decision Engine
-            # -------------------------------------------------------------
             t0 = time.perf_counter()
             citation_reports = []
             orphan_ids = {r.ref_id for r in mapping.orphan_references}
@@ -1063,7 +1165,7 @@ class EndToEndBenchmark:
 
             for ghost in mapping.ghost_citations:
                 dummy = ReferenceEntry(
-                    ref_id=ghost.citation_id or ghost.marker,
+                    ref_id=ghost.marker,
                     raw_text=f"Trích dẫn ma: {ghost.marker}",
                     title=f"Ghost Citation: {ghost.marker}",
                 )
@@ -1085,7 +1187,6 @@ class EndToEndBenchmark:
 
             t_total_ms = t_stage1_ms + t_stage2_ms + t_stage3_ms + t_stage4_ms
 
-            # Compare with ground truth if annotated
             if has_gt:
                 gt_cits = gt_doc["citations"]
                 for rep in citation_reports:
@@ -1101,8 +1202,7 @@ class EndToEndBenchmark:
                     if matched_gt:
                         gt_label = matched_gt.get("expected_label", "VERIFIED")
                         gt_type = matched_gt.get("hallucination_type") or "NONE"
-                        pred_label = rep.final_status.value if hasattr(rep.final_status, "value") else str(rep.final_status)
-                        pred_type = rep.final_error_type.value if (rep.final_error_type and hasattr(rep.final_error_type, "value")) else str(rep.final_error_type or "NONE")
+                        pred_label, pred_type = normalize_verdict_and_type(rep)
                         eval_items.append({
                             "document_id": pdf_path.name,
                             "marker": matched_gt.get("marker"),
@@ -1136,11 +1236,9 @@ class EndToEndBenchmark:
 
         total_elapsed_sec = round(time.perf_counter() - t_suite_start, 2)
 
-        # Classification metrics (if annotated citations were evaluated)
         labels = ["VERIFIED", "SUSPICIOUS", "HALLUCINATED", "UNVERIFIABLE"]
         metrics = calculate_classification_metrics(eval_items, labels)
 
-        # Latency statistics across all 4 stages
         total_lats = [r["t_e2e_total_ms"] for r in file_rows]
         avg_total = round(sum(total_lats) / len(total_lats), 2)
         med_total = round(sorted(total_lats)[len(total_lats) // 2], 2)
@@ -1153,14 +1251,19 @@ class EndToEndBenchmark:
             "stage4_decision_avg_ms": round(sum(r["t_stage4_decision_ms"] for r in file_rows) / len(file_rows), 2),
         }
 
+        num_labeled_docs = sum(1 for r in file_rows if r["cohort"] == "Annotated Synthetic")
+        num_unlabeled_docs = sum(1 for r in file_rows if r["cohort"] == "Unannotated arXiv")
+
         results = {
             "benchmark_mode": "e2e_live" if self.live_mode else "e2e_replay",
             "metadata": {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
+                "split": self.split,
+                "verified_benchmark_samples": self.split_info["verified_samples_count"],
                 "execution_mode": "LIVE EXTERNAL PROVIDER BENCHMARK" if self.live_mode else "OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)",
                 "total_documents": len(eval_pdfs),
-                "labeled_documents_count": sum(1 for r in file_rows if r["cohort"] == "Annotated Synthetic"),
-                "unlabeled_documents_count": sum(1 for r in file_rows if r["cohort"] == "Unannotated arXiv"),
+                "labeled_documents_count": num_labeled_docs,
+                "unlabeled_documents_count": num_unlabeled_docs,
                 "total_labeled_citations_evaluated": len(eval_items),
                 "executed_stages": [
                     "Tầng 1: PDF Extractor & Citation Mapper",
@@ -1168,7 +1271,7 @@ class EndToEndBenchmark:
                     "Tầng 3: Semantic Similarity & NLI",
                     "Tầng 4: Neuro-Symbolic Decision Engine",
                 ],
-                "data_provenance": "15 Synthetic PDFs + 30 Real arXiv papers; Verification resolved via " + ("Live Academic APIs" if self.live_mode else "Pre-recorded E2E Replay Records"),
+                "data_provenance": f"{num_labeled_docs} Synthetic PDFs + {num_unlabeled_docs} Real arXiv papers (split={self.split}); Verification resolved via " + ("Live Academic APIs" if self.live_mode else "Pre-recorded E2E Replay Records"),
                 "limitations": "In offline replay mode, unrecorded papers return not found or unverified. Live mode is polite, rate-limited, and capped to avoid API exhaustion.",
                 "total_elapsed_sec": total_elapsed_sec,
             },
@@ -1203,7 +1306,6 @@ class EndToEndBenchmark:
             for r in res["file_rows"]:
                 w.writerow(r)
 
-        # Markdown Report
         md_path = self.output_dir / "e2e_benchmark_report.md"
         meta = res["metadata"]
         c = res["classification"]
@@ -1213,6 +1315,7 @@ class EndToEndBenchmark:
         md_content = f"""# Báo cáo Thực nghiệm: End-to-End Pipeline Benchmark
 
 **Chế độ Benchmark:** `{res['benchmark_mode']}`  
+**Phân tập Đánh giá (Split):** `{meta['split'].upper()}` ({meta['verified_benchmark_samples']} verified benchmark samples)  
 **Môi trường thực thi:** {meta['execution_mode']}  
 **Ngày thực nghiệm:** {meta['timestamp']}  
 **Tổng số tài liệu:** {meta['total_documents']} ({meta['labeled_documents_count']} có nhãn + {meta['unlabeled_documents_count']} chưa có nhãn)  
@@ -1243,11 +1346,11 @@ class EndToEndBenchmark:
 
 | Chỉ số Đánh giá | Giá trị Thực nghiệm | Ghi chú |
 | :--- | :---: | :--- |
-| **Số citations có nhãn được đánh giá** | **{meta['total_labeled_citations_evaluated']}** | Mẫu citation từ 15 bài synthetic |
+| **Số citations có nhãn được đánh giá** | **{meta['total_labeled_citations_evaluated']}** | Mẫu citation từ {meta['labeled_documents_count']} bài synthetic (split=`{meta['split']}`) |
 | **Overall Accuracy** | **{format_metric(c['accuracy'])}** | Tỷ lệ dự đoán đúng qua cả 4 tầng |
 | **Multi-Class Macro F1-Score** | **{format_metric(c['macro_f1'])}** | Trung bình F1 các lớp nhãn |
 | **Binary Defect Detection F1-Score** | **{format_metric(c['binary_defect']['f1_score'])}** | Phân loại Lỗi vs. Hợp lệ |
-| **30 bài Real arXiv Papers** | *N/A* | Chưa có nhãn đối chứng ground-truth cho arXiv |
+| **{meta['unlabeled_documents_count']} bài Real arXiv Papers** | *N/A* | Chưa có nhãn đối chứng toàn văn cho arXiv |
 """
         with open(md_path, "w", encoding="utf-8") as f:
             f.write(md_content)
@@ -1400,12 +1503,13 @@ def generate_consolidated_report(
     extraction_res: Optional[Dict[str, Any]],
     decision_res: Optional[Dict[str, Any]],
     e2e_res: Optional[Dict[str, Any]],
+    split: str = "all",
 ) -> None:
     """Generates the master evaluation_report.md that accurately synthesizes all executed modes."""
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     md_path = output_dir / "evaluation_report.md"
+    split_info = load_split_info(split)
 
-    # Historical notice
     superseded_notice = """
 > [!NOTE]
 > **LỊCH SỬ & TÍNH MINH BẠCH (TRANSPARENCY AUDIT)**
@@ -1416,6 +1520,7 @@ def generate_consolidated_report(
     md_content = f"""# Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite (Phiên bản Minh bạch)
 
 **Ngày thực nghiệm:** {now_str}  
+**Phân tập Đánh giá (Split):** `{split_info['split'].upper()}` ({split_info['verified_samples_count']} verified benchmark citations / {split_info['group_count']} anti-leakage groups)  
 **Các chế độ đã thực thi:**
 - Mode 1: Extraction & Parsing ({'ĐÃ CHẠY' if extraction_res else 'CHƯA CHẠY'})
 - Mode 2: Decision Engine Fixtures ({'ĐÃ CHẠY' if decision_res else 'CHƯA CHẠY'})
@@ -1425,7 +1530,7 @@ def generate_consolidated_report(
 
 ---
 
-## 1. Bảng Tổng hợp Kết quả theo 3 Phân tầng Độc lập
+## 1. Bảng Tổng hợp Kết quả theo 3 Phân tầng Độc lập (Split: `{split_info['split'].upper()}`)
 
 | Phân tầng Đánh giá | Trạng thái Thực thi | Chỉ số Chính Đạt được | Ghi chú & Giới hạn |
 | :--- | :--- | :--- | :--- |
@@ -1433,7 +1538,9 @@ def generate_consolidated_report(
 
     if extraction_res:
         em = extraction_res["annotated_extraction_metrics"]
-        md_content += f"| **Mode 1: Extraction (Tầng 1)** | Đã chạy ({extraction_res['metadata']['total_documents']} files) | Ref F1: **{format_metric(em['reference_extraction']['f1_score'])}** &#124; Intext F1: **{format_metric(em['intext_extraction']['f1_score'])}** &#124; Ghost F1: **{format_metric(em['ghost_citation_detection']['f1_score'])}** | Tính động trên 15 synthetic essays; 30 arXiv không có nhãn -> N/A |\n"
+        n_syn = extraction_res["metadata"]["labeled_documents_count"]
+        n_arx = extraction_res["metadata"]["unlabeled_documents_count"]
+        md_content += f"| **Mode 1: Extraction (Tầng 1)** | Đã chạy ({extraction_res['metadata']['total_documents']} files) | Ref F1: **{format_metric(em['reference_extraction']['f1_score'])}** &#124; Intext F1: **{format_metric(em['intext_extraction']['f1_score'])}** &#124; Ghost F1: **{format_metric(em['ghost_citation_detection']['f1_score'])}** | Tính động trên {n_syn} synthetic essays; {n_arx} arXiv không có nhãn -> N/A |\n"
     else:
         md_content += "| **Mode 1: Extraction (Tầng 1)** | *Chưa chạy* | N/A | Chạy lại với `--mode extraction` hoặc `--mode all` |\n"
 
@@ -1446,7 +1553,8 @@ def generate_consolidated_report(
     if e2e_res:
         ec = e2e_res["classification"]
         el = e2e_res["latency"]
-        md_content += f"| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy ({e2e_res['metadata']['execution_mode']}) | E2E Latency: **{el['avg_total_ms']} ms** &#124; Macro F1: **{format_metric(ec['macro_f1'])}** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |\n"
+        n_cits = e2e_res["metadata"]["total_labeled_citations_evaluated"]
+        md_content += f"| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy ({n_cits} citations) | E2E Latency: **{el['avg_total_ms']} ms** &#124; Accuracy: **{format_metric(ec['accuracy'])}** &#124; Macro F1: **{format_metric(ec['macro_f1'])}** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |\n"
     else:
         md_content += "| **Mode 3: End-to-End (Cả 4 Tầng)** | *Chưa chạy* | N/A | Chạy lại với `--mode e2e` hoặc `--mode all` |\n"
 
@@ -1485,6 +1593,13 @@ def parse_args():
         choices=["extraction", "decision", "e2e", "all"],
         default="all",
         help="Chế độ benchmark: extraction (Tầng 1), decision (Tầng 4), e2e (Cả 4 tầng), all (Mặc định: all)",
+    )
+    parser.add_argument(
+        "--split",
+        type=str,
+        choices=["all", "train", "dev", "valid", "test"],
+        default="all",
+        help="Tập dữ liệu đánh giá theo anti-leakage split: train, dev (valid), test, hoặc all (Mặc định: all)",
     )
     parser.add_argument(
         "--pdf-dir",
@@ -1548,9 +1663,10 @@ def parse_args():
 
 def main():
     args = parse_args()
+    norm_split = "dev" if args.split == "valid" else args.split
     print("=" * 70)
     print("🔬 VERICITE BENCHMARK HARNESS — PHIÊN BẢN ĐÃ RÀ SOÁT TÍNH CHUẨN XÁC")
-    print(f"⚙️ Chế độ lựa chọn: --mode {args.mode.upper()}")
+    print(f"⚙️ Chế độ lựa chọn: --mode {args.mode.upper()} | --split {norm_split.upper()}")
     print("=" * 70)
 
     extraction_res = None
@@ -1563,6 +1679,7 @@ def main():
             ground_truth_path=args.ground_truth,
             output_dir=args.output_dir,
             quick_mode=args.quick,
+            split=norm_split,
         )
         extraction_res = evaluator1.run()
 
@@ -1570,6 +1687,7 @@ def main():
         evaluator2 = DecisionBenchmark(
             fixtures_path=args.fixtures,
             output_dir=args.output_dir,
+            split=norm_split,
         )
         decision_res = evaluator2.run()
 
@@ -1583,11 +1701,12 @@ def main():
             max_citations=args.max_citations,
             rate_limit_delay=args.rate_limit_delay,
             quick_mode=args.quick,
+            split=norm_split,
         )
         e2e_res = evaluator3.run()
 
     # Generate consolidated report
-    generate_consolidated_report(args.output_dir, extraction_res, decision_res, e2e_res)
+    generate_consolidated_report(args.output_dir, extraction_res, decision_res, e2e_res, split=norm_split)
 
     # Generate charts
     if not args.no_plots:

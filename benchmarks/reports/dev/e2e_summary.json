@@ -1,0 +1,223 @@
+{
+  "benchmark_mode": "e2e_replay",
+  "metadata": {
+    "timestamp": "2026-10-28T04:03:14.750448+00:00",
+    "split": "dev",
+    "verified_benchmark_samples": 45,
+    "execution_mode": "OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)",
+    "total_documents": 8,
+    "labeled_documents_count": 6,
+    "unlabeled_documents_count": 2,
+    "total_labeled_citations_evaluated": 30,
+    "executed_stages": [
+      "Tầng 1: PDF Extractor & Citation Mapper",
+      "Tầng 2: Verification Service (Replay / Live API)",
+      "Tầng 3: Semantic Similarity & NLI",
+      "Tầng 4: Neuro-Symbolic Decision Engine"
+    ],
+    "data_provenance": "6 Synthetic PDFs + 2 Real arXiv papers (split=dev); Verification resolved via Pre-recorded E2E Replay Records",
+    "limitations": "In offline replay mode, unrecorded papers return not found or unverified. Live mode is polite, rate-limited, and capped to avoid API exhaustion.",
+    "total_elapsed_sec": 16.67
+  },
+  "classification": {
+    "total": 30,
+    "accuracy": 96.7,
+    "macro_precision": 97.4,
+    "macro_recall": 94.4,
+    "macro_f1": 95.6,
+    "weighted_f1": 96.6,
+    "per_class": {
+      "VERIFIED": {
+        "precision": 100.0,
+        "recall": 83.3,
+        "f1_score": 90.9,
+        "support": 6
+      },
+      "SUSPICIOUS": {
+        "precision": 92.3,
+        "recall": 100.0,
+        "f1_score": 96.0,
+        "support": 12
+      },
+      "HALLUCINATED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 12
+      },
+      "UNVERIFIABLE": {
+        "precision": null,
+        "recall": null,
+        "f1_score": null,
+        "support": 0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "VERIFIED",
+        "SUSPICIOUS",
+        "HALLUCINATED",
+        "UNVERIFIABLE"
+      ],
+      "matrix": [
+        [
+          5,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          12,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          12,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "binary_defect": {
+      "accuracy": 96.7,
+      "precision": 96.0,
+      "recall": 100.0,
+      "f1_score": 98.0,
+      "support": 30
+    }
+  },
+  "latency": {
+    "avg_total_ms": 2084.25,
+    "median_total_ms": 102.99,
+    "p95_total_ms": 15934.37,
+    "stage_breakdown_ms": {
+      "stage1_parser_avg_ms": 31.99,
+      "stage2_provider_avg_ms": 4.17,
+      "stage3_similarity_avg_ms": 2047.24,
+      "stage4_decision_avg_ms": 0.85
+    }
+  },
+  "live_query_logs": [],
+  "file_rows": [
+    {
+      "file_idx": 1,
+      "document_id": "synthetic_essay_04.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 53.0,
+      "verdict": "REVIEW_REQUIRED",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 2.63,
+      "t_stage2_provider_ms": 1.05,
+      "t_stage3_similarity_ms": 15930.19,
+      "t_stage4_decision_ms": 0.5,
+      "t_e2e_total_ms": 15934.37
+    },
+    {
+      "file_idx": 2,
+      "document_id": "synthetic_essay_07.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 53.0,
+      "verdict": "REVIEW_REQUIRED",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 8.27,
+      "t_stage2_provider_ms": 2.83,
+      "t_stage3_similarity_ms": 77.04,
+      "t_stage4_decision_ms": 0.51,
+      "t_e2e_total_ms": 88.65
+    },
+    {
+      "file_idx": 3,
+      "document_id": "synthetic_essay_20.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 48.0,
+      "verdict": "REJECT",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 6.82,
+      "t_stage2_provider_ms": 1.83,
+      "t_stage3_similarity_ms": 109.04,
+      "t_stage4_decision_ms": 0.44,
+      "t_e2e_total_ms": 118.13
+    },
+    {
+      "file_idx": 4,
+      "document_id": "synthetic_essay_21.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 53.0,
+      "verdict": "REVIEW_REQUIRED",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 7.18,
+      "t_stage2_provider_ms": 2.61,
+      "t_stage3_similarity_ms": 75.2,
+      "t_stage4_decision_ms": 0.41,
+      "t_e2e_total_ms": 85.41
+    },
+    {
+      "file_idx": 5,
+      "document_id": "synthetic_essay_22.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 53.0,
+      "verdict": "REVIEW_REQUIRED",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 6.27,
+      "t_stage2_provider_ms": 1.59,
+      "t_stage3_similarity_ms": 92.01,
+      "t_stage4_decision_ms": 0.54,
+      "t_e2e_total_ms": 100.41
+    },
+    {
+      "file_idx": 6,
+      "document_id": "synthetic_essay_23.pdf",
+      "cohort": "Annotated Synthetic",
+      "score": 53.0,
+      "verdict": "REVIEW_REQUIRED",
+      "refs_checked": 4,
+      "ghosts": 1,
+      "t_stage1_parser_ms": 6.31,
+      "t_stage2_provider_ms": 1.93,
+      "t_stage3_similarity_ms": 94.38,
+      "t_stage4_decision_ms": 0.37,
+      "t_e2e_total_ms": 102.99
+    },
+    {
+      "file_idx": 7,
+      "document_id": "arxiv_2403.09676v1_Unmasking_the_Shadows_of_AI_Investigating_Deceptive_Capabilities_in_Large_Language_Models.pdf",
+      "cohort": "Unannotated arXiv",
+      "score": 0.0,
+      "verdict": "REJECT",
+      "refs_checked": 0,
+      "ghosts": 77,
+      "t_stage1_parser_ms": 40.03,
+      "t_stage2_provider_ms": 0.01,
+      "t_stage3_similarity_ms": 0.0,
+      "t_stage4_decision_ms": 1.33,
+      "t_e2e_total_ms": 41.37
+    },
+    {
+      "file_idx": 8,
+      "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
+      "cohort": "Unannotated arXiv",
+      "score": 75.0,
+      "verdict": "CONDITIONAL_PASS",
+      "refs_checked": 79,
+      "ghosts": 0,
+      "t_stage1_parser_ms": 178.4,
+      "t_stage2_provider_ms": 21.5,
+      "t_stage3_similarity_ms": 0.07,
+      "t_stage4_decision_ms": 2.74,
+      "t_e2e_total_ms": 202.7
+    }
+  ]
+}

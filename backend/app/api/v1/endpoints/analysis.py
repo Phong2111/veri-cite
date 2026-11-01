@@ -2,6 +2,7 @@
 Analysis endpoints — documents, history, settings, auth with real JWT.
 """
 
+from datetime import timedelta
 import logging
 from typing import List, Optional
 
@@ -16,6 +17,7 @@ from backend.app.api.deps import (
     get_mutable_settings,
     set_mutable_settings,
 )
+from backend.app.core.config import get_settings
 from backend.app.core.security import (
     create_access_token,
     hash_password,
@@ -253,9 +255,21 @@ async def login(body: LoginRequest, request: Request):
     )
 
     access_token = create_access_token(
-        data={"sub": user.id, "email": user.email, "role": user.role}
+        data={"sub": user.id, "email": user.email, "role": user.role},
+        expires_delta=_token_ttl(store),
     )
     return user.to_response(access_token=access_token)
+
+
+def _token_ttl(store) -> timedelta:
+    """JWT lifetime from admin security settings (falls back to the config default)."""
+    try:
+        minutes = int(store.get_system_settings().get("security", {}).get("jwtExpireMinutes", 0))
+        if minutes > 0:
+            return timedelta(minutes=minutes)
+    except Exception:
+        pass
+    return timedelta(minutes=get_settings().ACCESS_TOKEN_EXPIRE_MINUTES)
 
 
 @router.post(
@@ -271,6 +285,12 @@ async def register(body: RegisterRequest, request: Request):
     """
     store = get_document_store()
     ip = request.client.host if request.client else "127.0.0.1"
+
+    if not store.get_system_settings().get("security", {}).get("allowPublicRegistration", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public registration is disabled. Please contact an administrator.",
+        )
 
     existing = store.get_user_by_email(body.email)
     if existing:
@@ -291,7 +311,8 @@ async def register(body: RegisterRequest, request: Request):
             name=body.name,
             email=body.email,
             hashed_password=hashed,
-            role=body.role or "lecturer",
+            # Public sign-up can never self-assign admin privileges.
+            role=body.role if body.role in ("lecturer", "student") else "lecturer",
             department=body.department or "Faculty of Information Technology",
         )
     except ValueError as e:
@@ -312,7 +333,8 @@ async def register(body: RegisterRequest, request: Request):
     )
 
     access_token = create_access_token(
-        data={"sub": new_user.id, "email": new_user.email, "role": new_user.role}
+        data={"sub": new_user.id, "email": new_user.email, "role": new_user.role},
+        expires_delta=_token_ttl(store),
     )
     return new_user.to_response(access_token=access_token)
 

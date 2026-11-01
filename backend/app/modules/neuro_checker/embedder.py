@@ -77,7 +77,10 @@ class TextEmbedder:
 
         logger.info("Loading embedding model: %s ...", self._model_name)
         SentenceTransformer = _import_sentence_transformer()
-        self._model = SentenceTransformer(self._model_name)
+        try:
+            self._model = SentenceTransformer(self._model_name, local_files_only=True)
+        except Exception:
+            self._model = SentenceTransformer(self._model_name)
         self._embedding_dim = self._model.get_sentence_embedding_dimension()
         logger.info(
             "Model loaded | dim=%d | max_seq_length=%d",

@@ -50,6 +50,11 @@ class SemanticScholarClient(AcademicAPIClient):
         self._last_request_time: float = 0.0
         self._rate_lock = threading.Lock()
 
+        self.reconfigure()
+
+    def reconfigure(self) -> None:
+        """Áp dụng lại API key / rate limit từ settings khi admin đổi cấu hình."""
+        self._rate_limit = self._settings.semantic_scholar_rate
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
         }

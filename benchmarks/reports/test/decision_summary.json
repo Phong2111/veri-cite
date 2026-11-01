@@ -1,0 +1,244 @@
+{
+  "benchmark_mode": "decision",
+  "metadata": {
+    "timestamp": "2026-10-28T04:03:42.267593+00:00",
+    "split": "test",
+    "total_fixtures": 10,
+    "labeled_fixtures_count": 10,
+    "executed_stages": [
+      "Tầng 4 (NeuroSymbolicRuleEngine)"
+    ],
+    "data_provenance": "10 Pre-recorded & Frozen Fixtures (split=test; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)",
+    "limitations": "Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.",
+    "total_elapsed_sec": 0.0
+  },
+  "classification": {
+    "total": 10,
+    "accuracy": 100.0,
+    "macro_precision": 100.0,
+    "macro_recall": 100.0,
+    "macro_f1": 100.0,
+    "weighted_f1": 100.0,
+    "per_class": {
+      "VERIFIED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 2
+      },
+      "SUSPICIOUS": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 4
+      },
+      "HALLUCINATED": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 4
+      },
+      "UNVERIFIABLE": {
+        "precision": null,
+        "recall": null,
+        "f1_score": null,
+        "support": 0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "VERIFIED",
+        "SUSPICIOUS",
+        "HALLUCINATED",
+        "UNVERIFIABLE"
+      ],
+      "matrix": [
+        [
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "binary_defect": {
+      "accuracy": 100.0,
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1_score": 100.0,
+      "support": 10
+    }
+  },
+  "error_type_performance": {
+    "NONE": {
+      "support": 2,
+      "correct": 2,
+      "accuracy": 100.0
+    },
+    "TYPE_1_FABRICATED": {
+      "support": 2,
+      "correct": 2,
+      "accuracy": 100.0
+    },
+    "TYPE_2_METADATA_MISMATCH": {
+      "support": 2,
+      "correct": 2,
+      "accuracy": 100.0
+    },
+    "TYPE_3_CONTEXT_MISMATCH": {
+      "support": 2,
+      "correct": 2,
+      "accuracy": 100.0
+    },
+    "TYPE_4_GHOST_CITATION": {
+      "support": 2,
+      "correct": 2,
+      "accuracy": 100.0
+    }
+  },
+  "decision_latency": {
+    "avg_ms": 0.007,
+    "median_ms": 0.006,
+    "p95_ms": 0.023
+  },
+  "eval_rows": [
+    {
+      "case_id": "DEC_FIX_CTRL_06",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.1412.6980",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.023
+    },
+    {
+      "case_id": "DEC_FIX_CTRL_11",
+      "provenance_type": "recorded_provider_replay",
+      "provenance_source": "CrossRef API lookup for DOI 10.48550/arXiv.2106.09685",
+      "gt_label": "VERIFIED",
+      "pred_label": "VERIFIED",
+      "gt_type": "NONE",
+      "pred_type": "NONE",
+      "rule_id": "RULE_07_VERIFIED",
+      "match": true,
+      "decision_time_ms": 0.01
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_06",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.009
+    },
+    {
+      "case_id": "DEC_FIX_TYPE1_11",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Controlled hallucination synthesis; CrossRef, OpenAlex, Semantic Scholar return 404 Not Found.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_1_FABRICATED",
+      "pred_type": "TYPE_1_FABRICATED",
+      "rule_id": "RULE_01_FABRICATED",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_06",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.1412.6980 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.005
+    },
+    {
+      "case_id": "DEC_FIX_TYPE2_11",
+      "provenance_type": "controlled_synthetic_experiment",
+      "provenance_source": "DOI 10.48550/arXiv.2106.09685 with intentionally perturbed author list and publication year.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_2_METADATA_MISMATCH",
+      "pred_type": "TYPE_2_METADATA_MISMATCH",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.004
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_06",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'Adam: A Method for Stochastic Optimization' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.008
+    },
+    {
+      "case_id": "DEC_FIX_TYPE3_11",
+      "provenance_type": "scicite_cs_context_case",
+      "provenance_source": "True seed paper 'LoRA: Low-Rank Adaptation of Large Language Models' paired with contradictory synthetic in-text claim.",
+      "gt_label": "SUSPICIOUS",
+      "pred_label": "SUSPICIOUS",
+      "gt_type": "TYPE_3_CONTEXT_MISMATCH",
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "match": true,
+      "decision_time_ms": 0.006
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_06",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.003
+    },
+    {
+      "case_id": "DEC_FIX_TYPE4_11",
+      "provenance_type": "synthetic_controlled_experiment",
+      "provenance_source": "Forward citation extraction from body text lacking reference entry in bibliography.",
+      "gt_label": "HALLUCINATED",
+      "pred_label": "HALLUCINATED",
+      "gt_type": "TYPE_4_GHOST_CITATION",
+      "pred_type": "TYPE_4_GHOST_CITATION",
+      "rule_id": "RULE_02_GHOST_FORWARD",
+      "match": true,
+      "decision_time_ms": 0.002
+    }
+  ]
+}

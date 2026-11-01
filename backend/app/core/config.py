@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     # ─── Neuro Checker ────────────────────────────────────────────────
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
     SIMILARITY_THRESHOLD: float = 0.45
+    # Phong cách trích dẫn mặc định khi không tự nhận diện được (APA | IEEE | UNKNOWN=auto)
+    DEFAULT_CITATION_STYLE: str = "UNKNOWN"
     SIMILARITY_HIGH_THRESHOLD: float = 0.65
     NLI_MODEL_NAME: str = "cross-encoder/nli-MiniLM2-L6-H768"
     NLI_ENABLED: bool = True
@@ -75,6 +77,15 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     AUTH_REQUIRED: bool = True
+
+    # ─── Email Notifications (SMTP, tùy chọn) ─────────────────────────
+    # Để trống SMTP_HOST → chỉ gửi thông báo trong ứng dụng (in-app).
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "VeriCite <no-reply@vericite.local>"
+    SMTP_USE_TLS: bool = True
 
     # ─── Helpers ──────────────────────────────────────────────────────
     @property

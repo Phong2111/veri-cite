@@ -7,7 +7,7 @@ Thay thế in-memory ``_report_store`` và ``_document_list`` trong deps.py,
 Pattern: Singleton thread-safe, giống CacheManager.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
@@ -110,6 +110,44 @@ CREATE TABLE IF NOT EXISTS citation_overrides (
 );
 """
 
+_DDL_JOBS = """
+CREATE TABLE IF NOT EXISTS jobs (
+    job_id       TEXT PRIMARY KEY,
+    filename     TEXT NOT NULL,
+    status       TEXT NOT NULL,
+    step         TEXT NOT NULL DEFAULT 'extract',
+    progress     INTEGER NOT NULL DEFAULT 0,
+    message      TEXT NOT NULL DEFAULT '',
+    error        TEXT,
+    user_id      TEXT,
+    document_id  TEXT,
+    created_at   TEXT NOT NULL,
+    updated_at   TEXT NOT NULL,
+    completed_at TEXT
+);
+"""
+
+_DDL_NOTIFICATIONS = """
+CREATE TABLE IF NOT EXISTS notifications (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL,
+    type        TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    message     TEXT NOT NULL,
+    document_id TEXT,
+    is_read     INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+_DDL_IDX_JOBS_CREATED = """
+CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at DESC);
+"""
+
+_DDL_IDX_NOTIF_USER = """
+CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, is_read, created_at DESC);
+"""
+
 _DDL_IDX_DOC_CREATED = """
 CREATE INDEX IF NOT EXISTS idx_doc_created ON documents(created_at DESC);
 """
@@ -138,6 +176,26 @@ _DDL_IDX_OVERRIDE_DOC = """
 CREATE INDEX IF NOT EXISTS idx_override_doc ON citation_overrides(document_id);
 """
 
+_DDL_IDX_DOC_USER = """
+CREATE INDEX IF NOT EXISTS idx_doc_user ON documents(user_id);
+"""
+
+_DDL_IDX_DOC_STATUS = """
+CREATE INDEX IF NOT EXISTS idx_doc_status ON documents(status);
+"""
+
+_DDL_IDX_USERS_ROLE = """
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+"""
+
+_DDL_IDX_USERS_STATUS = """
+CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
+"""
+
+_DDL_IDX_AUDIT_ACTION = """
+CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action);
+"""
+
 _ALL_DDL = [
     _DDL_DOCUMENTS,
     _DDL_REPORTS,
@@ -152,6 +210,15 @@ _ALL_DDL = [
     _DDL_IDX_AUDIT_USER,
     _DDL_IDX_OVERRIDE_CITATION,
     _DDL_IDX_OVERRIDE_DOC,
+    _DDL_IDX_DOC_USER,
+    _DDL_IDX_DOC_STATUS,
+    _DDL_IDX_USERS_ROLE,
+    _DDL_IDX_USERS_STATUS,
+    _DDL_IDX_AUDIT_ACTION,
+    _DDL_JOBS,
+    _DDL_NOTIFICATIONS,
+    _DDL_IDX_JOBS_CREATED,
+    _DDL_IDX_NOTIF_USER,
 ]
 
 
@@ -290,13 +357,39 @@ class DocumentStore:
             if settings_count == 0:
                 initial_settings = {
                     "uploadPolicy": json.dumps({"maxFileSizeMB": 50, "allowedFormats": [".pdf"]}),
-                    "analysisDefaults": json.dumps({"similarityThreshold": 0.75, "citationStyle": "APA"}),
+                    "analysisDefaults": json.dumps({"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"}),
                     "notifications": json.dumps({"emailNotificationsEnabled": True, "notifyOnComplete": True}),
                     "security": json.dumps({"allowPublicRegistration": True, "jwtExpireMinutes": 1440}),
-                    "integrations": json.dumps({"openAlexMailto": "admin@vericite.edu", "semanticScholarApiKey": ""}),
+                    "integrations": json.dumps({"openAlexMailto": "", "semanticScholarApiKey": ""}),
                 }
                 for k, v in initial_settings.items():
                     conn.execute("INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)", (k, v))
+
+            # Migration: seed cũ (0.75 / APA / admin@vericite.edu) không khớp pipeline thật.
+            # Chỉ chuyển khi giá trị còn y nguyên seed cũ (admin chưa chỉnh).
+            row = conn.execute("SELECT value FROM system_settings WHERE key = 'analysisDefaults'").fetchone()
+            if row:
+                try:
+                    cur = json.loads(row[0])
+                    if cur.get("similarityThreshold") == 0.75 and cur.get("citationStyle") == "APA":
+                        conn.execute(
+                            "UPDATE system_settings SET value = ? WHERE key = 'analysisDefaults'",
+                            (json.dumps({"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"}),),
+                        )
+                except (ValueError, AttributeError):
+                    pass
+            row = conn.execute("SELECT value FROM system_settings WHERE key = 'integrations'").fetchone()
+            if row:
+                try:
+                    cur = json.loads(row[0])
+                    if cur.get("openAlexMailto") == "admin@vericite.edu":
+                        cur["openAlexMailto"] = ""
+                        conn.execute(
+                            "UPDATE system_settings SET value = ? WHERE key = 'integrations'",
+                            (json.dumps(cur),),
+                        )
+                except (ValueError, AttributeError):
+                    pass
 
             # Seed initial audit log if empty
             logs_count = conn.execute("SELECT COUNT(*) FROM audit_logs").fetchone()[0]
@@ -317,6 +410,8 @@ class DocumentStore:
         conn = sqlite3.connect(str(self._db_path))
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys=ON;")
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
 
     # ─── Documents ────────────────────────────────────────────────────────
@@ -589,7 +684,7 @@ class DocumentStore:
             finally:
                 conn.close()
 
-    def aggregate_stats(self, user_id: Optional[str] = None) -> DocumentStatsResponse:
+    def aggregate_stats(self, user_id: Optional[str] = None, strict: bool = False) -> DocumentStatsResponse:
         """
         Tính toán tổng hợp thống kê citations và documents từ SQLite.
 
@@ -599,7 +694,7 @@ class DocumentStore:
             conn = self._connect()
             try:
                 if user_id:
-                    query = """
+                    query = f"""
                     SELECT 
                         COUNT(id) AS total_documents,
                         COALESCE(SUM(total_citations), 0) AS total_citations,
@@ -608,7 +703,7 @@ class DocumentStore:
                         COALESCE(SUM(hallucinated), 0) AS hallucinated,
                         COALESCE(AVG(integrity_score), 0.0) AS avg_integrity_score
                     FROM documents
-                    WHERE user_id = ? OR user_id IS NULL
+                    WHERE user_id = ?{" OR user_id IS NULL" if not strict else ""}
                     """
                     row = conn.execute(query, (user_id,)).fetchone()
                 else:
@@ -700,6 +795,7 @@ class DocumentStore:
                     for r in rows:
                         conn.execute("DELETE FROM reports WHERE document_id = ? OR id = ?", (r["id"], r["id"]))
                     conn.execute("DELETE FROM documents WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
                 cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
                 conn.commit()
                 return cur.rowcount > 0
@@ -794,7 +890,9 @@ class DocumentStore:
                 if status and status != "all":
                     where_clauses.append("d.status = ?")
                     params.append(status)
-                if owner_id:
+                if owner_id == "__orphan__":
+                    where_clauses.append("d.user_id IS NULL")
+                elif owner_id:
                     where_clauses.append("d.user_id = ?")
                     params.append(owner_id)
                 if integrity_min is not None:
@@ -837,6 +935,7 @@ class DocumentStore:
                         "filename": r["filename"],
                         "fileSize": r["file_size"],
                         "uploadDate": r["upload_date"],
+                        "createdAt": str(r["created_at"]),
                         "status": r["status"],
                         "totalCitations": r["total_citations"],
                         "verified": r["verified"],
@@ -869,6 +968,8 @@ class DocumentStore:
                 user = conn.execute("SELECT * FROM users WHERE id = ?", (new_user_id,)).fetchone()
                 if not user:
                     return None
+                if not conn.execute("SELECT 1 FROM documents WHERE id = ?", (doc_id,)).fetchone():
+                    return None
                 conn.execute("UPDATE documents SET user_id = ? WHERE id = ?", (new_user_id, doc_id))
                 conn.commit()
                 row = conn.execute(
@@ -887,6 +988,7 @@ class DocumentStore:
                     "filename": row["filename"],
                     "fileSize": row["file_size"],
                     "uploadDate": row["upload_date"],
+                    "createdAt": str(row["created_at"]),
                     "status": row["status"],
                     "totalCitations": row["total_citations"],
                     "verified": row["verified"],
@@ -958,53 +1060,87 @@ class DocumentStore:
             finally:
                 conn.close()
 
-    def get_flagged_citations(self) -> List[dict]:
-        """Tập hợp tất cả trích dẫn bị đánh dấu nghi ngờ hoặc ảo giác trên toàn hệ thống."""
+    def get_flagged_citations(
+        self,
+        status: Optional[str] = None,
+        override: Optional[str] = None,
+        search: Optional[str] = None,
+        limit: int = 1000,
+        max_reports: int = 300,
+    ) -> List[dict]:
+        """
+        Tập hợp trích dẫn bị đánh dấu nghi ngờ / ảo giác trên toàn hệ thống.
+
+        Tối ưu: chỉ quét các report của tài liệu thực sự có trích dẫn bị gắn cờ (hoặc đã có override),
+        thay vì parse JSON của mọi report.
+
+        Args:
+            status: ``SUSPICIOUS`` | ``HALLUCINATED`` | ``all`` (trạng thái gốc do AI gán).
+            override: ``overridden`` | ``pending`` | ``all``.
+            search: Tìm theo nội dung trích dẫn hoặc tên file.
+        """
+        overrides_map = self.get_citation_overrides_map()
+        needle = search.strip().lower() if search else None
         with self._conn_lock:
             conn = self._connect()
             try:
-                overrides_map = self.get_citation_overrides_map()
                 reports = conn.execute(
                     """
                     SELECT r.report_json, d.id AS doc_id, d.filename, u.id AS user_id, u.name AS user_name
                     FROM reports r
                     JOIN documents d ON r.document_id = d.id
                     LEFT JOIN users u ON d.user_id = u.id
+                    WHERE d.suspicious > 0
+                       OR d.hallucinated > 0
+                       OR d.id IN (SELECT document_id FROM citation_overrides)
                     ORDER BY r.created_at DESC
-                    LIMIT 100
-                    """
+                    LIMIT ?
+                    """,
+                    (max_reports,),
                 ).fetchall()
-
-                flagged_list = []
-                for rep in reports:
-                    try:
-                        data = json.loads(rep["report_json"])
-                        citations = data.get("citations", [])
-                        for c in citations:
-                            status = c.get("status", "")
-                            c_id = str(c.get("id", ""))
-                            if status in ("SUSPICIOUS", "HALLUCINATED") or c_id in overrides_map:
-                                override_obj = overrides_map.get(c_id)
-                                flagged_list.append({
-                                    "id": c_id,
-                                    "citationText": c.get("rawText") or c.get("title") or c.get("displayAuthor", "Unknown citation"),
-                                    "status": status,
-                                    "confidence": float(c.get("confidence", 0.85)),
-                                    "documentId": rep["doc_id"],
-                                    "documentFilename": rep["filename"],
-                                    "owner": {
-                                        "id": rep["user_id"] or "unknown",
-                                        "name": rep["user_name"] or "Unknown",
-                                    },
-                                    "flagged": status in ("SUSPICIOUS", "HALLUCINATED"),
-                                    "override": override_obj,
-                                    "createdAt": c.get("createdAt") or data.get("uploadDate") or datetime.now(timezone.utc).isoformat(),
-                                })
-                    except Exception:
-                        continue
-                return flagged_list
             finally:
                 conn.close()
+
+        flagged_list: List[dict] = []
+        for rep in reports:
+            try:
+                data = json.loads(rep["report_json"])
+            except Exception:
+                continue
+            for c in data.get("citations", []):
+                c_status = c.get("status", "")
+                c_id = str(c.get("id", ""))
+                is_flagged = c_status in ("SUSPICIOUS", "HALLUCINATED")
+                override_obj = overrides_map.get(c_id)
+                if not is_flagged and override_obj is None:
+                    continue
+                if status and status != "all" and c_status != status:
+                    continue
+                if override == "overridden" and override_obj is None:
+                    continue
+                if override == "pending" and override_obj is not None:
+                    continue
+                text = c.get("rawText") or c.get("title") or c.get("displayAuthor", "Unknown citation")
+                if needle and needle not in str(text).lower() and needle not in rep["filename"].lower():
+                    continue
+                flagged_list.append({
+                    "id": c_id,
+                    "citationText": text,
+                    "status": c_status,
+                    "confidence": float(c.get("confidence", 0.85)),
+                    "documentId": rep["doc_id"],
+                    "documentFilename": rep["filename"],
+                    "owner": {
+                        "id": rep["user_id"] or "unknown",
+                        "name": rep["user_name"] or "Unknown",
+                    },
+                    "flagged": is_flagged,
+                    "override": override_obj,
+                    "createdAt": c.get("createdAt") or data.get("uploadDate") or datetime.now(timezone.utc).isoformat(),
+                })
+                if len(flagged_list) >= limit:
+                    return flagged_list
+        return flagged_list
 
     # ─── Audit Logs ───────────────────────────────────────────────────────
 
@@ -1067,8 +1203,8 @@ class DocumentStore:
                 params: List[Any] = []
                 if search:
                     q = f"%{search.strip().lower()}%"
-                    where_clauses.append("(LOWER(user_name) LIKE ? OR LOWER(action) LIKE ? OR LOWER(COALESCE(target_label, '')) LIKE ?)")
-                    params.extend([q, q, q])
+                    where_clauses.append("(LOWER(COALESCE(user_name, '')) LIKE ? OR LOWER(action) LIKE ? OR LOWER(COALESCE(target_label, '')) LIKE ? OR COALESCE(ip, '') LIKE ? OR LOWER(COALESCE(detail, '')) LIKE ?)")
+                    params.extend([q, q, q, q, q])
                 if action and action != "all":
                     where_clauses.append("action = ?")
                     params.append(action)
@@ -1112,10 +1248,10 @@ class DocumentStore:
         """Lấy cấu hình hệ thống từ SQLite (ghép với defaults)."""
         defaults = {
             "uploadPolicy": {"maxFileSizeMB": 50, "allowedFormats": [".pdf"]},
-            "analysisDefaults": {"similarityThreshold": 0.75, "citationStyle": "APA"},
+            "analysisDefaults": {"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"},
             "notifications": {"emailNotificationsEnabled": True, "notifyOnComplete": True},
             "security": {"allowPublicRegistration": True, "jwtExpireMinutes": 1440},
-            "integrations": {"openAlexMailto": "admin@vericite.edu", "semanticScholarApiKey": ""},
+            "integrations": {"openAlexMailto": "", "semanticScholarApiKey": ""},
         }
         with self._conn_lock:
             conn = self._connect()
@@ -1153,48 +1289,232 @@ class DocumentStore:
             finally:
                 conn.close()
 
+    # ─── Background Jobs (bền vững qua restart) ───────────────────────────
+
+    def upsert_job(self, job: Dict[str, Any]) -> None:
+        """Lưu/cập nhật snapshot của một background job (không lưu kết quả phân tích)."""
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO jobs (job_id, filename, status, step, progress, message, error,
+                                      user_id, document_id, created_at, updated_at, completed_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(job_id) DO UPDATE SET
+                        status = excluded.status,
+                        step = excluded.step,
+                        progress = excluded.progress,
+                        message = excluded.message,
+                        error = excluded.error,
+                        document_id = COALESCE(excluded.document_id, jobs.document_id),
+                        updated_at = excluded.updated_at,
+                        completed_at = excluded.completed_at
+                    """,
+                    (
+                        job["job_id"],
+                        job.get("filename") or "",
+                        job.get("status") or "pending",
+                        job.get("step") or "extract",
+                        int(job.get("progress") or 0),
+                        job.get("message") or "",
+                        job.get("error"),
+                        job.get("user_id"),
+                        job.get("document_id"),
+                        job.get("created_at"),
+                        job.get("updated_at"),
+                        job.get("completed_at"),
+                    ),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def load_recent_jobs(self, limit: int = 200) -> List[Dict[str, Any]]:
+        """Đọc các job gần nhất (mới nhất trước) để khôi phục sau khi restart."""
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
+                ).fetchall()
+                return [dict(r) for r in rows]
+            finally:
+                conn.close()
+
+    def fail_interrupted_jobs(self, retention_days: int = 7) -> int:
+        """
+        Job còn pending/processing khi server khởi động lại thì tiến trình đã mất:
+        đánh dấu failed (interrupted) và dọn các job cũ quá hạn lưu.
+        """
+        now = datetime.now(timezone.utc)
+        cutoff = (now - timedelta(days=retention_days)).isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    """
+                    UPDATE jobs SET status = 'failed',
+                        error = 'Interrupted by server restart',
+                        message = 'Analysis interrupted by server restart. Please upload again.',
+                        updated_at = ?, completed_at = ?
+                    WHERE status IN ('pending', 'processing')
+                    """,
+                    (now.isoformat(), now.isoformat()),
+                )
+                interrupted = cur.rowcount or 0
+                conn.execute("DELETE FROM jobs WHERE created_at < ?", (cutoff,))
+                conn.commit()
+                return interrupted
+            finally:
+                conn.close()
+
+    # ─── In-app Notifications ─────────────────────────────────────────────
+
+    def create_notification(
+        self,
+        user_id: str,
+        type_: str,
+        title: str,
+        message: str,
+        document_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        notif_id = f"ntf-{uuid.uuid4().hex[:10]}"
+        now = datetime.now(timezone.utc).isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO notifications (id, user_id, type, title, message, document_id, is_read, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+                    """,
+                    (notif_id, user_id, type_, title, message, document_id, now),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        return {
+            "id": notif_id,
+            "userId": user_id,
+            "type": type_,
+            "title": title,
+            "message": message,
+            "documentId": document_id,
+            "isRead": False,
+            "createdAt": now,
+        }
+
+    def list_notifications(
+        self, user_id: str, unread_only: bool = False, limit: int = 30
+    ) -> List[Dict[str, Any]]:
+        sql = "SELECT * FROM notifications WHERE user_id = ?"
+        params: List[Any] = [user_id]
+        if unread_only:
+            sql += " AND is_read = 0"
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit)
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(sql, params).fetchall()
+                return [
+                    {
+                        "id": r["id"],
+                        "userId": r["user_id"],
+                        "type": r["type"],
+                        "title": r["title"],
+                        "message": r["message"],
+                        "documentId": r["document_id"],
+                        "isRead": bool(r["is_read"]),
+                        "createdAt": r["created_at"],
+                    }
+                    for r in rows
+                ]
+            finally:
+                conn.close()
+
+    def count_unread_notifications(self, user_id: str) -> int:
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                return int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0",
+                        (user_id,),
+                    ).fetchone()[0]
+                )
+            finally:
+                conn.close()
+
+    def mark_notifications_read(self, user_id: str, ids: Optional[List[str]] = None) -> int:
+        """Đánh dấu đã đọc (ids=None → tất cả thông báo của user)."""
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                if ids:
+                    marks = ",".join("?" for _ in ids)
+                    cur = conn.execute(
+                        f"UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0 AND id IN ({marks})",
+                        [user_id, *ids],
+                    )
+                else:
+                    cur = conn.execute(
+                        "UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0",
+                        (user_id,),
+                    )
+                conn.commit()
+                return cur.rowcount or 0
+            finally:
+                conn.close()
+
     # ─── Admin Dashboard Stats & Analytics ────────────────────────────────
 
     def get_admin_system_stats(self) -> dict:
-        """Tổng hợp KPI toàn hệ thống cho Admin Dashboard."""
+        """Tổng hợp KPI toàn hệ thống cho Admin Dashboard (dữ liệu thật, không mock)."""
         with self._conn_lock:
             conn = self._connect()
             try:
                 total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
                 doc_stats = conn.execute(
                     """
-                    SELECT 
+                    SELECT
                         COUNT(id) AS total_documents,
                         COALESCE(SUM(total_citations), 0) AS total_citations,
                         COALESCE(SUM(verified), 0) AS verified,
                         COALESCE(SUM(suspicious), 0) AS suspicious,
                         COALESCE(SUM(hallucinated), 0) AS hallucinated,
-                        COALESCE(AVG(integrity_score), 0.0) AS avg_integrity_score
+                        COALESCE(AVG(CASE WHEN integrity_score > 0 THEN integrity_score END), 0.0) AS avg_integrity_score
                     FROM documents
                     """
                 ).fetchone()
 
+                # Upload 7 ngày gần nhất, điền 0 cho ngày không có tài liệu
+                today = datetime.now(timezone.utc).date()
+                start = today - timedelta(days=6)
                 trend_rows = conn.execute(
                     """
-                    SELECT 
-                        SUBSTR(created_at, 1, 10) AS dt,
-                        COUNT(*) AS cnt
+                    SELECT SUBSTR(created_at, 1, 10) AS dt, COUNT(*) AS cnt
                     FROM documents
+                    WHERE created_at >= ?
                     GROUP BY dt
-                    ORDER BY dt DESC
-                    LIMIT 7
-                    """
+                    """,
+                    (start.isoformat(),),
                 ).fetchall()
-                upload_trend = [{"date": r["dt"], "count": r["cnt"]} for r in reversed(trend_rows)]
-                if not upload_trend:
-                    upload_trend = [{"date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "count": 0}]
+                counts = {r["dt"]: int(r["cnt"]) for r in trend_rows}
+                upload_trend = []
+                for i in range(7):
+                    d = (start + timedelta(days=i)).isoformat()
+                    upload_trend.append({"date": d, "count": counts.get(d, 0)})
 
+                # Tài liệu cần chú ý: lỗi xử lý hoặc điểm liêm chính thấp (bỏ qua tài liệu chưa chấm điểm)
                 issue_rows = conn.execute(
                     """
                     SELECT d.*, u.name AS owner_name, u.email AS owner_email, u.avatar AS owner_avatar
                     FROM documents d
                     LEFT JOIN users u ON d.user_id = u.id
-                    WHERE d.status = 'FAILED' OR d.integrity_score < 60
+                    WHERE d.status = 'FAILED'
+                       OR (d.status = 'COMPLETED' AND d.integrity_score > 0 AND d.integrity_score < 60)
                     ORDER BY d.created_at DESC
                     LIMIT 5
                     """
@@ -1206,6 +1526,7 @@ class DocumentStore:
                         "filename": r["filename"],
                         "fileSize": r["file_size"],
                         "uploadDate": r["upload_date"],
+                        "createdAt": str(r["created_at"]),
                         "status": r["status"],
                         "totalCitations": r["total_citations"],
                         "verified": r["verified"],
@@ -1243,43 +1564,74 @@ class DocumentStore:
             finally:
                 conn.close()
 
-    def get_admin_analytics(self) -> dict:
-        """Báo cáo phân tích chuyên sâu cho Admin Analytics."""
+    _ANALYTICS_RANGES = {"30d": 30, "90d": 90, "1y": 365}
+
+    def get_admin_analytics(self, range_key: str = "30d") -> dict:
+        """
+        Báo cáo phân tích cho Admin Analytics theo khoảng thời gian.
+
+        - 30d / 90d: xu hướng theo ngày (điền 0 cho ngày trống).
+        - 1y: gom theo tháng.
+        - ``trendDelta``: chênh lệch tỷ lệ ảo giác (điểm %) so với kỳ liền trước cùng độ dài.
+        """
+        days = self._ANALYTICS_RANGES.get(range_key, 30)
+        today = datetime.now(timezone.utc).date()
+        start = today - timedelta(days=days - 1)
+        prev_start = start - timedelta(days=days)
+        start_s = start.isoformat()
+
         with self._conn_lock:
             conn = self._connect()
             try:
-                trend_rows = conn.execute(
+                day_rows = conn.execute(
                     """
-                    SELECT 
-                        SUBSTR(created_at, 1, 10) AS dt,
-                        SUM(hallucinated) AS hall_count,
-                        SUM(total_citations) AS cit_count
+                    SELECT SUBSTR(created_at, 1, 10) AS dt,
+                           COALESCE(SUM(hallucinated), 0) AS hall_count,
+                           COALESCE(SUM(total_citations), 0) AS cit_count
                     FROM documents
+                    WHERE created_at >= ?
                     GROUP BY dt
-                    ORDER BY dt ASC
-                    LIMIT 14
-                    """
+                    """,
+                    (prev_start.isoformat(),),
                 ).fetchall()
-                hall_trend = []
-                for r in trend_rows:
-                    cits = r["cit_count"] or 0
-                    halls = r["hall_count"] or 0
-                    rate = round((halls / cits) * 100, 1) if cits > 0 else 0.0
-                    hall_trend.append({"date": r["dt"], "rate": rate})
-                if not hall_trend:
-                    hall_trend = [{"date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "rate": 0.0}]
+                per_day = {r["dt"]: (int(r["hall_count"]), int(r["cit_count"])) for r in day_rows}
+
+                def _rate(h: int, c: int) -> float:
+                    return round((h / c) * 100, 1) if c > 0 else 0.0
+
+                buckets: Dict[str, List[int]] = {}
+                for i in range(days):
+                    d = (start + timedelta(days=i)).isoformat()
+                    key = d if days <= 90 else d[:7]
+                    h, c = per_day.get(d, (0, 0))
+                    b = buckets.setdefault(key, [0, 0])
+                    b[0] += h
+                    b[1] += c
+                hall_trend = [{"date": k, "rate": _rate(v[0], v[1])} for k, v in buckets.items()]
+
+                cur_h = sum(v[0] for k, v in per_day.items() if k >= start_s)
+                cur_c = sum(v[1] for k, v in per_day.items() if k >= start_s)
+                prev_h = sum(v[0] for k, v in per_day.items() if k < start_s)
+                prev_c = sum(v[1] for k, v in per_day.items() if k < start_s)
+                trend_delta = (
+                    round(_rate(cur_h, cur_c) - _rate(prev_h, prev_c), 1)
+                    if cur_c > 0 and prev_c > 0
+                    else None
+                )
 
                 dept_rows = conn.execute(
                     """
-                    SELECT 
-                        u.department,
-                        COALESCE(SUM(d.hallucinated), 0) AS hallucinated,
-                        COALESCE(SUM(d.suspicious), 0) AS suspicious,
-                        COALESCE(SUM(d.verified), 0) AS verified
-                    FROM users u
-                    LEFT JOIN documents d ON u.id = d.user_id
+                    SELECT u.department,
+                           COALESCE(SUM(d.hallucinated), 0) AS hallucinated,
+                           COALESCE(SUM(d.suspicious), 0) AS suspicious,
+                           COALESCE(SUM(d.verified), 0) AS verified
+                    FROM documents d
+                    JOIN users u ON u.id = d.user_id
+                    WHERE d.created_at >= ?
                     GROUP BY u.department
-                    """
+                    ORDER BY (hallucinated + suspicious + verified) DESC
+                    """,
+                    (start_s,),
                 ).fetchall()
                 by_dept = [
                     {
@@ -1291,47 +1643,54 @@ class DocumentStore:
                     for r in dept_rows
                 ]
 
-                dist_ranges = [
-                    ("0–20", 0, 20),
-                    ("21–40", 21, 40),
-                    ("41–60", 41, 60),
-                    ("61–80", 61, 80),
-                    ("81–100", 81, 100),
+                dist_row = conn.execute(
+                    """
+                    SELECT
+                        COALESCE(SUM(integrity_score <= 20), 0) AS b1,
+                        COALESCE(SUM(integrity_score BETWEEN 21 AND 40), 0) AS b2,
+                        COALESCE(SUM(integrity_score BETWEEN 41 AND 60), 0) AS b3,
+                        COALESCE(SUM(integrity_score BETWEEN 61 AND 80), 0) AS b4,
+                        COALESCE(SUM(integrity_score >= 81), 0) AS b5
+                    FROM documents
+                    WHERE status = 'COMPLETED' AND created_at >= ?
+                    """,
+                    (start_s,),
+                ).fetchone()
+                labels = ["0–20", "21–40", "41–60", "61–80", "81–100"]
+                integrity_dist = [
+                    {"range": lbl, "count": int(dist_row[f"b{i + 1}"])} for i, lbl in enumerate(labels)
                 ]
-                integrity_dist = []
-                for label, low, high in dist_ranges:
-                    cnt = conn.execute(
-                        "SELECT COUNT(*) FROM documents WHERE integrity_score >= ? AND integrity_score <= ?",
-                        (low, high),
-                    ).fetchone()[0]
-                    integrity_dist.append({"range": label, "count": cnt})
 
                 top_rows = conn.execute(
                     """
-                    SELECT 
-                        u.id, u.name, u.email, u.department,
-                        COUNT(d.id) AS doc_count,
-                        COALESCE(AVG(d.integrity_score), 0.0) AS avg_integrity
-                    FROM users u
-                    LEFT JOIN documents d ON u.id = d.user_id
+                    SELECT u.id, u.name, u.email, u.department,
+                           COUNT(d.id) AS doc_count,
+                           COALESCE(AVG(CASE WHEN d.integrity_score > 0 THEN d.integrity_score END), 0.0) AS avg_integrity
+                    FROM documents d
+                    JOIN users u ON u.id = d.user_id
+                    WHERE d.created_at >= ?
                     GROUP BY u.id
-                    ORDER BY doc_count DESC
+                    ORDER BY doc_count DESC, avg_integrity DESC
                     LIMIT 5
-                    """
+                    """,
+                    (start_s,),
                 ).fetchall()
-                top_users = []
-                for i, r in enumerate(top_rows, 1):
-                    top_users.append({
+                top_users = [
+                    {
                         "rank": i,
                         "name": r["name"],
                         "email": r["email"],
                         "department": r["department"],
                         "documentCount": int(r["doc_count"]),
                         "avgIntegrity": round(float(r["avg_integrity"]), 1),
-                    })
+                    }
+                    for i, r in enumerate(top_rows, 1)
+                ]
 
                 return {
                     "hallucinationTrend": hall_trend,
+                    "trendDelta": trend_delta,
+                    "rangeDays": days,
                     "byDepartment": by_dept,
                     "integrityDistribution": integrity_dist,
                     "topUsers": top_users,
@@ -1344,3 +1703,42 @@ class DocumentStore:
         """Reset singleton (chỉ dùng trong testing)."""
         with cls._lock:
             cls._instance = None
+
+
+# ─── Change events (SSE) ──────────────────────────────────────────────────────
+# Sau mỗi thao tác ghi, phát tín hiệu "dữ liệu đã đổi" để Admin UI tải lại ngay.
+
+_MUTATION_TOPICS: Dict[str, Tuple[str, ...]] = {
+    "save_document": ("documents", "pipeline"),
+    "save_report": ("documents",),
+    "delete_document": ("documents",),
+    "reassign_document_owner": ("documents", "users"),
+    "create_user": ("users",),
+    "update_user": ("users",),
+    "delete_user": ("users", "documents"),
+    "log_audit": ("audit", "users"),
+    "update_system_settings": ("settings",),
+    "create_notification": ("notifications",),
+    "mark_notifications_read": ("notifications",),
+}
+
+
+def _with_change_event(method, topics: Tuple[str, ...]):
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        result = method(self, *args, **kwargs)
+        try:
+            from backend.app.services.event_bus import publish
+
+            publish(*topics)
+        except Exception:  # pragma: no cover - event bus không bao giờ được làm hỏng thao tác ghi
+            pass
+        return result
+
+    return wrapper
+
+
+for _name, _topics in _MUTATION_TOPICS.items():
+    setattr(DocumentStore, _name, _with_change_event(getattr(DocumentStore, _name), _topics))

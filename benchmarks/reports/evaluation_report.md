@@ -1,6 +1,7 @@
 # Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite (Phiên bản Minh bạch)
 
-**Ngày thực nghiệm:** 2026-10-05 09:54:48 UTC  
+**Ngày thực nghiệm:** 2026-10-28 04:06:11 UTC  
+**Phân tập Đánh giá (Split):** `ALL` (300 verified benchmark citations / 11 anti-leakage groups)  
 **Các chế độ đã thực thi:**
 - Mode 1: Extraction & Parsing (ĐÃ CHẠY)
 - Mode 2: Decision Engine Fixtures (ĐÃ CHẠY)
@@ -15,13 +16,13 @@
 
 ---
 
-## 1. Bảng Tổng hợp Kết quả theo 3 Phân tầng Độc lập
+## 1. Bảng Tổng hợp Kết quả theo 3 Phân tầng Độc lập (Split: `ALL`)
 
 | Phân tầng Đánh giá | Trạng thái Thực thi | Chỉ số Chính Đạt được | Ghi chú & Giới hạn |
 | :--- | :--- | :--- | :--- |
-| **Mode 1: Extraction (Tầng 1)** | Đã chạy (45 files) | Ref F1: **66.7%** &#124; Intext F1: **100.0%** &#124; Ghost F1: **100.0%** | Tính động trên 15 synthetic essays; 30 arXiv không có nhãn -> N/A |
+| **Mode 1: Extraction (Tầng 1)** | Đã chạy (76 files) | Ref F1: **100.0%** &#124; Intext F1: **100.0%** &#124; Ghost F1: **100.0%** | Tính động trên 40 synthetic essays; 36 arXiv không có nhãn -> N/A |
 | **Mode 2: Decision Engine (Tầng 4)** | Đã chạy (85 fixtures) | Macro F1: **100.0%** &#124; Accuracy: **100.0%** &#124; Binary F1: **100.0%** | Đánh giá trên fixture có provenance, không rò rỉ nhãn |
-| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)) | E2E Latency: **1045.63 ms** &#124; Macro F1: **78.8%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
+| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (200 citations) | E2E Latency: **229.36 ms** &#124; Accuracy: **96.5%** &#124; Macro F1: **95.4%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
 
 ---
 

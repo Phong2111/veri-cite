@@ -1,7 +1,8 @@
 """
-Generator for E2E Replay Records.
-Stores recorded academic records for the 15 benchmark seed papers so that
-End-to-End benchmark runs offline by default without calling external APIs.
+Generate deterministic AcademicRecord replay cache for offline E2E benchmarking.
+Maps all 40 seed papers to their real DOI and title so EndToEndBenchmark
+can execute Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 deterministically without
+live external API failures.
 """
 
 import json
@@ -15,38 +16,40 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-BENCHMARK_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_FILE = BENCHMARK_DIR / "data" / "e2e_replay_records.json"
-OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from generate_decision_fixtures import SEED_PAPERS
+from benchmarks.scripts.generate_benchmark_data import SEED_PAPERS
 
-def generate_records():
+
+def main():
+    output_dir = PROJECT_ROOT / "benchmarks" / "data"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "e2e_replay_records.json"
+
     records = {}
     for seed in SEED_PAPERS:
-        doi_clean = seed["doi"].lower().replace("https://doi.org/", "").strip()
-        rec = {
-            "source": "crossref",
+        doi = seed["doi"].lower().strip()
+        authors = [a.strip() for a in seed["authors"].split(",")]
+        records[doi] = {
             "title": seed["title"],
-            "authors": seed["authors"],
+            "authors": authors,
             "year": seed["year"],
             "doi": seed["doi"],
-            "venue": seed["venue"],
             "abstract": seed["abstract"],
+            "venue": seed["venue"],
+            "source": "crossref",
             "url": f"https://doi.org/{seed['doi']}",
-            "external_id": seed["id"],
+            "citation_count": 5000,
+            "is_open_access": True,
         }
-        # Key by DOI
-        records[f"doi:{doi_clean}"] = rec
-        # Key by normalized title
-        norm_title = "".join(c.lower() for c in seed["title"] if c.isalnum() or c.isspace()).strip()
-        records[f"title:{norm_title}"] = rec
 
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+    with open(output_path, "w", encoding="utf-8") as f:
         json.dump(records, f, indent=2, ensure_ascii=False)
 
-    print(f"✅ Generated {len(records)} E2E replay records at: {OUTPUT_FILE}")
-    return len(records)
+    print(f"Generated {len(records)} deterministic E2E replay records at {output_path}")
+
 
 if __name__ == "__main__":
-    generate_records()
+    main()

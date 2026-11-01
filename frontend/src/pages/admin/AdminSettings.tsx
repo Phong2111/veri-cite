@@ -12,22 +12,42 @@ import {
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
 import { SystemSettings } from '../../types/admin';
+import { RefreshControl } from '../../components/ui/RefreshControl';
 
 export const AdminSettings: React.FC = () => {
   const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [saved, setSaved] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
 
+  const dirty = !!settings && JSON.stringify(settings) !== saved;
+
+  const load = async (force = false) => {
+    if (dirty && !force && !window.confirm('Discard unsaved changes and reload from server?')) return;
+    setRefreshing(true);
+    try {
+      const s = await adminApi.getSettings();
+      setSettings(s);
+      setSaved(JSON.stringify(s));
+      setLoadError(null);
+      setLastUpdated(new Date());
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Failed to load settings');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
   useEffect(() => {
-    adminApi
-      .getSettings()
-      .then((s) => {
-        setSettings(s);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const triggerToast = (msg: string) => {
@@ -39,18 +59,21 @@ export const AdminSettings: React.FC = () => {
     e.preventDefault();
     if (!settings) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const updated = await adminApi.updateSettings(settings);
       setSettings(updated);
+      setSaved(JSON.stringify(updated));
+      setLastUpdated(new Date());
       triggerToast('System settings have been successfully updated.');
-    } catch {
-      alert('Failed to update system settings');
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to update system settings');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading || !settings) {
+  if (loading && !settings) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <div
@@ -60,6 +83,15 @@ export const AdminSettings: React.FC = () => {
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
           Loading system configuration…
         </p>
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+        <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>{loadError}</p>
+        <RefreshControl refreshing={refreshing} lastUpdated={lastUpdated} onRefresh={() => load(true)} error={loadError} />
       </div>
     );
   }
@@ -92,20 +124,47 @@ export const AdminSettings: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSaveAll}
-          disabled={saving}
-          className="px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:opacity-95"
+        <div className="flex items-center gap-3 flex-wrap">
+          {dirty && (
+            <span className="text-2xs font-medium" style={{ color: 'var(--status-suspicious)' }}>
+              ● Unsaved changes
+            </span>
+          )}
+          <RefreshControl
+            refreshing={refreshing}
+            lastUpdated={lastUpdated}
+            onRefresh={() => load()}
+            error={loadError}
+          />
+          <button
+            type="button"
+            onClick={handleSaveAll}
+            disabled={saving || !dirty}
+            className="px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:opacity-95"
+            style={{
+              background: 'var(--admin-accent)',
+              color: '#000',
+              opacity: saving || !dirty ? 0.6 : 1,
+            }}
+          >
+            <Save className="w-4 h-4" />
+            {saving ? 'Saving changes…' : 'Save All Settings'}
+          </button>
+        </div>
+      </div>
+
+      {saveError && (
+        <div
+          className="px-4 py-2.5 rounded-xl text-xs border"
           style={{
-            background: 'var(--admin-accent)',
-            color: '#000',
+            background: 'var(--status-hallucinated-bg)',
+            borderColor: 'var(--status-hallucinated-border)',
+            color: 'var(--status-hallucinated)',
           }}
         >
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving changes…' : 'Save All Settings'}
-        </button>
-      </div>
+          {saveError}
+        </div>
+      )}
 
       <form onSubmit={handleSaveAll} className="space-y-6">
         {/* Section 1: Upload Policy */}
@@ -128,7 +187,7 @@ export const AdminSettings: React.FC = () => {
               <input
                 type="number"
                 min={1}
-                max={100}
+                max={200}
                 value={settings.uploadPolicy.maxFileSizeMB}
                 onChange={(e) =>
                   setSettings({
@@ -151,7 +210,7 @@ export const AdminSettings: React.FC = () => {
                 Allowed File Formats
               </label>
               <div className="flex items-center gap-3 pt-2">
-                {['.pdf', '.docx', '.txt'].map((ext) => {
+                {['.pdf'].map((ext) => {
                   const checked = settings.uploadPolicy.allowedFormats.includes(ext);
                   return (
                     <label key={ext} className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -201,8 +260,8 @@ export const AdminSettings: React.FC = () => {
               </div>
               <input
                 type="range"
-                min={0.5}
-                max={0.95}
+                min={0.2}
+                max={0.9}
                 step={0.01}
                 value={settings.analysisDefaults.similarityThreshold}
                 onChange={(e) =>
@@ -217,7 +276,7 @@ export const AdminSettings: React.FC = () => {
                 className="w-full accent-amber-500"
               />
               <span className="text-3xs text-zinc-500 block">
-                Citations matching below this confidence will be flagged as SUSPICIOUS or HALLUCINATED.
+                Applied immediately to the pipeline (range 20%–90%). Citations whose similarity falls below this are flagged as SUSPICIOUS or HALLUCINATED.
               </span>
             </div>
 
@@ -243,10 +302,13 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               >
-                <option value="APA">APA 7th Edition</option>
-                <option value="IEEE">IEEE Reference Standard</option>
                 <option value="UNKNOWN">Auto-detect Style</option>
+                <option value="APA">Fallback to APA 7th Edition</option>
+                <option value="IEEE">Fallback to IEEE Reference Standard</option>
               </select>
+              <span className="text-3xs text-zinc-500 block">
+                Used when the style of a document cannot be detected automatically.
+              </span>
             </div>
           </div>
         </div>
@@ -269,7 +331,12 @@ export const AdminSettings: React.FC = () => {
                 <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                   Email Notifications System
                 </p>
-                <p className="text-3xs text-zinc-400">Dispatch SMTP emails for critical pipeline alerts and security warnings</p>
+                <p className="text-3xs text-zinc-400">Email users when their analysis finishes or fails</p>
+                {!settings.smtpConfigured && (
+                  <p className="text-3xs mt-0.5" style={{ color: 'var(--status-suspicious)' }}>
+                    SMTP is not configured on the server (SMTP_HOST) – in-app notifications only.
+                  </p>
+                )}
               </div>
               <input
                 type="checkbox"
@@ -453,7 +520,7 @@ export const AdminSettings: React.FC = () => {
                   {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <span className="text-3xs text-zinc-500 block">Encrypted at rest using AES-256</span>
+              <span className="text-3xs text-zinc-500 block">Leave the masked value unchanged to keep the stored key</span>
             </div>
           </div>
         </div>

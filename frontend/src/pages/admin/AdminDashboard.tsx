@@ -1,4 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useLiveData } from '../../hooks/useLiveData';
+import { RefreshControl } from '../../components/ui/RefreshControl';
 import {
   Users,
   FileText,
@@ -6,7 +9,7 @@ import {
   TrendingUp,
   AlertTriangle,
   Activity,
-  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -21,7 +24,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { adminApi } from '../../services/adminApi';
-import { SystemStats } from '../../types/admin';
+import { PipelineStatus, SystemStats } from '../../types/admin';
 
 // ─── KPI Card ──────────────────────────────────────────────────────────────────
 const KpiCard: React.FC<{
@@ -110,27 +113,23 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: { value: number; nam
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 export const AdminDashboard: React.FC = () => {
-  const [stats, setStats] = useState<SystemStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [lastRefresh, setLastRefresh] = useState(new Date());
-
-  const loadStats = () => {
-    setLoading(true);
-    adminApi
-      .getSystemStats()
-      .then((s) => {
-        setStats(s);
-        setLastRefresh(new Date());
-      })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    loadStats();
-    // Poll every 30s for real-time feel (WebSocket upgrade path ready)
-    const interval = setInterval(loadStats, 30_000);
-    return () => clearInterval(interval);
-  }, []);
+  const navigate = useNavigate();
+  const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData<{
+    stats: SystemStats;
+    pipeline: PipelineStatus | null;
+  }>(
+    async (signal) => {
+      const [stats, pipeline] = await Promise.all([
+        adminApi.getSystemStats(signal),
+        adminApi.getPipelineStatus(signal).catch(() => null),
+      ]);
+      return { stats, pipeline };
+    },
+    [],
+    { intervalMs: 15_000, topics: ['documents', 'users', 'pipeline'] },
+  );
+  const stats: SystemStats | null = data?.stats ?? null;
+  const pipeline = data?.pipeline ?? null;
 
   const pieData = stats
     ? [
@@ -160,21 +159,24 @@ export const AdminDashboard: React.FC = () => {
             Admin Dashboard
           </h1>
         </div>
-        <button
-          onClick={loadStats}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
-          style={{
-            background: 'var(--admin-accent-bg)',
-            border: '1px solid var(--admin-accent-border)',
-            color: 'var(--admin-accent-text)',
-            opacity: loading ? 0.6 : 1,
-          }}
-        >
-          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
+        <RefreshControl
+          refreshing={refreshing}
+          lastUpdated={lastUpdated}
+          onRefresh={refresh}
+          error={error}
+          intervalSec={15}
+        />
       </div>
+
+      {error && !stats && (
+        <div
+          className="rounded-xl p-4 flex items-center gap-2 text-xs"
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--status-hallucinated)', color: 'var(--text-primary)' }}
+        >
+          <AlertCircle className="w-4 h-4" style={{ color: 'var(--status-hallucinated)' }} />
+          {error}
+        </div>
+      )}
 
       {loading && !stats ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -321,7 +323,7 @@ export const AdminDashboard: React.FC = () => {
                   System Status
                 </p>
                 <button
-                  onClick={() => window.location.assign('/admin/pipeline')}
+                  onClick={() => navigate('/admin/pipeline')}
                   className="text-2xs font-medium transition-colors"
                   style={{ color: 'var(--admin-accent-text)' }}
                 >
@@ -329,16 +331,11 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
               <div className="space-y-2">
-                {[
-                  { name: 'PDF Parser', status: 'healthy' as const },
-                  { name: 'Reference Validator', status: 'healthy' as const },
-                  { name: 'Neuro Checker', status: 'degraded' as const },
-                  { name: 'Decision Engine', status: 'healthy' as const },
-                ].map((module) => (
+                {(pipeline?.modules ?? []).map((module) => (
                   <div key={module.name} className="flex items-center gap-2">
                     <StatusDot status={module.status} />
                     <span className="text-xs flex-1" style={{ color: 'var(--text-secondary)' }}>
-                      {module.name}
+                      {module.displayName}
                     </span>
                     <span
                       className="text-2xs font-medium capitalize"
@@ -355,13 +352,20 @@ export const AdminDashboard: React.FC = () => {
                     </span>
                   </div>
                 ))}
+                {!pipeline && (
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Pipeline status unavailable
+                  </p>
+                )}
                 <div
                   className="mt-3 pt-3 flex items-center gap-2"
                   style={{ borderTop: '1px solid var(--border-subtle)' }}
                 >
                   <Activity className="w-3.5 h-3.5" style={{ color: 'var(--admin-accent)' }} />
                   <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    1 active job running
+                    {pipeline
+                      ? `${pipeline.activeJobs} active job${pipeline.activeJobs === 1 ? '' : 's'} running`
+                      : '—'}
                   </span>
                 </div>
               </div>
@@ -377,7 +381,7 @@ export const AdminDashboard: React.FC = () => {
                   Recent Issues
                 </p>
                 <button
-                  onClick={() => window.location.assign('/admin/documents')}
+                  onClick={() => navigate('/admin/documents')}
                   className="text-2xs font-medium transition-colors"
                   style={{ color: 'var(--admin-accent-text)' }}
                 >
@@ -408,14 +412,14 @@ export const AdminDashboard: React.FC = () => {
                     </span>
                   </div>
                 ))}
+                {stats.recentIssues.length === 0 && (
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    No issues found 🎉
+                  </p>
+                )}
               </div>
             </div>
           </div>
-
-          {/* Last refresh */}
-          <p className="text-2xs text-right" style={{ color: 'var(--text-xmuted)' }}>
-            Last updated: {lastRefresh.toLocaleTimeString()} · Auto-refresh every 30s
-          </p>
         </>
       ) : null}
     </div>

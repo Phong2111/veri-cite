@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from backend.app.api.deps import (
@@ -18,7 +20,9 @@ from backend.app.api.deps import (
     get_document_store,
 )
 from backend.app.core.security import hash_password
-from backend.app.db.session import CacheManager
+from backend.app.services import pipeline_health, runtime_config
+from backend.app.services.event_bus import get_event_bus
+from backend.app.services.notification_service import smtp_configured
 from backend.app.schemas.admin import (
     AdminDocumentItem,
     AdminUser,
@@ -174,7 +178,8 @@ async def get_user_detail(
         raise HTTPException(status_code=404, detail="User not found")
 
     # Thống kê cá nhân
-    stats_resp = store.aggregate_stats(user_id=user_id)
+    # Chỉ tính tài liệu thuộc sở hữu của người dùng (không gộp tài liệu mồ côi)
+    stats_resp = store.aggregate_stats(user_id=user_id, strict=True)
     user_stats = {
         "totalDocuments": stats_resp.totalDocuments,
         "totalCitations": stats_resp.totalCitations,
@@ -267,7 +272,7 @@ async def update_user(
         ip=ip,
     )
 
-    doc_count = len(store.list_documents(user_id=user_id))
+    doc_count = store.aggregate_stats(user_id=user_id, strict=True).totalDocuments
     return AdminUser(
         id=updated_user.id,
         name=updated_user.name,
@@ -479,11 +484,19 @@ async def reassign_owner(
     summary="List all flagged (suspicious/hallucinated) citations across the system",
 )
 async def get_flagged_citations(
+    status_filter: Optional[str] = Query("all", alias="status", description="all | SUSPICIOUS | HALLUCINATED"),
+    override: Optional[str] = Query("all", description="all | overridden | pending"),
+    search: Optional[str] = Query(None, description="Search citation text or filename"),
     admin: UserResponse = Depends(get_current_admin_user),
 ):
-    """Duyệt trích dẫn đáng ngờ hoặc ảo giác trên toàn hệ thống."""
+    """Duyệt trích dẫn đáng ngờ hoặc ảo giác trên toàn hệ thống (lọc phía server)."""
     store = get_document_store()
-    items = store.get_flagged_citations()
+    items = await run_in_threadpool(
+        store.get_flagged_citations,
+        status=status_filter,
+        override=override,
+        search=search,
+    )
     return [FlaggedCitationItem(**c) for c in items]
 
 
@@ -559,97 +572,43 @@ async def override_citation(
 async def get_pipeline_status(
     admin: UserResponse = Depends(get_current_admin_user),
 ):
-    """Giám sát tình trạng kỹ thuật của pipeline và background jobs."""
+    """Giám sát tình trạng kỹ thuật thật của pipeline và background jobs."""
     manager = get_job_manager()
     jobs = manager.list_jobs()
 
-    # Module health diagnostics
-    now = datetime.now(timezone.utc).isoformat()
-    modules = [
-        ModuleHealthItem(
-            name="parser",
-            displayName="Document Parser (PyMuPDF)",
-            status="healthy",
-            latencyMs=12,
-            modelLoaded=True,
-            lastCheck=now,
-        ),
-        ModuleHealthItem(
-            name="validator",
-            displayName="Symbolic Academic Validator (CrossRef/OpenAlex/SemanticScholar)",
-            status="healthy",
-            latencyMs=45,
-            modelLoaded=True,
-            lastCheck=now,
-        ),
-        ModuleHealthItem(
-            name="neuro_checker",
-            displayName="Neuro Claim Checker (SentenceTransformer & NLI)",
-            status="healthy",
-            latencyMs=120,
-            modelLoaded=True,
-            lastCheck=now,
-        ),
-        ModuleHealthItem(
-            name="decision_engine",
-            displayName="Decision Engine & Evidence Fusion",
-            status="healthy",
-            latencyMs=8,
-            modelLoaded=True,
-            lastCheck=now,
-        ),
-    ]
+    # Health checks có thể chạm network (ping nguồn ngoài) -> chạy trong threadpool
+    modules_raw = await run_in_threadpool(pipeline_health.get_module_health)
+    sources_raw = await run_in_threadpool(pipeline_health.get_external_source_health)
+    modules = [ModuleHealthItem(**m) for m in modules_raw]
+    external_sources = [ExternalSourceHealthItem(**s) for s in sources_raw]
 
-    # External source diagnostics & cache
-    cache = CacheManager()
-    cache_entries = 0
-    try:
-        conn = cache._get_connection()
-        cache_entries = conn.execute("SELECT COUNT(*) FROM api_cache").fetchone()[0]
-        conn.close()
-    except Exception:
-        pass
+    now_dt = datetime.now(timezone.utc)
 
-    external_sources = [
-        ExternalSourceHealthItem(
-            name="crossref",
-            displayName="CrossRef Academic API",
-            status="healthy",
-            cacheSize=cache_entries,
-            lastPing=now,
-            responseTimeMs=185,
-        ),
-        ExternalSourceHealthItem(
-            name="openalex",
-            displayName="OpenAlex Scholarly Works API",
-            status="healthy",
-            cacheSize=cache_entries,
-            lastPing=now,
-            responseTimeMs=210,
-        ),
-        ExternalSourceHealthItem(
-            name="semanticscholar",
-            displayName="Semantic Scholar Academic Graph",
-            status="healthy",
-            cacheSize=cache_entries,
-            lastPing=now,
-            responseTimeMs=160,
-        ),
-    ]
+    def _duration_ms(j) -> Optional[int]:
+        try:
+            start = datetime.fromisoformat(j.created_at)
+            end = datetime.fromisoformat(j.completed_at) if j.completed_at else now_dt
+            return max(0, int((end - start).total_seconds() * 1000))
+        except Exception:
+            return None
 
     active_jobs = [j for j in jobs if j.status in ("pending", "processing")]
     job_items = [
         BackgroundJobItem(
             id=j.job_id,
             type="document_analysis",
+            documentId=j.document_id or (j.result or {}).get("documentId") or (j.result or {}).get("id"),
             documentFilename=j.filename,
             status=j.status,
             progress=j.progress,
             startedAt=j.created_at,
             completedAt=j.completed_at,
+            durationMs=_duration_ms(j),
             errorMessage=j.error,
+            step=j.step,
+            message=j.message,
         )
-        for j in reversed(jobs)
+        for j in sorted(jobs, key=lambda x: x.created_at, reverse=True)
     ]
 
     return PipelineStatusResponse(
@@ -673,7 +632,7 @@ async def cancel_job(
     manager = get_job_manager()
     success = manager.cancel_job(job_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Job not found or already completed")
+        raise HTTPException(status_code=404, detail="Job not found or no longer running")
     return None
 
 
@@ -691,13 +650,15 @@ async def get_settings(
     store = get_document_store()
     raw = store.get_system_settings()
 
-    # Mask API key if present
+    # Mask API key (never expose the full secret)
     integrations = raw.get("integrations", {})
     key = integrations.get("semanticScholarApiKey", "")
-    if key and len(key) > 8:
-        integrations["semanticScholarApiKey"] = f"{key[:4]}...{key[-4:]}"
+    if key:
+        integrations["semanticScholarApiKey"] = (
+            f"{key[:4]}...{key[-4:]}" if len(key) > 8 else "••••••••"
+        )
 
-    return SystemSettingsResponse(**raw)
+    return SystemSettingsResponse(**raw, smtpConfigured=smtp_configured())
 
 
 @router.put(
@@ -712,7 +673,60 @@ async def update_settings(
 ):
     """Cập nhật cấu hình hệ thống."""
     store = get_document_store()
+
+    # Không ghi đè API key thật bằng giá trị đã mask khi client gửi lại nguyên trạng
+    integ = body.get("integrations")
+    if isinstance(integ, dict):
+        sent_key = integ.get("semanticScholarApiKey")
+        if isinstance(sent_key, str) and ("..." in sent_key or "•" in sent_key):
+            integ = {k: v for k, v in integ.items() if k != "semanticScholarApiKey"}
+            body = {**body, "integrations": integ}
+
+    # Validate các giá trị số quan trọng
+    up = body.get("uploadPolicy")
+    if isinstance(up, dict) and "maxFileSizeMB" in up:
+        if not isinstance(up["maxFileSizeMB"], int) or not (1 <= up["maxFileSizeMB"] <= 200):
+            raise HTTPException(status_code=400, detail="maxFileSizeMB must be an integer between 1 and 200")
+    sec = body.get("security")
+    if isinstance(sec, dict) and "jwtExpireMinutes" in sec:
+        if not isinstance(sec["jwtExpireMinutes"], int) or not (5 <= sec["jwtExpireMinutes"] <= 43200):
+            raise HTTPException(status_code=400, detail="jwtExpireMinutes must be between 5 and 43200")
+    ad = body.get("analysisDefaults")
+    if isinstance(ad, dict):
+        if "similarityThreshold" in ad:
+            thr = ad["similarityThreshold"]
+            if (
+                isinstance(thr, bool)
+                or not isinstance(thr, (int, float))
+                or not (runtime_config.SIMILARITY_MIN <= float(thr) <= runtime_config.SIMILARITY_MAX)
+            ):
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "similarityThreshold must be a number between "
+                        f"{runtime_config.SIMILARITY_MIN} and {runtime_config.SIMILARITY_MAX}"
+                    ),
+                )
+        if "citationStyle" in ad and str(ad["citationStyle"]).upper() not in ("APA", "IEEE", "UNKNOWN"):
+            raise HTTPException(status_code=400, detail="citationStyle must be APA, IEEE or UNKNOWN")
+    integ_in = body.get("integrations")
+    if isinstance(integ_in, dict) and "openAlexMailto" in integ_in:
+        mailto_in = integ_in["openAlexMailto"]
+        if not isinstance(mailto_in, str) or (mailto_in.strip() and "@" not in mailto_in):
+            raise HTTPException(status_code=400, detail="openAlexMailto must be a valid email address or empty")
+        body = {**body, "integrations": {**integ_in, "openAlexMailto": mailto_in.strip()}}
+
     updated = store.update_system_settings(body)
+    # Áp dụng ngay vào pipeline đang chạy (không cần restart); dùng key thật trước khi mask
+    await run_in_threadpool(runtime_config.apply_runtime_settings, updated)
+    pipeline_health.invalidate_ping_cache()
+
+    # Không trả key thật về client
+    k = updated.get("integrations", {}).get("semanticScholarApiKey", "")
+    if k:
+        updated["integrations"]["semanticScholarApiKey"] = (
+            f"{k[:4]}...{k[-4:]}" if len(k) > 8 else "••••••••"
+        )
 
     ip = request.client.host if request.client else "127.0.0.1"
     store.log_audit(
@@ -726,7 +740,32 @@ async def update_settings(
         ip=ip,
     )
 
-    return SystemSettingsResponse(**updated)
+    return SystemSettingsResponse(**updated, smtpConfigured=smtp_configured())
+
+
+# ─── 6b. Real-time change stream (SSE) ───────────────────────────────────────────
+
+@router.get(
+    "/events",
+    summary="Server-Sent Events stream: signals when admin data changes (documents, users, audit, pipeline, settings)",
+)
+async def stream_admin_events(
+    admin: UserResponse = Depends(get_current_admin_user),
+):
+    """
+    Luồng SSE cho Admin UI: mỗi khi dữ liệu thay đổi server phát ``{"topics": [...]}``
+    để trang tương ứng tải lại ngay (không phải chờ chu kỳ polling).
+    Xác thực bằng ``?token=`` vì EventSource không gửi được header Authorization.
+    """
+    return StreamingResponse(
+        get_event_bus().stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 # ─── 7. Audit Logs ─────────────────────────────────────────────────────────────
@@ -769,9 +808,10 @@ async def get_audit_logs(
     summary="Get in-depth analytics, hallucination trend, department breakdown and top users",
 )
 async def get_analytics(
+    range: str = Query("30d", pattern="^(30d|90d|1y)$", description="Time range: 30d | 90d | 1y"),
     admin: UserResponse = Depends(get_current_admin_user),
 ):
-    """Báo cáo phân tích chuyên sâu toàn hệ thống."""
+    """Báo cáo phân tích chuyên sâu toàn hệ thống theo khoảng thời gian."""
     store = get_document_store()
-    data = store.get_admin_analytics()
+    data = await run_in_threadpool(store.get_admin_analytics, range)
     return AnalyticsDataResponse(**data)
