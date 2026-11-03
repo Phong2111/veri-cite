@@ -83,7 +83,7 @@ class InTextParser:
 
     # Validate nội dung ngoặc có chứa pattern Author + Year
     APA_VALIDATE_RE = re.compile(
-        r'[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\'\-]+'
+        r'[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'
         r'.*?'
         r'(?:19|20)\d{2}'
     )
@@ -94,10 +94,10 @@ class InTextParser:
     # Tên tác giả NGOÀI ngoặc, năm BÊN TRONG ngoặc
     APA_NARRATIVE_RE = re.compile(
         r'('                                                    # group 1: tên tác giả
-        r'[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\'\-]+'       # Họ tác giả đầu (viết hoa)
+        r'[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'       # Họ tác giả đầu (viết hoa)
         r'(?:'
-        r'\s+et\s+al\.?'                                        # "et al."
-        r'|\s+(?:and|\&)\s+[A-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\'\-]+'  # "& Jones"
+        r'\s+(?:et\s+al\.?|và\s+cs\.?|và\s+cộng\s+sự|cùng\s+cs\.?)'                                        # "et al." / "và cs."
+        r'|\s+(?:and|\&|và)\s+[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'  # "& Jones" / "và Trần"
         r')?'
         r')\s+'
         r'\(((?:19|20)\d{2}[a-z]?)\)'                          # group 2: (năm)
@@ -123,12 +123,12 @@ class InTextParser:
     # Prefix phổ biến trước citation APA (cần loại bỏ khi parse)
     APA_PREFIX_RE = re.compile(
         r'^(?:e\.g\.,?\s*|i\.e\.,?\s*|see\s+also\s+|see\s+|cf\.\s*|also\s+'
-        r'|as\s+cited\s+in\s+)',
+        r'|as\s+cited\s+in\s+|ví\s+dụ:?\s*|xem\s+thêm\s+|xem\s+|theo\s+)',
         re.IGNORECASE
     )
 
     # Nhận diện "et al."
-    ET_AL_RE = re.compile(r'\s*\bet\s+al\.?\s*', re.IGNORECASE)
+    ET_AL_RE = re.compile(r'\s*(?:\bet\s+al\.?|\bvà\s+cs\.?|\bvà\s+cộng\s+sự|\bcùng\s+cs\.?)\s*', re.IGNORECASE)
 
     # Từ KHÔNG phải tên tác giả (dùng để lọc APA Narrative false positive)
     NON_AUTHOR_WORDS = frozenset({
@@ -147,7 +147,7 @@ class InTextParser:
         'al', 'e.g', 'i.e', 'vs', 'cf', 'et', 'Dr', 'Mr', 'Mrs', 'Ms',
         'Prof', 'Fig', 'Figs', 'Eq', 'Eqs', 'Sec', 'Vol', 'vol', 'No',
         'no', 'pp', 'ed', 'eds', 'Rev', 'Trans', 'Proc', 'Int', 'Natl',
-        'Dept', 'Univ', 'Inc', 'Ltd', 'Corp',
+        'Dept', 'Univ', 'Inc', 'Ltd', 'Corp', 'cs', 'tr', 'TS', 'PGS', 'GS', 'ThS', 'CN', 'KS',
     })
 
     def __init__(self):
@@ -423,7 +423,7 @@ class InTextParser:
         cleaned = self.ET_AL_RE.sub('', author_str).strip().rstrip(',&').strip()
 
         # Lấy tác giả đầu tiên (trước & hoặc ,)
-        first_author = re.split(r'\s*[&]\s*', cleaned)[0].strip()
+        first_author = re.split(r'\s*(?:&|\band\b|\bvà\b)\s*', cleaned, flags=re.IGNORECASE)[0].strip()
         # Tách tiếp nếu có dấu phẩy (nhưng giữ "van der Berg, Jones" → "van der Berg")
         first_author = re.split(r'\s*,\s*', first_author)[0].strip()
 

@@ -97,7 +97,10 @@ Tạo file `.env` tại thư mục gốc của dự án (`veri-cite/.env`) hoặ
 
 ```ini
 # OpenAI API Key (Dùng khi chạy script benchmarks/scripts/make_ground_truth.py)
-OPENAI_API_KEY=your_openai_api_key_here
+# Google AI Studio API Key (Dùng khi chạy script benchmarks/scripts/make_ground_truth.py)
+# Lấy key miễn phí tại: https://aistudio.google.com/app/apikey
+GEMINI_API_KEY=your_google_ai_studio_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
 OPENAI_MODEL=gpt-4o-mini
 
 # (Tùy chọn) Custom Endpoint nếu dùng OpenAI-compatible API:
@@ -196,7 +199,7 @@ python benchmarks/scripts/download_papers.py
 
 Để tạo ra bộ dữ liệu đối sánh chứa các mẫu trích dẫn Thật (`VERIFIED`), Nghi ngờ (`SUSPICIOUS` - sai metadata / sai ngữ cảnh) và Bịa đặt (`HALLUCINATED` - Type 1 fabricated):
 
-1. Đảm bảo đã điền `OPENAI_API_KEY` vào file `.env`.
+1. Đảm bảo đã điền `GEMINI_API_KEY` (Google AI Studio API Key) vào file `backend/.env`.
 2. Chạy script tạo Ground Truth:
    ```bash
    python benchmarks/scripts/make_ground_truth.py

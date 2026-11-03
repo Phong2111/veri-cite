@@ -3,7 +3,8 @@ import sys
 import requests
 from dotenv import dotenv_values
 
-k = dotenv_values("backend/.env").get("OPENAI_API_KEY")
+_env = dotenv_values("backend/.env")
+k = _env.get("GEMINI_API_KEY") or _env.get("GOOGLE_API_KEY") or _env.get("OPENAI_API_KEY")
 for m in sys.argv[1:]:
     try:
         r = requests.post(

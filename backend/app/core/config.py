@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     SEMANTIC_SCHOLAR_API_KEY: str = ""
     OPENALEX_MAILTO: str = "research@vericite.org"
     OPENALEX_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # ─── Academic Provider Toggles (Safety Controls) ──────────────────
     ENABLE_CROSSREF: bool = True
@@ -56,6 +58,8 @@ class Settings(BaseSettings):
 
     # ─── Neuro Checker ────────────────────────────────────────────────
     EMBEDDING_MODEL_NAME: str = "sentence-transformers/all-MiniLM-L6-v2"
+    MULTILINGUAL_EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    MULTILINGUAL_AUTO_ROUTING: bool = True
     SIMILARITY_THRESHOLD: float = 0.45
     # Phong cách trích dẫn mặc định khi không tự nhận diện được (APA | IEEE | UNKNOWN=auto)
     DEFAULT_CITATION_STYLE: str = "UNKNOWN"

@@ -10,6 +10,9 @@ Phát hiện lỗi Type 3: Trích dẫn sai ngữ cảnh.
 Hỗ trợ:
 - Cosine similarity toàn bộ abstract
 - Chunked similarity cho abstract dài (lấy max score)
+- Tự động nhận diện Tiếng Việt / đa ngôn ngữ và định tuyến sang
+  Multilingual Sentence-BERT (`paraphrase-multilingual-MiniLM-L12-v2`)
+  hỗ trợ đối sánh đơn ngữ (Việt - Việt) và xuyên ngôn ngữ (Việt - Anh)
 - Batch processing
 """
 
@@ -37,8 +40,8 @@ VIETNAMESE_DIACRITICS = set(
 
 def _detect_language(text: str) -> Tuple[str, Optional[str]]:
     """
-    Phát hiện sơ bộ ngôn ngữ và đưa ra cảnh báo nếu văn bản không phải tiếng Anh.
-    Model MiniLM-L6-v2 và NLI MiniLM2-L6 được huấn luyện trên tiếng Anh.
+    Phát hiện ngôn ngữ của văn bản (tiếng Việt, đa ngôn ngữ phi Latinh, hoặc tiếng Anh)
+    để kích hoạt định tuyến sang mô hình Multilingual Sentence-BERT và ghi nhận thông tin.
     """
     if not text:
         return "en", None
@@ -46,16 +49,17 @@ def _detect_language(text: str) -> Tuple[str, Optional[str]]:
     # Kiểm tra ký tự tiếng Việt
     if any(c in VIETNAMESE_DIACRITICS for c in text):
         return "vi", (
-            "Phát hiện văn bản chứa tiếng Việt. Model Sentence-BERT (MiniLM-L6-v2) "
-            "được tối ưu cho tiếng Anh; độ tin cậy của điểm tương đồng ngữ nghĩa có thể suy giảm."
+            "Phát hiện văn bản chứa tiếng Việt. Hệ thống tự động định tuyến sang mô hình "
+            "Multilingual Sentence-BERT (paraphrase-multilingual-MiniLM-L12-v2) để đối sánh "
+            "ngữ nghĩa tiếng Việt và xuyên ngôn ngữ Việt - Anh."
         )
 
     # Kiểm tra ký tự phi Latinh (CJK, Cyrillic, Arabic...)
     non_ascii_count = sum(1 for c in text if ord(c) > 127)
     if non_ascii_count / max(1, len(text)) > 0.15:
         return "other", (
-            "Phát hiện văn bản chứa nhiều ký tự phi Latinh. Model Sentence-BERT "
-            "có thể không đánh giá chính xác độ tương đồng ngữ nghĩa đa ngôn ngữ."
+            "Phát hiện văn bản chứa nhiều ký tự phi Latinh. Hệ thống tự động kích hoạt "
+            "Multilingual Sentence-BERT để đánh giá độ tương đồng ngữ nghĩa đa ngôn ngữ."
         )
 
     return "en", None
@@ -101,7 +105,11 @@ class SimilarityResult(BaseModel):
     )
     language_warning: Optional[str] = Field(
         default=None,
-        description="Cảnh báo suy giảm độ tin cậy nếu claim/abstract không phải tiếng Anh",
+        description="Thông báo định tuyến đa ngôn ngữ hoặc cảnh báo ngôn ngữ cho claim/abstract",
+    )
+    multilingual_routed: bool = Field(
+        default=False,
+        description="True nếu đã định tuyến qua Multilingual Sentence-BERT (paraphrase-multilingual-MiniLM-L12-v2)",
     )
 
 
@@ -110,18 +118,25 @@ class SimilarityResult(BaseModel):
 
 def _split_into_sentences(text: str) -> List[str]:
     """
-    Tách text thành danh sách câu, bảo vệ các từ viết tắt học thuật thông dụng.
+    Tách text thành danh sách câu, bảo vệ các từ viết tắt học thuật thông dụng
+    trong cả tiếng Anh và tiếng Việt.
     """
     if not text:
         return []
 
-    # Bảo vệ abbreviations phổ biến
+    # Bảo vệ abbreviations phổ biến (Tiếng Anh & Tiếng Việt học thuật)
     protected = text.strip()
-    abbrevs = ["et al.", "e.g.", "i.e.", "Fig.", "fig.", "Dr.", "Prof.", "vs.", "Vol.", "No.", "al."]
+    abbrevs = [
+        "et al.", "e.g.", "i.e.", "Fig.", "fig.", "Dr.", "Prof.", "vs.", "Vol.", "No.", "al.",
+        "cs.", "tr.", "TS.", "PGS.", "GS.", "ThS.", "CN.", "KS.", "Tp.", "TP.", "ĐH.",
+    ]
     for ab in abbrevs:
-        protected = protected.replace(ab, ab.replace(".", "<DOT>"))
+        protected = re.sub(r"\b" + re.escape(ab), ab.replace(".", "<DOT>"), protected)
 
-    raw_sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])", protected)
+    raw_sentences = re.split(
+        r"(?<=[.!?])\s+(?=[A-Z\u00C0-\u024F\u1E00-\u1EFF0-9\"'(\[])",
+        protected,
+    )
     if len(raw_sentences) <= 1:
         raw_sentences = re.split(r"(?<=[.!?])\s+", protected)
 
@@ -163,14 +178,8 @@ class SimilarityChecker:
     """
     Tính Cosine Similarity giữa claim sentence và abstract.
 
-    Sử dụng:
-        checker = SimilarityChecker()
-        result = checker.compute_similarity(
-            claim="Attention mechanism was first proposed for NLP tasks",
-            abstract="We propose a new architecture, the Transformer, based solely on attention mechanisms..."
-        )
-        print(result.similarity_score)  # 0.67
-        print(result.verdict)           # VERIFIED
+    Hỗ trợ tự động chuyển đổi sang Multilingual Sentence-BERT khi phát hiện
+    câu khẳng định (claim) hoặc tóm tắt (abstract) bằng Tiếng Việt / đa ngôn ngữ.
     """
 
     def __init__(
@@ -182,14 +191,37 @@ class SimilarityChecker:
         self._settings = settings or get_settings()
         self._threshold_low = self._settings.SIMILARITY_THRESHOLD
         self._threshold_high = self._settings.SIMILARITY_HIGH_THRESHOLD
+        self._multilingual_auto_routing = getattr(
+            self._settings, "MULTILINGUAL_AUTO_ROUTING", True
+        )
 
         logger.info(
-            "SimilarityChecker initialized | low=%.2f | high=%.2f",
+            "SimilarityChecker initialized | low=%.2f | high=%.2f | multilingual_routing=%s",
             self._threshold_low,
             self._threshold_high,
+            self._multilingual_auto_routing,
         )
 
     # ─── Core Computation ─────────────────────────────────────────────
+
+    def _encode_texts(
+        self,
+        texts,
+        normalize: bool = True,
+        multilingual: bool = False,
+    ):
+        """
+        Gọi embedder.encode với cờ `multilingual` nếu cần.
+        Tương thích ngược với các mock embedder trong unit tests không khai báo tham số `multilingual`.
+        """
+        if multilingual:
+            try:
+                return self._embedder.encode(
+                    texts, normalize=normalize, multilingual=True
+                )
+            except TypeError:
+                return self._embedder.encode(texts, normalize=normalize)
+        return self._embedder.encode(texts, normalize=normalize)
 
     @staticmethod
     def _cosine_similarity(vec_a: np.ndarray, vec_b: np.ndarray) -> float:
@@ -198,10 +230,7 @@ class SimilarityChecker:
 
         Nếu vectors đã normalized (L2 norm = 1), cosine sim = dot product.
         """
-        # Nếu đã normalized, chỉ cần dot product
         dot = np.dot(vec_a, vec_b)
-
-        # Clamp to [-1, 1] để tránh floating point issues
         return float(np.clip(dot, -1.0, 1.0))
 
     def _classify_score(
@@ -229,20 +258,9 @@ class SimilarityChecker:
         """
         Tính cosine similarity giữa claim và abstract.
 
-        Encode cả claim và abstract thành vectors, tính cosine similarity,
-        rồi phân loại theo ngưỡng.
-
-        Lưu ý quan trọng:
-        - Cosine similarity chỉ đo lường sự tương đồng về từ vựng và chủ đề (topical relevance).
-        - Cosine cao KHÔNG đồng nghĩa claim được hỗ trợ factual (cần NLI để kiểm tra entailment).
-        - Nếu thiếu claim hoặc abstract, trả về UNVERIFIABLE mà không tự quy kết Type 3.
-
-        Args:
-            claim: Câu khẳng định chứa trích dẫn (từ thân bài).
-            abstract: Abstract từ nguồn gốc (từ API).
-
-        Returns:
-            SimilarityResult với score, verdict, context_status và ngôn ngữ.
+        Encode cả claim và abstract thành vectors (tự động định tuyến sang
+        Multilingual Sentence-BERT nếu phát hiện Tiếng Việt / đa ngôn ngữ),
+        tính cosine similarity, rồi phân loại theo ngưỡng.
         """
         claim_str = (claim or "").strip()
         abstract_str = (abstract or "").strip()
@@ -276,10 +294,17 @@ class SimilarityChecker:
         lang_abs, warn_abs = _detect_language(abstract_str)
         lang_warning = warn_claim or warn_abs
         detected_lang = lang_claim if lang_claim != "en" else lang_abs
+        use_multilingual = bool(
+            detected_lang != "en" and self._multilingual_auto_routing
+        )
 
-        # Encode
-        claim_vec = self._embedder.encode(claim_str, normalize=True)
-        abstract_vec = self._embedder.encode(abstract_str, normalize=True)
+        # Encode (cả claim và abstract đều dùng chung không gian vector đa ngôn ngữ khi use_multilingual=True)
+        claim_vec = self._encode_texts(
+            claim_str, normalize=True, multilingual=use_multilingual
+        )
+        abstract_vec = self._encode_texts(
+            abstract_str, normalize=True, multilingual=use_multilingual
+        )
 
         # Cosine similarity
         score = self._cosine_similarity(claim_vec, abstract_vec)
@@ -288,10 +313,12 @@ class SimilarityChecker:
         context_status = "TOPIC_RELEVANT" if score >= self._threshold_low else "TOPIC_DIVERGENT"
 
         logger.debug(
-            "Similarity: %.4f | verdict=%s | status=%s | claim='%s…'",
+            "Similarity: %.4f | verdict=%s | status=%s | lang=%s | multilingual=%s | claim='%s…'",
             score,
             verdict.value,
             context_status,
+            detected_lang,
+            use_multilingual,
             claim_str[:50],
         )
 
@@ -307,6 +334,7 @@ class SimilarityChecker:
             is_applicable=True,
             language_detected=detected_lang,
             language_warning=lang_warning,
+            multilingual_routed=use_multilingual,
         )
 
     def compute_similarity_chunked(
@@ -320,16 +348,6 @@ class SimilarityChecker:
 
         Cho abstract dài: chia thành chunks (theo câu),
         tính similarity với mỗi chunk, lấy max score và trích xuất best_matching_chunk.
-
-        Giúp handle trường hợp claim chỉ liên quan đến một câu/đoạn cụ thể của abstract.
-
-        Args:
-            claim: Câu khẳng định.
-            abstract: Abstract (có thể dài).
-            chunk_size: Số câu mỗi chunk.
-
-        Returns:
-            SimilarityResult với max score và best matching chunk.
         """
         claim_str = (claim or "").strip()
         abstract_str = (abstract or "").strip()
@@ -353,12 +371,19 @@ class SimilarityChecker:
         lang_abs, warn_abs = _detect_language(abstract_str)
         lang_warning = warn_claim or warn_abs
         detected_lang = lang_claim if lang_claim != "en" else lang_abs
+        use_multilingual = bool(
+            detected_lang != "en" and self._multilingual_auto_routing
+        )
 
         # Encode claim
-        claim_vec = self._embedder.encode(claim_str, normalize=True)
+        claim_vec = self._encode_texts(
+            claim_str, normalize=True, multilingual=use_multilingual
+        )
 
         # Encode tất cả chunks cùng lúc (batch)
-        chunk_vecs = self._embedder.encode(chunks, normalize=True)
+        chunk_vecs = self._encode_texts(
+            chunks, normalize=True, multilingual=use_multilingual
+        )
 
         # Tính similarity cho mỗi chunk
         scores = []
@@ -375,11 +400,13 @@ class SimilarityChecker:
         context_status = "TOPIC_RELEVANT" if max_score >= self._threshold_low else "TOPIC_DIVERGENT"
 
         logger.debug(
-            "Chunked similarity: max=%.4f (chunk %d/%d) | verdict=%s",
+            "Chunked similarity: max=%.4f (chunk %d/%d) | verdict=%s | lang=%s | multilingual=%s",
             max_score,
             max_idx + 1,
             len(chunks),
             verdict.value,
+            detected_lang,
+            use_multilingual,
         )
 
         return SimilarityResult(
@@ -394,6 +421,7 @@ class SimilarityChecker:
             is_applicable=True,
             language_detected=detected_lang,
             language_warning=lang_warning,
+            multilingual_routed=use_multilingual,
         )
 
     def batch_check(
@@ -404,14 +432,6 @@ class SimilarityChecker:
     ) -> List[SimilarityResult]:
         """
         Batch process nhiều cặp (claim, abstract).
-
-        Args:
-            pairs: List of (claim, abstract) tuples.
-            use_chunked: Sử dụng chunked similarity cho abstract dài.
-            chunk_size: Số câu mỗi chunk.
-
-        Returns:
-            List of SimilarityResult.
         """
         logger.info("Batch checking %d claim-abstract pairs", len(pairs))
         results = []

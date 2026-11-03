@@ -29,7 +29,7 @@ N_DOCS = 15
 OUT = ROOT / "scratch" / "paper_eval_out"
 PDF_DIR = OUT / "pdfs"
 
-API_KEY = os.environ["OPENAI_API_KEY"]  # holds a Google AI Studio key in this repo
+API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or os.environ["OPENAI_API_KEY"]  # Google AI Studio key
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
 
 SYSTEM = "You are an expert academic-integrity auditor."

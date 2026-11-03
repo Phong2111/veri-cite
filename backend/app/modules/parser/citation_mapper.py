@@ -16,6 +16,7 @@ Thuật toán:
 """
 
 import re
+import unicodedata
 from typing import List, Optional, Dict, Set, Tuple
 
 from pydantic import BaseModel, Field
@@ -295,7 +296,15 @@ class CitationMapper:
                 in_lower = in_text_author.lower()
                 ref_lower = ref_surname.lower()
 
-                if in_lower == ref_lower:
+                in_folded = self._fold_diacritics(in_lower)
+                ref_folded = self._fold_diacritics(ref_lower)
+                vn_family_folded = (
+                    self._fold_diacritics(first_ref_author.strip().split()[0])
+                    if "," not in first_ref_author and first_ref_author.strip()
+                    else ""
+                )
+
+                if in_lower == ref_lower or (in_folded and (in_folded == ref_folded or in_folded == vn_family_folded)):
                     score += 0.55   # Exact match
                 elif in_lower in ref_lower or ref_lower in in_lower:
                     score += 0.35   # Substring match (ví dụ: "Berg" trong "van der Berg")
@@ -311,7 +320,7 @@ class CitationMapper:
 
         # --- 3. Bonus: khớp ref_id ---
         if in_text_author and ref.ref_id:
-            if in_text_author.lower() in ref.ref_id.lower():
+            if in_text_author.lower() in ref.ref_id.lower() or self._fold_diacritics(in_text_author) in self._fold_diacritics(ref.ref_id):
                 score += 0.10
 
         return min(score, 1.0)
@@ -366,6 +375,15 @@ class CitationMapper:
     # =========================================================================
     # FUZZY STRING MATCHING
     # =========================================================================
+
+    @staticmethod
+    def _fold_diacritics(text: str) -> str:
+        """Chuẩn hóa bỏ dấu tiếng Việt / Unicode để đối sánh bất biến dấu (Nguyễn <-> Nguyen, Đặng <-> Dang)."""
+        if not text:
+            return ""
+        text = text.replace("đ", "d").replace("Đ", "D")
+        normalized = unicodedata.normalize("NFD", text)
+        return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn").lower()
 
     @staticmethod
     def _levenshtein_ratio(s1: str, s2: str) -> float:

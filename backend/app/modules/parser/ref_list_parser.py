@@ -37,7 +37,7 @@ class ReferenceListParser:
     # APA 7: Thường bắt đầu bằng Tên tác giả và (Năm)
     # Ví dụ: "Vaswani, A., ... (2017)." hoặc "Devlin, J., & Lee, K. (2019)"
     APA_START_REGEX = re.compile(
-        r"^[A-Z][A-Za-z\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)"
+        r"^[A-Z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)"
     )
 
     def parse_references(
@@ -75,7 +75,7 @@ class ReferenceListParser:
         """
         ieee_count = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
         apa_count = len(re.findall(
-            r"(?:^|\n)\s*[A-Z][A-Za-z\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)",
+            r"(?:^|\n)\s*[A-Z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)",
             text
         ))
 
@@ -230,11 +230,11 @@ class ReferenceListParser:
 
     def _looks_like_apa_author_start(self, line: str) -> bool:
         # Nhận diện dòng bắt đầu tác giả APA: "Lastname, A. B." hoặc "Lastname, A., & Other, B."
-        return bool(re.match(r"^[A-Z][a-z]+,\s+[A-Z]\.", line))
+        return bool(re.match(r"^[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-z\u00C0-\u024F\u1E00-\u1EFF]+,\s+[A-Z\u00C0-\u024F\u1E00-\u1EFF]\.", line))
 
     def _guess_apa_id(self, text: str) -> str:
         # Tạo ID tạm kiểu "Vaswani2017"
-        author_match = re.match(r"^([A-Za-z\-]+)", text)
+        author_match = re.match(r"^([A-Za-z\u00C0-\u024F\u1E00-\u1EFF\-]+)", text)
         year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", text)
         author = author_match.group(1) if author_match else "Ref"
         year = year_match.group(1) if year_match else ""
