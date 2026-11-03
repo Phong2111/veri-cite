@@ -1,0 +1,16 @@
+file_idx,document_id,cohort,score,verdict,refs_checked,ghosts,t_stage1_parser_ms,t_stage2_provider_ms,t_stage3_similarity_ms,t_stage4_decision_ms,t_e2e_total_ms
+1,synthetic_essay_01.pdf,Annotated Synthetic,48.0,REJECT,4,1,8.76,24759.96,16741.63,0.63,41510.97
+2,synthetic_essay_02.pdf,Annotated Synthetic,58.0,REVIEW_REQUIRED,4,1,8.16,20488.21,0.04,0.47,20496.88
+3,synthetic_essay_03.pdf,Annotated Synthetic,58.0,REVIEW_REQUIRED,4,1,5.46,20279.76,0.02,0.31,20285.55
+4,synthetic_essay_04.pdf,Annotated Synthetic,57.0,REVIEW_REQUIRED,4,1,5.73,53423.48,0.02,0.29,53429.52
+5,synthetic_essay_05.pdf,Annotated Synthetic,48.0,REJECT,4,1,3.77,20742.15,282.62,0.63,21029.17
+6,synthetic_essay_06.pdf,Annotated Synthetic,53.0,REVIEW_REQUIRED,4,1,7.06,21442.32,153.58,0.6,21603.56
+7,synthetic_essay_07.pdf,Annotated Synthetic,48.0,REJECT,4,1,4.91,21362.86,430.27,0.75,21798.8
+8,synthetic_essay_08.pdf,Annotated Synthetic,58.0,REVIEW_REQUIRED,4,1,5.16,19963.57,0.02,0.29,19969.03
+9,synthetic_essay_09.pdf,Annotated Synthetic,53.0,REVIEW_REQUIRED,4,1,3.83,20927.48,224.2,0.64,21156.15
+10,synthetic_essay_10.pdf,Annotated Synthetic,45.0,REJECT,4,1,4.61,20529.1,302.3,0.62,20836.63
+11,synthetic_essay_11.pdf,Annotated Synthetic,53.0,REVIEW_REQUIRED,4,1,4.67,20355.17,168.72,0.38,20528.94
+12,synthetic_essay_12.pdf,Annotated Synthetic,53.0,REVIEW_REQUIRED,4,1,4.04,21432.83,286.47,0.41,21723.75
+13,synthetic_essay_13.pdf,Annotated Synthetic,48.0,REJECT,4,1,4.55,23043.79,172.15,0.54,23221.03
+14,synthetic_essay_14.pdf,Annotated Synthetic,58.0,REVIEW_REQUIRED,4,1,5.52,20134.25,0.02,0.29,20140.08
+15,synthetic_essay_15.pdf,Annotated Synthetic,48.0,REJECT,4,1,3.73,20082.07,126.12,0.39,20212.31

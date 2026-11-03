@@ -1,0 +1,58 @@
+{
+  "model_requested": "gemini-3-flash-preview",
+  "runs": 1,
+  "n_documents": 15,
+  "per_run": [
+    {
+      "stat": {
+        "TYPE_1_FABRICATED": [
+          15,
+          15,
+          15
+        ],
+        "TYPE_2_METADATA_MISMATCH": [
+          15,
+          15,
+          15
+        ],
+        "TYPE_3_CONTEXT_MISMATCH": [
+          15,
+          15,
+          15
+        ],
+        "TYPE_4_GHOST_CITATION": [
+          15,
+          15,
+          15
+        ]
+      },
+      "false_positive_on_verified": [
+        1,
+        15
+      ]
+    }
+  ],
+  "aggregate_percent": {
+    "TYPE_1": {
+      "strict_rate": 100.0,
+      "lenient_rate": 100.0,
+      "n": 15
+    },
+    "TYPE_2": {
+      "strict_rate": 100.0,
+      "lenient_rate": 100.0,
+      "n": 15
+    },
+    "TYPE_3": {
+      "strict_rate": 100.0,
+      "lenient_rate": 100.0,
+      "n": 15
+    },
+    "TYPE_4": {
+      "strict_rate": 100.0,
+      "lenient_rate": 100.0,
+      "n": 15
+    }
+  },
+  "false_positive_rate_on_verified": 6.7
+}
