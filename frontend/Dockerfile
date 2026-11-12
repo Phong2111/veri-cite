@@ -5,11 +5,13 @@
 
 FROM node:20-alpine
 
+ENV NODE_ENV=development
+
 WORKDIR /app
 
 # Install dependencies first (cached layer)
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 
 # Copy application code (will be overridden by volume mount in dev)
 COPY . .

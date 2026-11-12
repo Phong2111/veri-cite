@@ -1,6 +1,8 @@
-# ─── VeriCite Docker Compose ────────────────────────────────────────────────
-# 2 containers: frontend (Vite + React) + backend (FastAPI + uvicorn)
-# Hot-reload enabled via volume mounts — code changes auto-update on refresh
+# ─── VeriCite Docker Compose (Optimized Dev & Local Deployment) ──────────────
+# 2 containers:
+#   - backend  (FastAPI + Uvicorn + CPU PyTorch + Multilingual Sentence-BERT + NLI)
+#   - frontend (Vite + React + TypeScript + TailwindCSS)
+# Hot-reload enabled via volume mounts — SQLite data & HuggingFace cache persisted
 # ────────────────────────────────────────────────────────────────────────────
 
 services:
@@ -9,42 +11,66 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: vericite-backend:latest
     container_name: vericite-backend
+    init: true
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      # Mount source code for hot-reload (uvicorn --reload watches this)
+      # Mount source code for hot-reload (uvicorn --reload watches code changes)
       - ./backend:/app/backend
       # Named volume for persistent SQLite databases (survives container recreation)
       - vericite_data:/app/backend/data
-      # Persistent cache for HuggingFace model weights (avoids re-downloading ~500MB on restarts)
+      # Persistent cache for HuggingFace & Sentence-BERT weights (~900MB total with multilingual)
       - hf_cache:/root/.cache/huggingface
     env_file:
-      - ./backend/.env
+      - path: ./backend/.env
+        required: false
     environment:
       - PYTHONPATH=/app
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+      # SQLite persistent storage paths inside named volume
       - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
       - SQLITE_DOCS_DB_PATH=/app/backend/data/documents.db
+      # HuggingFace & Sentence-Transformers cache directories (replaces deprecated TRANSFORMERS_CACHE)
       - HF_HOME=/root/.cache/huggingface
-      - TRANSFORMERS_CACHE=/root/.cache/huggingface
+      - SENTENCE_TRANSFORMERS_HOME=/root/.cache/huggingface
+      # Multilingual Sentence-BERT & CPU Threading Optimizations
+      - EMBEDDING_MODEL_NAME=${EMBEDDING_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+      - MULTILINGUAL_EMBEDDING_MODEL_NAME=${MULTILINGUAL_EMBEDDING_MODEL_NAME:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      - MULTILINGUAL_AUTO_ROUTING=${MULTILINGUAL_AUTO_ROUTING:-true}
+      - TOKENIZERS_PARALLELISM=false
+      - OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
+      - MKL_NUM_THREADS=${MKL_NUM_THREADS:-4}
+    networks:
+      - vericite-net
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 5
-      start_period: 60s
+      # Generous start_period for first-run HuggingFace model pre-warming
+      start_period: 120s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ── Frontend: Vite + React + TailwindCSS ────────────────────────────────
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: vericite-frontend:latest
     container_name: vericite-frontend
+    init: true
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     volumes:
-      # Mount entire frontend directory for HMR (src, public, configs)
+      # Mount frontend directory for HMR (src, public, configs)
       - ./frontend:/app
       # Anonymous volume prevents host node_modules from overwriting container's Linux modules
       - /app/node_modules
@@ -52,10 +78,32 @@ services:
       backend:
         condition: service_healthy
     environment:
-      - VITE_API_URL=http://localhost:8000/api/v1
-      - VITE_BACKEND_URL=http://backend:8000
-      - VITE_USE_MOCK=false
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000/api/v1}
+      - VITE_BACKEND_URL=${VITE_BACKEND_URL:-http://backend:8000}
+      - VITE_USE_MOCK=${VITE_USE_MOCK:-false}
+      # Reliable file-watching on Windows/macOS Docker Desktop bind mounts
+      - CHOKIDAR_USEPOLLING=${CHOKIDAR_USEPOLLING:-true}
+      - WATCHPACK_POLLING=${WATCHPACK_POLLING:-true}
+    networks:
+      - vericite-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5173/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ─── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  vericite-net:
+    name: vericite-net
+    driver: bridge
 
 # ─── Named volumes ────────────────────────────────────────────────────────────
 volumes:
