@@ -22,6 +22,9 @@ def init_clean_db(tmp_path, monkeypatch):
 
     settings = get_settings()
     monkeypatch.setattr(settings, "SQLITE_DOCS_DB_PATH", str(test_db))
+    monkeypatch.setattr(settings, "SQLITE_CACHE_DB_PATH", str(tmp_path / "test_admin_cache.db"))
+    monkeypatch.setattr(settings, "SQLITE_VN_INDEX_DB_PATH", str(tmp_path / "test_admin_vn_index.db"))
+    monkeypatch.setattr(settings, "PREWARM_MODELS", False)
 
     # Admin settings are applied to the shared Settings object at runtime → restore afterwards.
     managed = {k: getattr(settings, k) for k in runtime_config._MANAGED_KEYS}
@@ -300,7 +303,9 @@ def test_pipeline_and_job_cancel(client, admin_token):
     assert res.status_code == 200
     data = res.json()
     assert len(data["modules"]) == 4
-    assert len(data["externalSources"]) == 3
+    assert len(data["externalSources"]) == 6
+    src_names = {s["name"] for s in data["externalSources"]}
+    assert {"vjol_local", "crossref", "openalex", "semanticscholar", "doaj", "core"} <= src_names
     assert "activeJobs" in data
     assert "jobs" in data
 
@@ -452,8 +457,13 @@ def test_settings_are_applied_to_runtime(client, admin_token):
         {"analysisDefaults": {"similarityThreshold": 0.05}},
         {"analysisDefaults": {"similarityThreshold": 0.95}},
         {"analysisDefaults": {"similarityThreshold": "high"}},
+        {"analysisDefaults": {"multilingualSimilarityThreshold": 0.1}},
+        {"analysisDefaults": {"multilingualSimilarityThreshold": True}},
+        {"analysisDefaults": {"multilingualNliEnabled": "yes"}},
         {"analysisDefaults": {"citationStyle": "MLA"}},
         {"integrations": {"openAlexMailto": "not-an-email"}},
+        {"integrations": {"vnLocalEnabled": "no"}},
+        {"integrations": {"doajEnabled": 1}},
         {"uploadPolicy": {"maxFileSizeMB": 0}},
         {"security": {"jwtExpireMinutes": 1}},
     ],
@@ -581,7 +591,12 @@ def test_old_seed_settings_are_migrated_but_tuned_values_kept(tmp_path, monkeypa
 
     DocumentStore.reset_instance()
     migrated = DocumentStore(settings).get_system_settings()
-    assert migrated["analysisDefaults"] == {"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"}
+    assert migrated["analysisDefaults"] == {
+        "similarityThreshold": 0.45,
+        "citationStyle": "UNKNOWN",
+        "multilingualSimilarityThreshold": 0.42,
+        "multilingualNliEnabled": False,
+    }
     assert migrated["integrations"]["openAlexMailto"] == ""
 
     # A value tuned by the admin must survive the next restart
@@ -589,7 +604,8 @@ def test_old_seed_settings_are_migrated_but_tuned_values_kept(tmp_path, monkeypa
     store.update_system_settings({"analysisDefaults": {"similarityThreshold": 0.7, "citationStyle": "IEEE"}})
     DocumentStore.reset_instance()
     kept = DocumentStore(settings).get_system_settings()
-    assert kept["analysisDefaults"] == {"similarityThreshold": 0.7, "citationStyle": "IEEE"}
+    assert kept["analysisDefaults"]["similarityThreshold"] == 0.7
+    assert kept["analysisDefaults"]["citationStyle"] == "IEEE"
 
 
 # ─── Persistent background jobs ──────────────────────────────────────────────
@@ -899,4 +915,89 @@ def test_delete_user_with_transfer_keeps_documents(client, admin_token, init_cle
     items = res.json()["items"]
     assert len(items) == 1 and items[0]["owner"]["id"] == "user-002"
     assert store.list_notifications(victim.id) == []
+
+
+def test_vietnamese_and_core_settings_apply_and_mask(client, admin_token):
+    from backend.app.core.config import get_settings
+
+    cfg = get_settings()
+    res = client.put(
+        "/api/v1/admin/settings",
+        headers=_auth(admin_token),
+        json={
+            "analysisDefaults": {
+                "multilingualSimilarityThreshold": 0.48,
+                "multilingualNliEnabled": True,
+            },
+            "integrations": {
+                "vnLocalEnabled": False,
+                "doajEnabled": False,
+                "coreApiKey": "core-secret-key-987654",
+            },
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    masked_core = body["integrations"]["coreApiKey"]
+    assert masked_core != "core-secret-key-987654" and "..." in masked_core
+    assert cfg.MULTILINGUAL_SIMILARITY_THRESHOLD == 0.48
+    assert cfg.MULTILINGUAL_NLI_ENABLED is True
+    assert cfg.ENABLE_VN_LOCAL is False
+    assert cfg.ENABLE_DOAJ is False
+    assert cfg.CORE_API_KEY == "core-secret-key-987654"
+
+    # Masked coreApiKey must not overwrite stored key
+    res2 = client.put(
+        "/api/v1/admin/settings",
+        headers=_auth(admin_token),
+        json={"integrations": {"coreApiKey": masked_core, "vnLocalEnabled": True}},
+    )
+    assert res2.status_code == 200
+    assert cfg.CORE_API_KEY == "core-secret-key-987654"
+    assert cfg.ENABLE_VN_LOCAL is True
+
+
+def test_pipeline_health_reports_vn_local_doaj_and_core_offline(tmp_path, monkeypatch):
+    from backend.app.core.config import get_settings
+    from backend.app.db.vn_index_store import VNIndexRecord, VNIndexStore
+    from backend.app.services import pipeline_health
+
+    cfg = get_settings()
+    vn_db = tmp_path / "vn_index_health.db"
+    monkeypatch.setattr(cfg, "SQLITE_VN_INDEX_DB_PATH", str(vn_db))
+    monkeypatch.setattr(cfg, "ENABLE_VN_LOCAL", True)
+    monkeypatch.setattr(cfg, "ENABLE_DOAJ", True)
+    monkeypatch.setattr(cfg, "ENABLE_CORE", True)
+    monkeypatch.setattr(cfg, "CORE_API_KEY", "")
+
+    # Before DB exists -> degraded empty index; CORE without key -> offline
+    sources = {s["name"]: s for s in pipeline_health.get_external_source_health(ping=False)}
+    assert sources["vjol_local"]["status"] == "degraded"
+    assert sources["vjol_local"]["cacheSize"] == 0
+    assert sources["core"]["status"] == "offline"
+    assert "API key not set" in sources["core"]["displayName"]
+    assert "doaj" in sources
+
+    # Seed 2 VN papers -> healthy with cacheSize == 2
+    store = VNIndexStore(vn_db)
+    store.upsert_records([
+        VNIndexRecord(
+            oai_identifier="oai:vjol:1",
+            source_repo="vjol",
+            title="Phát triển trí tuệ nhân tạo tại Việt Nam",
+            authors=["Nguyễn Văn A"],
+            year=2024,
+        ),
+        VNIndexRecord(
+            oai_identifier="oai:vjol:2",
+            source_repo="vjol",
+            title="Xử lý ngôn ngữ tự nhiên tiếng Việt",
+            authors=["Trần Thị B"],
+            year=2023,
+        ),
+    ])
+    sources_seeded = {s["name"]: s for s in pipeline_health.get_external_source_health(ping=False)}
+    assert sources_seeded["vjol_local"]["status"] == "healthy"
+    assert sources_seeded["vjol_local"]["cacheSize"] == 2
+
 

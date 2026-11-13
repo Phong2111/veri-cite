@@ -52,6 +52,9 @@ def test_settings(temp_db_path):
         YEAR_TOLERANCE=1,
         HTTP_TIMEOUT=5,
         HTTP_MAX_RETRIES=1,
+        ENABLE_VN_LOCAL=False,
+        ENABLE_DOAJ=False,
+        ENABLE_CORE=False,
     )
 
 

@@ -49,7 +49,16 @@ _SOURCES = [
         "semantic_scholar",
         "https://api.semanticscholar.org/graph/v1/paper/search?query=attention&limit=1&fields=title",
     ),
+    (
+        "doaj",
+        "DOAJ Open Access API",
+        "ENABLE_DOAJ",
+        "doaj",
+        "https://doaj.org/api/search/articles/science?pageSize=1",
+    ),
 ]
+
+_CORE_PROBE_URL = "https://api.core.ac.uk/v3/search/works?q=science&limit=1"
 
 _ping_lock = threading.Lock()
 _ping_cache: Dict[str, Dict[str, Any]] = {}
@@ -59,9 +68,12 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _probe(url: str) -> Dict[str, Any]:
+def _probe(url: str, headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     started = time.perf_counter()
-    req = urllib.request.Request(url, headers={"User-Agent": "VeriCite-HealthCheck/1.0"})
+    req_headers = {"User-Agent": "VeriCite-HealthCheck/1.0"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, headers=req_headers)
     try:
         with urllib.request.urlopen(req, timeout=PING_TIMEOUT_SECONDS) as resp:
             code = resp.getcode()
@@ -79,11 +91,15 @@ def _probe(url: str) -> Dict[str, Any]:
     return {"status": status, "ms": ms, "at": _now_iso(), "error": None}
 
 
-def _ping_sources(urls: Dict[str, str]) -> Dict[str, Dict[str, Any]]:
+def _ping_sources(
+    urls: Dict[str, str],
+    headers_by_name: Optional[Dict[str, Dict[str, str]]] = None,
+) -> Dict[str, Dict[str, Any]]:
     """Ping song song các nguồn cần kiểm tra; dùng cache TTL."""
     now = time.monotonic()
     results: Dict[str, Dict[str, Any]] = {}
     stale: Dict[str, str] = {}
+    headers_map = headers_by_name or {}
     with _ping_lock:
         for name, url in urls.items():
             cached = _ping_cache.get(name)
@@ -93,7 +109,7 @@ def _ping_sources(urls: Dict[str, str]) -> Dict[str, Dict[str, Any]]:
                 stale[name] = url
     if stale:
         with ThreadPoolExecutor(max_workers=len(stale)) as pool:
-            futures = {n: pool.submit(_probe, u) for n, u in stale.items()}
+            futures = {n: pool.submit(_probe, u, headers_map.get(n)) for n, u in stale.items()}
             for n, fut in futures.items():
                 data = fut.result()
                 results[n] = data
@@ -134,9 +150,12 @@ def get_module_health() -> List[Dict[str, Any]]:
 
     # Validator: số nguồn đang bật
     enabled = [
-        settings.ENABLE_CROSSREF,
-        settings.ENABLE_OPENALEX,
-        settings.ENABLE_SEMANTIC_SCHOLAR,
+        bool(settings.ENABLE_CROSSREF),
+        bool(settings.ENABLE_OPENALEX),
+        bool(settings.ENABLE_SEMANTIC_SCHOLAR),
+        bool(settings.ENABLE_VN_LOCAL),
+        bool(settings.ENABLE_DOAJ),
+        bool(settings.ENABLE_CORE and (settings.CORE_API_KEY or "").strip()),
     ]
     n_enabled = sum(1 for e in enabled if e)
     chk = _check_import("backend.app.modules.validator.verification_service")
@@ -157,34 +176,43 @@ def get_module_health() -> List[Dict[str, Any]]:
 
     # Neuro checker: trạng thái model thật (không kích hoạt load)
     emb_loaded = False
+    ml_emb_loaded = False
     nli_loaded = False
+    ml_nli_loaded = False
     nli_enabled = bool(settings.NLI_ENABLED)
+    ml_nli_enabled = bool(settings.MULTILINGUAL_NLI_ENABLED)
     try:
         from backend.app.modules.neuro_checker.embedder import TextEmbedder
         inst = TextEmbedder._instance
         emb_loaded = bool(inst is not None and getattr(inst, "_model", None) is not None)
+        ml_emb_loaded = bool(inst is not None and getattr(inst, "_multilingual_model", None) is not None)
     except Exception:
         pass
     try:
         from backend.app.modules.neuro_checker.nli_checker import NLIChecker
         inst = NLIChecker._instance
         nli_loaded = bool(inst is not None and getattr(inst, "_model", None) is not None)
+        ml_nli_loaded = bool(inst is not None and getattr(inst, "_multilingual_model", None) is not None)
     except Exception:
         pass
     if emb_loaded and (nli_loaded or not nli_enabled):
         n_status = "healthy"
-    elif emb_loaded or nli_loaded:
+    elif emb_loaded or ml_emb_loaded or nli_loaded or ml_nli_loaded:
         n_status = "degraded"
     else:
         n_status = "degraded"  # lazy-load: chưa tải model (sẽ tải ở lần phân tích đầu)
     nli_label = "NLI loaded" if nli_loaded else ("NLI disabled" if not nli_enabled else "NLI not loaded")
+    if ml_nli_enabled:
+        nli_label += ", mNLI loaded" if ml_nli_loaded else ", mNLI standby"
     emb_label = "Embedder loaded" if emb_loaded else "Embedder not loaded"
+    if ml_emb_loaded:
+        emb_label += "+mSBERT"
     modules.append({
         "name": "neuro_checker",
         "displayName": f"Neuro Claim Checker ({emb_label}, {nli_label})",
         "status": n_status,
         "latencyMs": None,
-        "modelLoaded": emb_loaded,
+        "modelLoaded": emb_loaded or ml_emb_loaded,
         "lastCheck": now,
     })
 
@@ -201,6 +229,66 @@ def get_module_health() -> List[Dict[str, Any]]:
     return modules
 
 
+def _get_vn_local_health(settings: Any) -> Dict[str, Any]:
+    """Check health and record count of local SQLite FTS5 Vietnamese scholarly index."""
+    now = _now_iso()
+    base_display = "Vietnamese Local OAI-PMH Index (VJOL)"
+    if not getattr(settings, "ENABLE_VN_LOCAL", True):
+        return {
+            "name": "vjol_local",
+            "displayName": f"{base_display} (disabled)",
+            "status": "offline",
+            "cacheSize": 0,
+            "lastPing": now,
+            "responseTimeMs": None,
+        }
+
+    started = time.perf_counter()
+    db_path = settings.vn_index_db_path
+    if not db_path.exists():
+        return {
+            "name": "vjol_local",
+            "displayName": f"{base_display} (empty index)",
+            "status": "degraded",
+            "cacheSize": 0,
+            "lastPing": now,
+            "responseTimeMs": 0,
+        }
+
+    try:
+        from backend.app.db.vn_index_store import VNIndexStore
+
+        count = VNIndexStore(db_path).count_records()
+        ms = max(1, int((time.perf_counter() - started) * 1000))
+        if count > 0:
+            return {
+                "name": "vjol_local",
+                "displayName": base_display,
+                "status": "healthy",
+                "cacheSize": int(count),
+                "lastPing": now,
+                "responseTimeMs": ms,
+            }
+        return {
+            "name": "vjol_local",
+            "displayName": f"{base_display} (empty index)",
+            "status": "degraded",
+            "cacheSize": 0,
+            "lastPing": now,
+            "responseTimeMs": ms,
+        }
+    except Exception as exc:
+        logger.warning("Cannot read VN local index health: %s", exc)
+        return {
+            "name": "vjol_local",
+            "displayName": f"{base_display} (error)",
+            "status": "offline",
+            "cacheSize": 0,
+            "lastPing": now,
+            "responseTimeMs": None,
+        }
+
+
 def get_external_source_health(ping: bool = True) -> List[Dict[str, Any]]:
     settings = get_settings()
     cache_by_source: Dict[str, int] = {}
@@ -209,14 +297,21 @@ def get_external_source_health(ping: bool = True) -> List[Dict[str, Any]]:
     except Exception as e:
         logger.warning("Cannot read cache stats: %s", e)
 
-    urls = {
+    urls: Dict[str, str] = {
         name: url
         for name, _d, flag, _k, url in _SOURCES
         if getattr(settings, flag, True)
     }
-    pings = _ping_sources(urls) if (ping and urls) else {}
+    headers_by_name: Dict[str, Dict[str, str]] = {}
+    core_enabled = bool(getattr(settings, "ENABLE_CORE", True))
+    core_key = (getattr(settings, "CORE_API_KEY", "") or "").strip()
+    if core_enabled and core_key:
+        urls["core"] = _CORE_PROBE_URL
+        headers_by_name["core"] = {"Authorization": f"Bearer {core_key}"}
 
-    items: List[Dict[str, Any]] = []
+    pings = _ping_sources(urls, headers_by_name) if (ping and urls) else {}
+
+    items: List[Dict[str, Any]] = [_get_vn_local_health(settings)]
     for name, display, flag, cache_key, _url in _SOURCES:
         enabled = bool(getattr(settings, flag, True))
         p: Optional[Dict[str, Any]] = pings.get(name)
@@ -235,4 +330,27 @@ def get_external_source_health(ping: bool = True) -> List[Dict[str, Any]]:
             "lastPing": at,
             "responseTimeMs": ms,
         })
+
+    # CORE (key-gated)
+    core_display = "CORE Scholarly Works API"
+    if not core_enabled:
+        core_status, core_ms, core_at = "offline", None, _now_iso()
+        core_display = f"{core_display} (disabled)"
+    elif not core_key:
+        core_status, core_ms, core_at = "offline", None, _now_iso()
+        core_display = f"{core_display} (API key not set)"
+    elif "core" in pings:
+        p = pings["core"]
+        core_status, core_ms, core_at = p["status"], p["ms"], p["at"]
+    else:
+        core_status, core_ms, core_at = "degraded", None, _now_iso()
+    items.append({
+        "name": "core",
+        "displayName": core_display,
+        "status": core_status,
+        "cacheSize": int(cache_by_source.get("core", 0)),
+        "lastPing": core_at,
+        "responseTimeMs": core_ms,
+    })
+
     return items

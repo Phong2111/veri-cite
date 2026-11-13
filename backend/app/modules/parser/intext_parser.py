@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple, Set
 
+from backend.app.modules.parser.unicode_patterns import LATIN_ALPHA_CHARS, LATIN_UPPER_CHARS
 from backend.app.schemas.citation import CitationStyle, InTextCitation
 
 
@@ -83,52 +84,57 @@ class InTextParser:
 
     # Validate nội dung ngoặc có chứa pattern Author + Year
     APA_VALIDATE_RE = re.compile(
-        r'[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'
-        r'.*?'
-        r'(?:19|20)\d{2}'
+        rf"[{LATIN_UPPER_CHARS}][{LATIN_ALPHA_CHARS}\'\-]+"
+        r".*?"
+        r"(?:19|20)\d{2}",
+        re.DOTALL,
     )
 
     # --- APA Narrative ---
 
-    # "Smith (2023)", "Smith et al. (2023)", "Smith & Jones (2023)"
-    # Tên tác giả NGOÀI ngoặc, năm BÊN TRONG ngoặc
+    # Hỗ trợ cả họ đơn phương Tây ("Smith (2023)") lẫn tên đầy đủ tiếng Việt
+    # ("Theo Nguyễn Văn An (2022)", "Trần Thị Bích & Lê Minh (2021)")
+    _NAME_WORD = rf"[{LATIN_UPPER_CHARS}][{LATIN_ALPHA_CHARS}\'\-]*"
+    _FULL_NAME = rf"{_NAME_WORD}(?:\s+(?:van|von|de|del|der|la|{_NAME_WORD})){{0,3}}"
     APA_NARRATIVE_RE = re.compile(
-        r'('                                                    # group 1: tên tác giả
-        r'[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'       # Họ tác giả đầu (viết hoa)
-        r'(?:'
-        r'\s+(?:et\s+al\.?|và\s+cs\.?|và\s+cộng\s+sự|cùng\s+cs\.?)'                                        # "et al." / "và cs."
-        r'|\s+(?:and|\&|và)\s+[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\'\-]+'  # "& Jones" / "và Trần"
-        r')?'
-        r')\s+'
-        r'\(((?:19|20)\d{2}[a-z]?)\)'                          # group 2: (năm)
+        r"(?i:\b(?:Theo|Như|Xem|Tại)\s+)?"
+        rf"({_FULL_NAME}"                                        # group 1: tác giả đầu (hoặc 1 cặp tác giả)
+        r"(?:"
+        r"\s+(?:et\s+al\.?|và\s+cs\.?|và\s+cộng\s+sự|cùng\s+cs\.?)"
+        rf"|\s+(?:and|\&|và)\s+{_FULL_NAME}"
+        r")?"
+        r")\s+"
+        r"\(((?:19|20)\d{2}[a-z]?)\)"                            # group 2: (năm)
     )
 
     # --- Filters ---
 
     # Loại trừ false positive: ngoặc tròn KHÔNG phải citation
     FALSE_POS_RE = re.compile(
-        r'^(?:'
-        r'\d+(?:\.\d+)?[%°]'                                    # 5%, 3.14°
-        r'|[ivxlcdm]+$'                                         # số La Mã
-        r'|(?:Fig|Figs|Table|Eq|Eqn|Sec|Ch|Appendix)\b'         # tham chiếu hình/bảng
-        r'|pp?\.\s*\d+'                                          # p. 5, pp. 5-10
-        r'|\d+\s*(?:ms|sec|min|hr|Hz|KB|MB|GB|TB)\b'             # đơn vị
-        r'|n\s*=\s*\d+'                                          # n = 50
-        r'|[Rr]\s*[²=]'                                          # R² = 0.95
-        r'|[α-ωΑ-Ω]\s*[=<>]'                                    # α = 0.05
-        r')',
+        r"^(?:"
+        r"\d+(?:\.\d+)?[%°]"                                    # 5%, 3.14°
+        r"|[ivxlcdm]+$"                                         # số La Mã
+        r"|(?:Fig|Figs|Table|Eq|Eqn|Sec|Ch|Appendix"
+        r"|Bảng|Hình|Sơ\s+đồ|Biểu\s+đồ|Chương|Mục|Phần|Điều|Khoản|Phụ\s+lục"
+        r"|Nghị\s+định|Quyết\s+định|Thông\s+tư|Luật|Hiến\s+pháp)\b"
+        r"|pp?\.\s*\d+"                                          # p. 5, pp. 5-10
+        r"|\d+\s*(?:ms|sec|min|hr|Hz|KB|MB|GB|TB)\b"             # đơn vị
+        r"|n\s*=\s*\d+"                                          # n = 50
+        r"|[Rr]\s*[²=]"                                          # R² = 0.95
+        r"|[α-ωΑ-Ω]\s*[=<>]"                                    # α = 0.05
+        r")",
         re.IGNORECASE
     )
 
     # Prefix phổ biến trước citation APA (cần loại bỏ khi parse)
     APA_PREFIX_RE = re.compile(
-        r'^(?:e\.g\.,?\s*|i\.e\.,?\s*|see\s+also\s+|see\s+|cf\.\s*|also\s+'
-        r'|as\s+cited\s+in\s+|ví\s+dụ:?\s*|xem\s+thêm\s+|xem\s+|theo\s+)',
+        r"^(?:e\.g\.,?\s*|i\.e\.,?\s*|see\s+also\s+|see\s+|cf\.\s*|also\s+"
+        r"|as\s+cited\s+in\s+|ví\s+dụ:?\s*|xem\s+thêm\s+|xem\s+|theo\s+)",
         re.IGNORECASE
     )
 
     # Nhận diện "et al."
-    ET_AL_RE = re.compile(r'\s*(?:\bet\s+al\.?|\bvà\s+cs\.?|\bvà\s+cộng\s+sự|\bcùng\s+cs\.?)\s*', re.IGNORECASE)
+    ET_AL_RE = re.compile(r"\s*(?:\bet\s+al\.?|\bvà\s+cs\.?|\bvà\s+cộng\s+sự|\bcùng\s+cs\.?)\s*", re.IGNORECASE)
 
     # Từ KHÔNG phải tên tác giả (dùng để lọc APA Narrative false positive)
     NON_AUTHOR_WORDS = frozenset({
@@ -140,7 +146,13 @@ class InTextParser:
         'About', 'After', 'Before', 'Between', 'During', 'Since', 'Until',
         'January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December',
+        # Vietnamese structural / legal / non-author words
+        'Bảng', 'Hình', 'Sơ', 'Biểu', 'Chương', 'Mục', 'Phần', 'Điều', 'Khoản',
+        'Nghị', 'Quyết', 'Thông', 'Luật', 'Hiến', 'Phụ', 'Theo', 'Xem', 'Ví',
+        'Nguồn', 'Ghi', 'Tác', 'Nghiên', 'Kết', 'Tháng', 'Năm', 'Quý',
+        'Việt', 'Hà', 'Sài', 'Đà', 'Cần',
     })
+    _NON_AUTHOR_WORDS_LOWER = frozenset(w.casefold() for w in NON_AUTHOR_WORDS)
 
     # Viết tắt KHÔNG nên cắt câu tại dấu chấm
     ABBREVIATIONS = frozenset({
@@ -350,9 +362,9 @@ class InTextParser:
             if self._overlaps_any(pos_start, pos_end, processed_spans):
                 continue
 
-            # Lọc false positive: từ không phải tên tác giả
+            # Lọc false positive: từ không phải tên tác giả (so khớp không phân biệt hoa/thường)
             first_word = author_part.split()[0] if author_part else ""
-            if first_word in self.NON_AUTHOR_WORDS:
+            if first_word in self.NON_AUTHOR_WORDS or first_word.casefold() in self._NON_AUTHOR_WORDS_LOWER:
                 continue
 
             # Trích xuất author key
@@ -419,8 +431,10 @@ class InTextParser:
         if not author_str:
             return None
 
+        # Chuẩn hóa xuống dòng / khoảng trắng kép khi trích dẫn bị ngắt dòng trong PDF
+        normalized = re.sub(r"\s+", " ", author_str).strip()
         # Loại bỏ "et al."
-        cleaned = self.ET_AL_RE.sub('', author_str).strip().rstrip(',&').strip()
+        cleaned = self.ET_AL_RE.sub('', normalized).strip().rstrip(',&').strip()
 
         # Lấy tác giả đầu tiên (trước & hoặc ,)
         first_author = re.split(r'\s*(?:&|\band\b|\bvà\b)\s*', cleaned, flags=re.IGNORECASE)[0].strip()

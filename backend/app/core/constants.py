@@ -52,6 +52,9 @@ class APISource(str, Enum):
     CROSSREF = "crossref"
     SEMANTIC_SCHOLAR = "semantic_scholar"
     OPENALEX = "openalex"
+    VJOL_LOCAL = "vjol_local"
+    DOAJ = "doaj"
+    CORE = "core"
 
 
 class LookupType(str, Enum):

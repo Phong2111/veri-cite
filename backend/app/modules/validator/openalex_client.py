@@ -26,6 +26,11 @@ from backend.app.modules.validator.base import (
     AcademicAPIClient,
     ExternalPaperRecord,
 )
+from backend.app.modules.validator.client_helpers import (
+    extract_search_surname,
+    quick_normalize_tokens,
+    token_overlap_score,
+)
 
 logger = get_logger(__name__)
 
@@ -294,14 +299,9 @@ class OpenAlexClient(AcademicAPIClient):
         filter_parts = [f"title.search:{clean_title}"]
 
         if authors and len(authors) > 0:
-            first_author = authors[0]
-            raw_clean = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", first_author, flags=re.I)
-            raw_clean = re.sub(r"[^\w\s]", " ", raw_clean).strip()
-            parts = raw_clean.split()
-            if parts:
-                surname = parts[-1] if len(parts[-1]) >= len(parts[0]) else parts[0]
-                if len(surname) > 1:
-                    filter_parts.append(f"raw_author_name.search:{surname}")
+            surname = extract_search_surname(authors[0])
+            if len(surname) > 1:
+                filter_parts.append(f"raw_author_name.search:{surname}")
 
         params: Dict[str, Any] = {
             "filter": ",".join(filter_parts),
@@ -325,8 +325,8 @@ class OpenAlexClient(AcademicAPIClient):
         # Fallback to title-only if author filter returned no results
         if not results and len(filter_parts) > 1:
             logger.info("OpenAlex: 0 results with author filter, retrying with title only")
-            params["filter"] = f"title.search:{clean_title}"
-            data = self._request(url, params=params)
+            fallback_params = {**params, "filter": f"title.search:{clean_title}"}
+            data = self._request(url, params=fallback_params)
             results = (data or {}).get("results", [])
 
         if not results:
@@ -381,18 +381,11 @@ class OpenAlexClient(AcademicAPIClient):
 
     @staticmethod
     def _quick_normalize(text: str) -> set:
-        """Normalize title to token set for quick overlap scoring."""
-        text = re.sub(r"[^\w\s]", " ", text.lower())
-        tokens = set(text.split())
-        stop = {"a", "an", "the", "of", "and", "in", "for", "to", "on", "with", "is", "at", "by"}
-        return tokens - stop
+        """Normalize title to diacritic-folded token set via shared helper."""
+        return quick_normalize_tokens(text)
 
     @staticmethod
     def _token_overlap(set_a: set, set_b: set) -> float:
         """Jaccard-like overlap between two token sets."""
-        if not set_a or not set_b:
-            return 0.0
-        intersection = set_a & set_b
-        union = set_a | set_b
-        return len(intersection) / len(union) if union else 0.0
+        return token_overlap_score(set_a, set_b)
 

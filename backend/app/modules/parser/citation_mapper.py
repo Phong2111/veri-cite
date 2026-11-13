@@ -298,14 +298,45 @@ class CitationMapper:
 
                 in_folded = self._fold_diacritics(in_lower)
                 ref_folded = self._fold_diacritics(ref_lower)
+                first_ref_folded = self._fold_diacritics(first_ref_author.strip())
+                in_tokens = in_folded.split()
+                ref_tokens = first_ref_folded.split()
+                has_comma_format = "," in first_ref_author
                 vn_family_folded = (
-                    self._fold_diacritics(first_ref_author.strip().split()[0])
-                    if "," not in first_ref_author and first_ref_author.strip()
+                    ref_tokens[0]
+                    if not has_comma_format and ref_tokens
                     else ""
                 )
+                in_first_word_folded = in_tokens[0] if in_tokens else ""
 
-                if in_lower == ref_lower or (in_folded and (in_folded == ref_folded or in_folded == vn_family_folded)):
+                # Nếu cả in-text và reference đều là họ tên đầy đủ kiểu Việt (>= 2 từ, không dấu phẩy),
+                # chỉ coi cùng họ là exact nếu khớp họ tên đầy đủ hoặc cùng tên chính cuối;
+                # tránh nhầm "Nguyễn Thị Thanh Vân (2023)" với "Nguyễn Quốc Hoàng (2023)".
+                same_vn_family_only = (
+                    not has_comma_format
+                    and len(in_tokens) >= 2
+                    and len(ref_tokens) >= 2
+                    and in_first_word_folded == vn_family_folded
+                    and in_folded != first_ref_folded
+                    and in_tokens[-1] != ref_tokens[-1]
+                )
+
+                if (
+                    in_lower == ref_lower
+                    or (
+                        in_folded
+                        and (
+                            in_folded == ref_folded
+                            or in_folded == first_ref_folded
+                            or (not same_vn_family_only and in_folded == vn_family_folded)
+                            or (not same_vn_family_only and len(in_tokens) >= 2 and in_first_word_folded in {ref_folded, vn_family_folded})
+                            or (len(in_tokens) >= 2 and in_tokens[-1] == ref_folded and not same_vn_family_only)
+                        )
+                    )
+                ):
                     score += 0.55   # Exact match
+                elif same_vn_family_only:
+                    score += 0.20   # Cùng họ Việt nhưng khác tên đệm/tên chính
                 elif in_lower in ref_lower or ref_lower in in_lower:
                     score += 0.35   # Substring match (ví dụ: "Berg" trong "van der Berg")
                 elif self._levenshtein_ratio(in_lower, ref_lower) >= 0.8:
@@ -379,11 +410,8 @@ class CitationMapper:
     @staticmethod
     def _fold_diacritics(text: str) -> str:
         """Chuẩn hóa bỏ dấu tiếng Việt / Unicode để đối sánh bất biến dấu (Nguyễn <-> Nguyen, Đặng <-> Dang)."""
-        if not text:
-            return ""
-        text = text.replace("đ", "d").replace("Đ", "D")
-        normalized = unicodedata.normalize("NFD", text)
-        return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn").lower()
+        from backend.app.core.text_utils import fold_diacritics
+        return fold_diacritics(text).lower()
 
     @staticmethod
     def _levenshtein_ratio(s1: str, s2: str) -> float:

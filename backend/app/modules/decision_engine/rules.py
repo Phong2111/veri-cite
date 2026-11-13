@@ -101,7 +101,16 @@ class NeuroSymbolicRuleEngine:
     def __init__(self, settings: Optional[Settings] = None) -> None:
         self._settings = settings or get_settings()
         self.sim_low_threshold = self._settings.SIMILARITY_THRESHOLD
+        self.multilingual_sim_low_threshold = getattr(
+            self._settings, "MULTILINGUAL_SIMILARITY_THRESHOLD", 0.42
+        )
         self.sim_high_threshold = self._settings.SIMILARITY_HIGH_THRESHOLD
+
+    def _low_threshold_for_result(self, s_res: Optional[SimilarityResult]) -> float:
+        lang = (getattr(s_res, "language_detected", None) or "en").lower() if s_res else "en"
+        if lang != "en":
+            return self.multilingual_sim_low_threshold
+        return self.sim_low_threshold
 
     def evaluate(self, decision_input: DecisionInput) -> RuleDecision:
         """
@@ -250,14 +259,15 @@ class NeuroSymbolicRuleEngine:
         # Tuyệt đối không quy kết Type 3 khi thiếu abstract hoặc thiếu claim (khi đó là thiếu bằng chứng/unverifiable).
         if s_res is not None and getattr(s_res, "is_applicable", True):
             sim_score = s_res.similarity_score
+            low_thr = self._low_threshold_for_result(s_res)
             has_contradiction = bool(nli_res and nli_res.label == "contradiction" and nli_res.contradiction_prob >= 0.6)
-            is_low_sim = sim_score < self.sim_low_threshold
+            is_low_sim = sim_score < low_thr
 
             if has_contradiction or is_low_sim:
                 reason = (
                     f"Nội dung trích dẫn mâu thuẫn trực tiếp với tóm tắt của bài báo gốc (NLI Contradiction: {nli_res.contradiction_prob:.2f})."
                     if has_contradiction
-                    else f"Độ tương đồng ngữ nghĩa (cosine similarity) giữa câu trích dẫn và abstract quá thấp ({sim_score:.2f} < {self.sim_low_threshold})."
+                    else f"Độ tương đồng ngữ nghĩa (cosine similarity) giữa câu trích dẫn và abstract quá thấp ({sim_score:.2f} < {low_thr})."
                 )
                 return RuleDecision(
                     verdict=VerificationStatus.SUSPICIOUS,
@@ -268,7 +278,7 @@ class NeuroSymbolicRuleEngine:
                     primary_reason=reason,
                     matched_conditions=[
                         f"similarity_score={sim_score:.3f}",
-                        f"threshold_low={self.sim_low_threshold}",
+                        f"threshold_low={low_thr}",
                         f"nli_label={nli_res.label if nli_res else 'N/A'}",
                     ],
                     metadata={
@@ -281,8 +291,9 @@ class NeuroSymbolicRuleEngine:
                     },
                 )
             elif sim_score < self.sim_high_threshold:
-                # Nằm trong vùng xám (threshold_low <= sim < threshold_high)
-                # Nếu NLI là neutral hoặc không supported
+                # Nằm trong vùng xám (low_thr <= sim < threshold_high)
+                # Nếu NLI được chạy và kết luận neutral/không supported -> SUSPICIOUS
+                # Nếu NLI bị bỏ qua cho tiếng Việt (nli_res is None) -> không quy kết sai ngữ cảnh, chuyển VERIFIED kèm lưu ý trung bình
                 if nli_res and nli_res.label == "neutral" and not nli_res.is_supported:
                     return RuleDecision(
                         verdict=VerificationStatus.SUSPICIOUS,
@@ -327,13 +338,27 @@ class NeuroSymbolicRuleEngine:
         # ---------------------------------------------------------------------
         confidence = 0.95
         is_context_checked = s_res is not None and getattr(s_res, "is_applicable", True)
+        nli_skipped_vi_gray = bool(
+            is_context_checked
+            and nli_res is None
+            and s_res is not None
+            and s_res.similarity_score < self.sim_high_threshold
+            and (getattr(s_res, "language_detected", None) or "en").lower() != "en"
+        )
         if is_context_checked and s_res.similarity_score >= self.sim_high_threshold:
             confidence = min(0.99, 0.90 + s_res.similarity_score * 0.1)
+        elif nli_skipped_vi_gray and s_res is not None:
+            confidence = round(max(0.72, min(0.84, 0.50 + s_res.similarity_score * 0.50)), 2)
         elif v_res and v_res.confidence:
             confidence = v_res.confidence
 
         primary_reason = "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và nội dung trích dẫn hoàn toàn phù hợp."
-        if s_res and not getattr(s_res, "is_applicable", True):
+        if nli_skipped_vi_gray and s_res is not None:
+            primary_reason = (
+                f"Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật; độ tương đồng ngữ nghĩa đa ngôn ngữ "
+                f"đạt mức trung bình ({s_res.similarity_score:.2f}). Lưu ý: NLI tiếng Việt chưa bật nên chỉ đối sánh bằng tương đồng ngữ nghĩa."
+            )
+        elif s_res and not getattr(s_res, "is_applicable", True):
             if getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_ABSTRACT":
                 primary_reason = (
                     "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và siêu dữ liệu chính xác. "
@@ -344,6 +369,15 @@ class NeuroSymbolicRuleEngine:
                     "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và siêu dữ liệu chính xác. "
                     "Lưu ý: Không tìm thấy câu khẳng định trong thân bài để đối soát ngữ cảnh."
                 )
+
+        metadata = {
+            "ref_id": ref.ref_id,
+            "api_source": v_res.matched_record.source.value if (v_res and v_res.matched_record) else None,
+            "similarity_score": s_res.similarity_score if (s_res and is_context_checked) else None,
+            "context_status": getattr(s_res, "context_status", None) if s_res else None,
+        }
+        if nli_skipped_vi_gray:
+            metadata["nli_skipped_reason"] = "multilingual_sbert_only"
 
         return RuleDecision(
             verdict=VerificationStatus.VERIFIED,
@@ -357,10 +391,5 @@ class NeuroSymbolicRuleEngine:
                 "metadata_match == High",
                 "similarity_score_pass" if is_context_checked else "context_check_skipped_or_insufficient_data",
             ],
-            metadata={
-                "ref_id": ref.ref_id,
-                "api_source": v_res.matched_record.source.value if (v_res and v_res.matched_record) else None,
-                "similarity_score": s_res.similarity_score if (s_res and is_context_checked) else None,
-                "context_status": getattr(s_res, "context_status", None) if s_res else None,
-            },
+            metadata=metadata,
         )

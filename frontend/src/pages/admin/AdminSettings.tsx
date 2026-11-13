@@ -25,6 +25,7 @@ export const AdminSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
+  const [showCoreKey, setShowCoreKey] = useState(false);
 
   const dirty = !!settings && JSON.stringify(settings) !== saved;
 
@@ -310,6 +311,67 @@ export const AdminSettings: React.FC = () => {
                 Used when the style of a document cannot be detected automatically.
               </span>
             </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  Multilingual / Vietnamese Threshold
+                </label>
+                <span className="font-mono text-amber-400 font-bold">
+                  {((settings.analysisDefaults.multilingualSimilarityThreshold ?? 0.42) * 100).toFixed(0)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.2}
+                max={0.9}
+                step={0.01}
+                value={settings.analysisDefaults.multilingualSimilarityThreshold ?? 0.42}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    analysisDefaults: {
+                      ...settings.analysisDefaults,
+                      multilingualSimilarityThreshold: parseFloat(e.target.value),
+                    },
+                  })
+                }
+                className="w-full accent-amber-500"
+              />
+              <span className="text-3xs text-zinc-500 block">
+                Cosine support floor for Vietnamese / bilingual essays using paraphrase-multilingual-MiniLM-L12-v2 (default 42%).
+              </span>
+            </div>
+
+            <div className="space-y-1.5 flex flex-col justify-center">
+              <label
+                className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors"
+                style={{ background: 'var(--bg-elevated)' }}
+              >
+                <div className="pr-3">
+                  <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Multilingual NLI Verification
+                  </p>
+                  <p className="text-3xs text-zinc-400">
+                    Run mDeBERTa XNLI on Vietnamese/non-English gray-zone claims (uses additional RAM/CPU; when off, skips English-only NLI safely)
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.analysisDefaults.multilingualNliEnabled ?? false}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      analysisDefaults: {
+                        ...settings.analysisDefaults,
+                        multilingualNliEnabled: e.target.checked,
+                      },
+                    })
+                  }
+                  className="w-4 h-4 rounded accent-amber-500 shrink-0"
+                />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -521,6 +583,100 @@ export const AdminSettings: React.FC = () => {
                 </button>
               </div>
               <span className="text-3xs text-zinc-500 block">Leave the masked value unchanged to keep the stored key</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+                CORE Academic API Key (Optional)
+              </label>
+              <div className="relative">
+                <input
+                  type={showCoreKey ? 'text' : 'password'}
+                  value={settings.integrations.coreApiKey ?? ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      integrations: {
+                        ...settings.integrations,
+                        coreApiKey: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="Optional CORE v3 Bearer API key"
+                  className="w-full pl-3 pr-10 py-2 rounded-lg outline-none font-mono text-xs"
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-default)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCoreKey(!showCoreKey)}
+                  className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-200"
+                >
+                  {showCoreKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <span className="text-3xs text-zinc-500 block">Enables CORE Open Access repository lookup when configured</span>
+            </div>
+
+            <div className="space-y-2 sm:col-span-2 pt-2">
+              <label
+                className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors"
+                style={{ background: 'var(--bg-elevated)' }}
+              >
+                <div className="pr-3">
+                  <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Vietnamese Local OAI-PMH Index (VJOL & National Repos)
+                  </p>
+                  <p className="text-3xs text-zinc-400">
+                    Prioritize fast local SQLite FTS5 lookup over harvested VJOL / university OAI-PMH metadata for Vietnamese & DOI citations
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.integrations.vnLocalEnabled ?? true}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      integrations: {
+                        ...settings.integrations,
+                        vnLocalEnabled: e.target.checked,
+                      },
+                    })
+                  }
+                  className="w-4 h-4 rounded accent-amber-500 shrink-0"
+                />
+              </label>
+
+              <label
+                className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors"
+                style={{ background: 'var(--bg-elevated)' }}
+              >
+                <div className="pr-3">
+                  <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                    DOAJ Open Access API (Keyless)
+                  </p>
+                  <p className="text-3xs text-zinc-400">
+                    Query Directory of Open Access Journals for Vietnamese & international open-access journals
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.integrations.doajEnabled ?? true}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      integrations: {
+                        ...settings.integrations,
+                        doajEnabled: e.target.checked,
+                      },
+                    })
+                  }
+                  className="w-4 h-4 rounded accent-amber-500 shrink-0"
+                />
+              </label>
             </div>
           </div>
         </div>

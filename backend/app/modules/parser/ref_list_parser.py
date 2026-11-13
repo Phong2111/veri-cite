@@ -1,6 +1,16 @@
 import re
 from typing import List, Optional, Tuple, Dict, Any
 
+from backend.app.modules.parser.unicode_patterns import (
+    APA_AUTHOR_LINE_START_RE,
+    APA_ENTRY_START_RE,
+    APA_REF_LINE_MARKER_RE,
+    APA_TITLE_VENUE_SPLIT_RE,
+    DOT_NUMBERED_START_RE,
+    LATIN_ALPHA_CHARS,
+    LATIN_UPPER_CHARS,
+    is_ref_subgroup_header,
+)
 from backend.app.schemas.citation import CitationStyle, ReferenceEntry
 
 
@@ -33,12 +43,10 @@ class ReferenceListParser:
 
     # IEEE: Bắt đầu bằng [1], [2]...
     IEEE_START_REGEX = re.compile(r"^\s*\[(\d+)\]")
+    DOT_NUMBERED_REGEX = DOT_NUMBERED_START_RE
 
-    # APA 7: Thường bắt đầu bằng Tên tác giả và (Năm)
-    # Ví dụ: "Vaswani, A., ... (2017)." hoặc "Devlin, J., & Lee, K. (2019)"
-    APA_START_REGEX = re.compile(
-        r"^[A-Z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)"
-    )
+    # APA 7: Thường bắt đầu bằng Tên tác giả (hỗ trợ cả prefix số '1. ') và (Năm)
+    APA_START_REGEX = APA_ENTRY_START_RE
 
     def parse_references(
         self,
@@ -57,14 +65,23 @@ class ReferenceListParser:
         # 2. Phân đoạn danh mục thành danh sách các chuỗi raw citation riêng biệt
         raw_entries = self.segment_entries(raw_text, detected_style)
 
-        # 3. Bóc tách chi tiết từng entry
+        # 3. Bóc tách chi tiết từng entry và bảo đảm ref_id duy nhất (tránh đè dict khi trùng họ + năm như 'Nguyễn2023')
         parsed_entries: List[ReferenceEntry] = []
+        used_ids: set[str] = set()
         for idx, (ref_id, entry_str) in enumerate(raw_entries, start=1):
             entry = self.parse_single_entry(
                 raw_text=entry_str,
                 fallback_id=ref_id or str(idx),
                 style=detected_style
             )
+            base_id = entry.ref_id or str(idx)
+            candidate_id = base_id
+            suffix = 2
+            while candidate_id in used_ids:
+                candidate_id = f"{base_id}_{suffix}"
+                suffix += 1
+            entry.ref_id = candidate_id
+            used_ids.add(candidate_id)
             parsed_entries.append(entry)
 
         return parsed_entries
@@ -74,10 +91,7 @@ class ReferenceListParser:
         Phân tích văn bản để nhận diện chuẩn trích dẫn: IEEE vs APA 7.
         """
         ieee_count = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
-        apa_count = len(re.findall(
-            r"(?:^|\n)\s*[A-Z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s\.\,\'\-&]{1,150}?\s*\(((?:19|20)\d{2}[a-z]?)\)",
-            text
-        ))
+        apa_count = len(APA_REF_LINE_MARKER_RE.findall(text))
 
         if ieee_count >= 2 and ieee_count >= apa_count:
             return CitationStyle.IEEE
@@ -100,21 +114,22 @@ class ReferenceListParser:
         Giải quyết vấn đề xuống dòng tự do trong văn bản trích xuất từ PDF.
         """
         cleaned_text = self._preprocess_text(raw_text)
-        lines = cleaned_text.splitlines()
+        lines = [ln for ln in cleaned_text.splitlines() if not is_ref_subgroup_header(ln)]
 
-        if style == CitationStyle.IEEE or self._has_numbered_markers(lines):
-            return self._segment_ieee(lines)
-        elif style == CitationStyle.APA:
+        if self._has_numbered_markers(lines):
+            return self._segment_numbered(lines, self.IEEE_START_REGEX)
+        if self._has_dot_numbered_markers(lines):
+            return self._segment_numbered(lines, self.DOT_NUMBERED_REGEX)
+        if style == CitationStyle.APA:
             return self._segment_apa(lines)
-        else:
-            # Nếu chưa rõ style, thử IEEE trước (phổ biến trong bài báo CS/IT), nếu không thì thử APA
-            ieee_res = self._segment_ieee(lines)
-            if len(ieee_res) >= 2:
-                return ieee_res
-            apa_res = self._segment_apa(lines)
-            if len(apa_res) >= 2:
-                return apa_res
-            return self._segment_fallback(lines)
+
+        ieee_res = self._segment_numbered(lines, self.IEEE_START_REGEX)
+        if len(ieee_res) >= 2:
+            return ieee_res
+        apa_res = self._segment_apa(lines)
+        if len(apa_res) >= 2:
+            return apa_res
+        return self._segment_fallback(lines)
 
     def parse_single_entry(
         self,
@@ -130,11 +145,15 @@ class ReferenceListParser:
         # Trích xuất DOI & URL trước
         doi, url = self._extract_doi_and_url(raw_clean)
 
-        # Chọn thuật toán bóc tách phù hợp với Style
-        if style == CitationStyle.IEEE or self.IEEE_START_REGEX.match(raw_clean):
+        # Chọn thuật toán bóc tách phù hợp với Style & cấu trúc dòng
+        if self.IEEE_START_REGEX.match(raw_clean) or (
+            style == CitationStyle.IEEE and not self.APA_START_REGEX.match(raw_clean)
+        ):
             entry = self._parse_ieee(raw_clean, fallback_id, doi, url)
         elif style == CitationStyle.APA or self.APA_START_REGEX.match(raw_clean):
             entry = self._parse_apa(raw_clean, fallback_id, doi, url)
+        elif self.DOT_NUMBERED_REGEX.match(raw_clean) and re.search(r'["“][^"”]+["”]', raw_clean):
+            entry = self._parse_ieee(raw_clean, fallback_id, doi, url)
         else:
             entry = self._parse_generic(raw_clean, fallback_id, doi, url)
 
@@ -144,7 +163,12 @@ class ReferenceListParser:
     # PHÂN ĐOẠN (SEGMENTATION)
     # =========================================================================
 
-    def _segment_ieee(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
+    def _segment_numbered(
+        self,
+        lines: List[str],
+        pattern: re.Pattern,
+    ) -> List[Tuple[Optional[str], str]]:
+        """Segment bracketed [1] or dot-numbered 1. reference entries cleanly."""
         entries: List[Tuple[Optional[str], str]] = []
         current_id: Optional[str] = None
         current_lines: List[str] = []
@@ -154,23 +178,22 @@ class ReferenceListParser:
             if not stripped:
                 continue
 
-            match = self.IEEE_START_REGEX.match(stripped)
+            match = pattern.match(stripped)
             if match:
                 if current_lines:
                     entries.append((current_id, " ".join(current_lines)))
                 current_id = match.group(1)
                 current_lines = [stripped]
-            else:
-                if current_lines:
-                    current_lines.append(stripped)
-                else:
-                    # Dòng rác trước khi trích dẫn đầu tiên bắt đầu
-                    continue
+            elif current_lines:
+                current_lines.append(stripped)
 
         if current_lines:
             entries.append((current_id, " ".join(current_lines)))
 
         return entries
+
+    def _segment_ieee(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
+        return self._segment_numbered(lines, self.IEEE_START_REGEX)
 
     def _segment_apa(self, lines: List[str]) -> List[Tuple[Optional[str], str]]:
         entries: List[Tuple[Optional[str], str]] = []
@@ -228,14 +251,19 @@ class ReferenceListParser:
         count = sum(1 for line in lines if self.IEEE_START_REGEX.match(line.strip()))
         return count >= 2
 
+    def _has_dot_numbered_markers(self, lines: List[str]) -> bool:
+        count = sum(1 for line in lines if self.DOT_NUMBERED_REGEX.match(line.strip()))
+        return count >= 2
+
     def _looks_like_apa_author_start(self, line: str) -> bool:
-        # Nhận diện dòng bắt đầu tác giả APA: "Lastname, A. B." hoặc "Lastname, A., & Other, B."
-        return bool(re.match(r"^[A-Z\u00C0-\u024F\u1E00-\u1EFF][a-z\u00C0-\u024F\u1E00-\u1EFF]+,\s+[A-Z\u00C0-\u024F\u1E00-\u1EFF]\.", line))
+        # Nhận diện dòng bắt đầu tác giả APA (Unicode): "Lastname, A. B."
+        return bool(APA_AUTHOR_LINE_START_RE.match(line))
 
     def _guess_apa_id(self, text: str) -> str:
         # Tạo ID tạm kiểu "Vaswani2017"
-        author_match = re.match(r"^([A-Za-z\u00C0-\u024F\u1E00-\u1EFF\-]+)", text)
-        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", text)
+        stripped = re.sub(r"^\s*\d{1,3}\.\s+", "", text)
+        author_match = re.match(rf"^([{LATIN_ALPHA_CHARS}\-]+)", stripped)
+        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", stripped)
         author = author_match.group(1) if author_match else "Ref"
         year = year_match.group(1) if year_match else ""
         return f"{author}{year}".strip()
@@ -258,8 +286,8 @@ class ReferenceListParser:
         ref_id = fallback_id
         text = raw_text
 
-        # Bóc tách số [1]
-        id_match = self.IEEE_START_REGEX.match(text)
+        # Bóc tách số [1] hoặc 1.
+        id_match = self.IEEE_START_REGEX.match(text) or self.DOT_NUMBERED_REGEX.match(text)
         if id_match:
             ref_id = id_match.group(1)
             text = text[id_match.end():].strip()
@@ -417,8 +445,8 @@ class ReferenceListParser:
                     ref_id = f"{first_author}{year}" if year else first_author
 
             # Trong APA, Title thường kết thúc bằng dấu chấm trước phần Tên Tạp chí / Nhà xuất bản
-            # Lưu ý tránh cắt nhầm dấu chấm trong từ viết tắt như "U.S." hay "No."
-            title_match = re.search(r"^(.*?)(?<!\b[A-Z])\.\s+([A-Z].*)$", remainder)
+            # Hỗ trợ tiêu đề tiếng Việt bắt đầu bằng chữ hoa Unicode (Đ, Á, Ứng, ...)
+            title_match = APA_TITLE_VENUE_SPLIT_RE.search(remainder)
             if title_match:
                 title = title_match.group(1).strip()
                 venue_part = title_match.group(2).strip()
@@ -541,7 +569,7 @@ class ReferenceListParser:
         text = raw_authors.strip()
         # Loại bỏ dấu phẩy hoặc chấm kết thúc nếu không phải viết tắt
         text = re.sub(r",\s*$", "", text)
-        text = re.sub(r"(?<!\b[A-Z])\.\s*$", "", text)
+        text = re.sub(rf"(?<!\b[{LATIN_UPPER_CHARS}])\.\s*$", "", text)
         if not text:
             return []
 

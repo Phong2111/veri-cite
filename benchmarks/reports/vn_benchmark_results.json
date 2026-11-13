@@ -1,0 +1,232 @@
+{
+  "vn_index_total_records": 250,
+  "similarity_backend": "offline_lexical_diacritic_stub",
+  "unverified_mapped_to_hallucinated_per_benchmark_eval": true,
+  "routing_vi_first_source": "vjol_local",
+  "fts5_latency_ms": {
+    "queries": 7,
+    "hits": 7,
+    "mean": 2.564,
+    "p95": 3.262
+  },
+  "extraction": {
+    "vn_en_bilingual_sample.pdf": {
+      "diacritic_ok": true,
+      "references_parsed": 7,
+      "ghost_warnings": 1,
+      "orphans_flagged": 1,
+      "subgroup_header_leaked": false
+    },
+    "vn_essay_sample.pdf": {
+      "diacritic_ok": true,
+      "references_parsed": 9,
+      "ghost_warnings": 1,
+      "orphans_flagged": 1,
+      "subgroup_header_leaked": false
+    }
+  },
+  "structural_detection": {
+    "ghost_detected": 2,
+    "ghost_expected": 2,
+    "orphan_detected": 2,
+    "orphan_expected": 2
+  },
+  "e2e_verdict_metrics": {
+    "total": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "HALLUCINATED": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2
+      },
+      "SUSPICIOUS": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2
+      },
+      "VERIFIED": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      }
+    }
+  },
+  "sample_outcomes": [
+    {
+      "citation_id": "BI_REAL_01",
+      "document_id": "vn_en_bilingual_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "BI_REAL_02",
+      "document_id": "vn_en_bilingual_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.6725
+    },
+    {
+      "citation_id": "BI_REAL_03",
+      "document_id": "vn_en_bilingual_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": "entailment",
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "BI_REAL_04",
+      "document_id": "vn_en_bilingual_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "crossref",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": "entailment",
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "BI_SYN_05",
+      "document_id": "vn_en_bilingual_sample.pdf",
+      "subtype": "fabricated_source",
+      "gold": "HALLUCINATED",
+      "pred": "HALLUCINATED",
+      "raw_final_status": "UNVERIFIED",
+      "api_source": null,
+      "rule_id": "RULE_03B_UNVERIFIED",
+      "nli_label": null,
+      "similarity": null
+    },
+    {
+      "citation_id": "VN_REAL_01",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "VN_REAL_02",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "VN_REAL_03",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "VN_REAL_04",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "valid_citation",
+      "gold": "VERIFIED",
+      "pred": "VERIFIED",
+      "raw_final_status": "VERIFIED",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_07_VERIFIED",
+      "nli_label": null,
+      "similarity": 0.8745
+    },
+    {
+      "citation_id": "VN_SYN_05",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "fabricated_source",
+      "gold": "HALLUCINATED",
+      "pred": "HALLUCINATED",
+      "raw_final_status": "UNVERIFIED",
+      "api_source": null,
+      "rule_id": "RULE_03B_UNVERIFIED",
+      "nli_label": null,
+      "similarity": null
+    },
+    {
+      "citation_id": "VN_SYN_06",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "metadata_mismatch",
+      "gold": "SUSPICIOUS",
+      "pred": "SUSPICIOUS",
+      "raw_final_status": "METADATA_MISMATCH",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_04_METADATA_MISMATCH",
+      "nli_label": null,
+      "similarity": 0.92
+    },
+    {
+      "citation_id": "VN_SYN_07",
+      "document_id": "vn_essay_sample.pdf",
+      "subtype": "context_mismatch",
+      "gold": "SUSPICIOUS",
+      "pred": "SUSPICIOUS",
+      "raw_final_status": "SUSPICIOUS",
+      "api_source": "vjol_local",
+      "rule_id": "RULE_05_CONTEXT_MISMATCH",
+      "nli_label": null,
+      "similarity": 0.05
+    }
+  ],
+  "pdf_export_checks": [
+    {
+      "document": "vn_en_bilingual_sample.pdf",
+      "mode": "summary",
+      "bytes": 139807,
+      "has_vietnamese_diacritics": true
+    },
+    {
+      "document": "vn_en_bilingual_sample.pdf",
+      "mode": "full",
+      "bytes": 170242,
+      "has_vietnamese_diacritics": true
+    },
+    {
+      "document": "vn_essay_sample.pdf",
+      "mode": "summary",
+      "bytes": 154563,
+      "has_vietnamese_diacritics": true
+    },
+    {
+      "document": "vn_essay_sample.pdf",
+      "mode": "full",
+      "bytes": 180479,
+      "has_vietnamese_diacritics": true
+    }
+  ]
+}

@@ -79,8 +79,9 @@ class NLIChecker:
 
     _instance: Optional["NLIChecker"] = None
     _model = None
+    _multilingual_model = None
 
-    # Label mapping cho cross-encoder/nli-MiniLM2-L6-H768
+    # Label mapping mặc định cho cross-encoder/nli-MiniLM2-L6-H768
     _LABELS = ["contradiction", "entailment", "neutral"]
 
     def __new__(cls, settings: Optional[Settings] = None) -> "NLIChecker":
@@ -93,15 +94,32 @@ class NLIChecker:
         if self._initialized:
             return
         self._settings = settings or get_settings()
-        self._model_name = self._settings.NLI_MODEL_NAME
-        self._enabled = self._settings.NLI_ENABLED
+        self.reconfigure()
         self._initialized = True
 
         logger.info(
-            "NLIChecker initialized (model=%s, enabled=%s, lazy-load)",
+            "NLIChecker initialized | model=%s | enabled=%s | multilingual_enabled=%s",
             self._model_name,
             self._enabled,
+            self._multilingual_enabled,
         )
+
+    def reconfigure(self) -> None:
+        """Apply updated NLI enable toggles & model names without dropping loaded instances."""
+        prev_en = getattr(self, "_model_name", None)
+        prev_multi = getattr(self, "_multilingual_model_name", None)
+        self._model_name = self._settings.NLI_MODEL_NAME
+        self._enabled = self._settings.NLI_ENABLED
+        self._multilingual_enabled = getattr(self._settings, "MULTILINGUAL_NLI_ENABLED", False)
+        self._multilingual_model_name = getattr(
+            self._settings,
+            "MULTILINGUAL_NLI_MODEL_NAME",
+            "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+        )
+        if prev_en and prev_en != self._model_name:
+            self._model = None
+        if prev_multi and prev_multi != self._multilingual_model_name:
+            self._multilingual_model = None
 
     def _load_model(self):
         """Load cross-encoder model lần đầu sử dụng."""
@@ -112,6 +130,9 @@ class NLIChecker:
             logger.info("NLI checker disabled — skipping model load")
             return
 
+        if not getattr(self, "_model_name", None):
+            return
+
         logger.info("Loading NLI model: %s ...", self._model_name)
         CrossEncoder = _import_cross_encoder()
         try:
@@ -120,13 +141,62 @@ class NLIChecker:
             self._model = CrossEncoder(self._model_name)
         logger.info("NLI model loaded")
 
+    def _load_multilingual_model(self):
+        """Load optional cross-lingual NLI model (e.g. mDeBERTa-v3 XNLI) on demand."""
+        if self._multilingual_model is not None:
+            return
+        logger.info("Loading multilingual NLI model: %s ...", self._multilingual_model_name)
+        CrossEncoder = _import_cross_encoder()
+        try:
+            self._multilingual_model = CrossEncoder(self._multilingual_model_name, local_files_only=True)
+        except Exception:
+            self._multilingual_model = CrossEncoder(self._multilingual_model_name)
+        logger.info("Multilingual NLI model loaded")
+
     @property
     def is_available(self) -> bool:
-        """Kiểm tra NLI checker có sẵn sàng không."""
-        return self._enabled
+        """Kiểm tra NLI checker có sẵn sàng cho tiếng Anh không."""
+        return bool(self._enabled)
+
+    @property
+    def is_multilingual_available(self) -> bool:
+        """Return True only when optional cross-lingual NLI model is enabled."""
+        return bool(self._enabled and self._multilingual_enabled)
+
+    def should_run_for_language(self, language: Optional[str]) -> bool:
+        """Return True iff NLI should run for the detected claim/abstract language."""
+        if not self._enabled:
+            return False
+        lang = (language or "en").lower()
+        if lang == "en":
+            return True
+        return bool(self._multilingual_enabled)
+
+    def _resolve_prob_map(self, model, probs) -> dict[str, float]:
+        """Map CrossEncoder output probabilities cleanly using model config id2label when present."""
+        raw_id2label = getattr(getattr(model, "config", None), "id2label", None)
+        if isinstance(raw_id2label, dict) and len(raw_id2label) == len(probs):
+            mapped: dict[str, float] = {}
+            for idx, prob in enumerate(probs):
+                lbl = str(raw_id2label.get(idx, raw_id2label.get(str(idx), ""))).lower()
+                if "entail" in lbl:
+                    mapped["entailment"] = float(prob)
+                elif "contradict" in lbl:
+                    mapped["contradiction"] = float(prob)
+                elif "neutral" in lbl:
+                    mapped["neutral"] = float(prob)
+            if len(mapped) == 3:
+                return mapped
+
+        # Fallback to nli-MiniLM2 default ordering [contradiction, entailment, neutral]
+        return {
+            "contradiction": float(probs[0]),
+            "entailment": float(probs[1]),
+            "neutral": float(probs[2]),
+        }
 
     def check_entailment(
-        self, premise: str, hypothesis: str
+        self, premise: str, hypothesis: str, language: Optional[str] = None
     ) -> NLIResult:
         """
         Kiểm tra mối quan hệ NLI giữa premise và hypothesis.
@@ -134,9 +204,8 @@ class NLIChecker:
         Args:
             premise: Văn bản nguồn (abstract).
             hypothesis: Câu khẳng định (claim).
-
-        Returns:
-            NLIResult với xác suất cho mỗi label.
+            language: Ngôn ngữ phát hiện ('en', 'vi', ...). Bỏ qua NLI tiếng Anh cho
+                ngữ cảnh ngoài tiếng Anh trừ khi MULTILINGUAL_NLI_ENABLED=True.
         """
         premise_str = (premise or "").strip()
         hypothesis_str = (hypothesis or "").strip()
@@ -150,8 +219,8 @@ class NLIChecker:
                 is_supported=False,
             )
 
-        if not self._enabled:
-            # Trả về neutral mặc định nếu disabled
+        lang = (language or "en").lower()
+        if not self.should_run_for_language(lang):
             return NLIResult(
                 label="neutral",
                 entailment_prob=0.33,
@@ -160,9 +229,15 @@ class NLIChecker:
                 is_supported=False,
             )
 
-        self._load_model()
+        use_multi = lang != "en" and self._multilingual_enabled
+        if use_multi:
+            self._load_multilingual_model()
+            active_model = self._multilingual_model
+        else:
+            self._load_model()
+            active_model = self._model
 
-        if self._model is None:
+        if active_model is None:
             return NLIResult(
                 label="neutral",
                 entailment_prob=0.33,
@@ -176,27 +251,26 @@ class NLIChecker:
         hypothesis_input = hypothesis_str[:400]
 
         # Cross-encoder expects (premise, hypothesis)
-        scores = self._model.predict(
+        scores = active_model.predict(
             [(premise_input, hypothesis_input)],
             apply_softmax=True,
         )
 
         probs = scores[0]
-
-        # Map scores to labels
-        label_idx = int(np.argmax(probs))
-        label = self._LABELS[label_idx]
+        prob_map = self._resolve_prob_map(active_model, probs)
+        label = max(prob_map, key=lambda k: prob_map[k])
 
         result = NLIResult(
             label=label,
-            entailment_prob=float(probs[1]),     # entailment index
-            contradiction_prob=float(probs[0]),   # contradiction index
-            neutral_prob=float(probs[2]),          # neutral index
+            entailment_prob=prob_map["entailment"],
+            contradiction_prob=prob_map["contradiction"],
+            neutral_prob=prob_map["neutral"],
             is_supported=label == "entailment",
         )
 
         logger.debug(
-            "NLI: %s | ent=%.3f con=%.3f neu=%.3f | claim='%s…'",
+            "NLI[%s]: %s | ent=%.3f con=%.3f neu=%.3f | claim='%s…'",
+            "multi" if use_multi else "en",
             result.label,
             result.entailment_prob,
             result.contradiction_prob,
@@ -211,3 +285,4 @@ class NLIChecker:
         """Reset singleton (testing only)."""
         cls._instance = None
         cls._model = None
+        cls._multilingual_model = None

@@ -190,17 +190,27 @@ class SimilarityChecker:
         self._embedder = embedder or TextEmbedder()
         self._settings = settings or get_settings()
         self._threshold_low = self._settings.SIMILARITY_THRESHOLD
+        self._multilingual_threshold_low = getattr(
+            self._settings, "MULTILINGUAL_SIMILARITY_THRESHOLD", 0.42
+        )
         self._threshold_high = self._settings.SIMILARITY_HIGH_THRESHOLD
         self._multilingual_auto_routing = getattr(
             self._settings, "MULTILINGUAL_AUTO_ROUTING", True
         )
 
         logger.info(
-            "SimilarityChecker initialized | low=%.2f | high=%.2f | multilingual_routing=%s",
+            "SimilarityChecker initialized | low=%.2f | multi_low=%.2f | high=%.2f | multilingual_routing=%s",
             self._threshold_low,
+            self._multilingual_threshold_low,
             self._threshold_high,
             self._multilingual_auto_routing,
         )
+
+    def get_threshold_low_for_language(self, language: str = "en") -> float:
+        """Return configured low similarity threshold for the detected language."""
+        if (language or "en").lower() != "en":
+            return self._multilingual_threshold_low
+        return self._threshold_low
 
     # ─── Core Computation ─────────────────────────────────────────────
 
@@ -234,7 +244,7 @@ class SimilarityChecker:
         return float(np.clip(dot, -1.0, 1.0))
 
     def _classify_score(
-        self, score: float
+        self, score: float, threshold_low: Optional[float] = None
     ) -> Tuple[VerificationStatus, Optional[ErrorType]]:
         """
         Phân loại score thành verdict:
@@ -242,10 +252,11 @@ class SimilarityChecker:
         - threshold_low <= score < threshold_high → SUSPICIOUS (vàng nhạt)
         - score < threshold_low → SUSPICIOUS + TYPE_3 (vàng đậm)
         """
+        low = self._threshold_low if threshold_low is None else threshold_low
         if score >= self._threshold_high:
             return VerificationStatus.VERIFIED, None
 
-        if score >= self._threshold_low:
+        if score >= low:
             return VerificationStatus.SUSPICIOUS, None
 
         return VerificationStatus.SUSPICIOUS, ErrorType.TYPE_3_CONTEXT
@@ -308,9 +319,10 @@ class SimilarityChecker:
 
         # Cosine similarity
         score = self._cosine_similarity(claim_vec, abstract_vec)
-        verdict, error_type = self._classify_score(score)
+        low_thr = self.get_threshold_low_for_language(detected_lang)
+        verdict, error_type = self._classify_score(score, threshold_low=low_thr)
 
-        context_status = "TOPIC_RELEVANT" if score >= self._threshold_low else "TOPIC_DIVERGENT"
+        context_status = "TOPIC_RELEVANT" if score >= low_thr else "TOPIC_DIVERGENT"
 
         logger.debug(
             "Similarity: %.4f | verdict=%s | status=%s | lang=%s | multilingual=%s | claim='%s…'",
@@ -396,8 +408,9 @@ class SimilarityChecker:
         max_idx = scores.index(max_score)
         best_chunk = chunks[max_idx]
 
-        verdict, error_type = self._classify_score(max_score)
-        context_status = "TOPIC_RELEVANT" if max_score >= self._threshold_low else "TOPIC_DIVERGENT"
+        low_thr = self.get_threshold_low_for_language(detected_lang)
+        verdict, error_type = self._classify_score(max_score, threshold_low=low_thr)
+        context_status = "TOPIC_RELEVANT" if max_score >= low_thr else "TOPIC_DIVERGENT"
 
         logger.debug(
             "Chunked similarity: max=%.4f (chunk %d/%d) | verdict=%s | lang=%s | multilingual=%s",

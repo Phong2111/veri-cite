@@ -22,6 +22,7 @@ from rapidfuzz.distance import JaroWinkler
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.constants import MatchLevel
 from backend.app.core.logging import get_logger
+from backend.app.core.text_utils import fold_diacritics
 
 logger = get_logger(__name__)
 
@@ -61,31 +62,8 @@ class MetadataComparisonResult(BaseModel):
 
 
 def _fold_diacritics(text: str) -> str:
-    """
-    Chuẩn hóa loại bỏ dấu tiếng Việt, tiếng Séc và các ký tự có dấu khác
-    phục vụ so khớp (giữ nguyên chuỗi hiển thị gốc trong dữ liệu/báo cáo).
-
-    Ví dụ:
-        "Tomáš Mikolov"  → "Tomas Mikolov"
-        "Nguyễn Văn An"  → "Nguyen Van An"
-        "Ashish Vaswani" → "Ashish Vaswani"
-        "Đặng"          → "Dang"
-    """
-    if not text:
-        return ""
-    charmap = {
-        "đ": "d", "Đ": "D",
-        "ø": "o", "Ø": "O",
-        "ł": "l", "Ł": "L",
-        "ß": "ss",
-        "æ": "ae", "Æ": "AE",
-        "œ": "oe", "Œ": "OE",
-    }
-    s = text
-    for ch, rep in charmap.items():
-        s = s.replace(ch, rep)
-    decomposed = unicodedata.normalize("NFD", s)
-    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+    """Re-export shared diacritic folding helper for backward compatibility."""
+    return fold_diacritics(text)
 
 
 def _clean_name_tokens(text: str) -> List[str]:

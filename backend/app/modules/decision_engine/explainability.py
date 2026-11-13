@@ -133,6 +133,8 @@ class ExplanationGenerator:
                 nli_clause = ""
                 if nli_res and nli_res.label == "entailment":
                     nli_clause = f" và được mô hình NLI xác nhận có bằng chứng suy diễn (xác suất suy diễn: {nli_res.entailment_prob * 100:.0f}%)"
+                elif decision.metadata.get("nli_skipped_reason") == "multilingual_sbert_only":
+                    nli_clause = " (đối sánh ngữ nghĩa bằng Multilingual Sentence-BERT; NLI tiếng Việt chưa bật)"
                 sim_text = f" Nội dung câu trích dẫn trong bài tương thích với abstract gốc (Độ tương đồng: {s_res.similarity_score:.2f}{nli_clause})."
             elif s_res and getattr(s_res, "context_status", None) == "UNVERIFIABLE_NO_ABSTRACT":
                 sim_text = " Lưu ý: Không thể đối soát ngữ cảnh nội dung do cơ sở dữ liệu tra cứu không cung cấp bản tóm tắt (abstract)."

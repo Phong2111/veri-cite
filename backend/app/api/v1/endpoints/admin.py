@@ -638,6 +638,57 @@ async def cancel_job(
 
 # ─── 6. System Settings ────────────────────────────────────────────────────────
 
+_SECRET_INTEGRATION_FIELDS = ("semanticScholarApiKey", "coreApiKey")
+
+
+def _mask_secret(key: str) -> str:
+    return f"{key[:4]}...{key[-4:]}" if len(key) > 8 else "••••••••"
+
+
+def _mask_integrations(integrations: Dict[str, Any]) -> None:
+    for field in _SECRET_INTEGRATION_FIELDS:
+        val = integrations.get(field, "")
+        if val:
+            integrations[field] = _mask_secret(val)
+
+
+def _strip_masked_secret_keys(body: Dict[str, Any]) -> Dict[str, Any]:
+    integ = body.get("integrations")
+    if not isinstance(integ, dict):
+        return body
+    filtered = dict(integ)
+    changed = False
+    for field in _SECRET_INTEGRATION_FIELDS:
+        sent_key = filtered.get(field)
+        if isinstance(sent_key, str) and ("..." in sent_key or "•" in sent_key):
+            filtered.pop(field, None)
+            changed = True
+    return {**body, "integrations": filtered} if changed else body
+
+
+def _validate_threshold_field(ad: Dict[str, Any], field: str) -> None:
+    if field not in ad:
+        return
+    thr = ad[field]
+    if (
+        isinstance(thr, bool)
+        or not isinstance(thr, (int, float))
+        or not (runtime_config.SIMILARITY_MIN <= float(thr) <= runtime_config.SIMILARITY_MAX)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"{field} must be a number between "
+                f"{runtime_config.SIMILARITY_MIN} and {runtime_config.SIMILARITY_MAX}"
+            ),
+        )
+
+
+def _validate_bool_field(section: Dict[str, Any], field: str) -> None:
+    if field in section and not isinstance(section[field], bool):
+        raise HTTPException(status_code=400, detail=f"{field} must be a boolean")
+
+
 @router.get(
     "/settings",
     response_model=SystemSettingsResponse,
@@ -649,15 +700,7 @@ async def get_settings(
     """Lấy cấu hình hệ thống."""
     store = get_document_store()
     raw = store.get_system_settings()
-
-    # Mask API key (never expose the full secret)
-    integrations = raw.get("integrations", {})
-    key = integrations.get("semanticScholarApiKey", "")
-    if key:
-        integrations["semanticScholarApiKey"] = (
-            f"{key[:4]}...{key[-4:]}" if len(key) > 8 else "••••••••"
-        )
-
+    _mask_integrations(raw.get("integrations", {}))
     return SystemSettingsResponse(**raw, smtpConfigured=smtp_configured())
 
 
@@ -675,12 +718,7 @@ async def update_settings(
     store = get_document_store()
 
     # Không ghi đè API key thật bằng giá trị đã mask khi client gửi lại nguyên trạng
-    integ = body.get("integrations")
-    if isinstance(integ, dict):
-        sent_key = integ.get("semanticScholarApiKey")
-        if isinstance(sent_key, str) and ("..." in sent_key or "•" in sent_key):
-            integ = {k: v for k, v in integ.items() if k != "semanticScholarApiKey"}
-            body = {**body, "integrations": integ}
+    body = _strip_masked_secret_keys(body)
 
     # Validate các giá trị số quan trọng
     up = body.get("uploadPolicy")
@@ -693,28 +731,20 @@ async def update_settings(
             raise HTTPException(status_code=400, detail="jwtExpireMinutes must be between 5 and 43200")
     ad = body.get("analysisDefaults")
     if isinstance(ad, dict):
-        if "similarityThreshold" in ad:
-            thr = ad["similarityThreshold"]
-            if (
-                isinstance(thr, bool)
-                or not isinstance(thr, (int, float))
-                or not (runtime_config.SIMILARITY_MIN <= float(thr) <= runtime_config.SIMILARITY_MAX)
-            ):
-                raise HTTPException(
-                    status_code=400,
-                    detail=(
-                        "similarityThreshold must be a number between "
-                        f"{runtime_config.SIMILARITY_MIN} and {runtime_config.SIMILARITY_MAX}"
-                    ),
-                )
+        _validate_threshold_field(ad, "similarityThreshold")
+        _validate_threshold_field(ad, "multilingualSimilarityThreshold")
+        _validate_bool_field(ad, "multilingualNliEnabled")
         if "citationStyle" in ad and str(ad["citationStyle"]).upper() not in ("APA", "IEEE", "UNKNOWN"):
             raise HTTPException(status_code=400, detail="citationStyle must be APA, IEEE or UNKNOWN")
     integ_in = body.get("integrations")
-    if isinstance(integ_in, dict) and "openAlexMailto" in integ_in:
-        mailto_in = integ_in["openAlexMailto"]
-        if not isinstance(mailto_in, str) or (mailto_in.strip() and "@" not in mailto_in):
-            raise HTTPException(status_code=400, detail="openAlexMailto must be a valid email address or empty")
-        body = {**body, "integrations": {**integ_in, "openAlexMailto": mailto_in.strip()}}
+    if isinstance(integ_in, dict):
+        _validate_bool_field(integ_in, "vnLocalEnabled")
+        _validate_bool_field(integ_in, "doajEnabled")
+        if "openAlexMailto" in integ_in:
+            mailto_in = integ_in["openAlexMailto"]
+            if not isinstance(mailto_in, str) or (mailto_in.strip() and "@" not in mailto_in):
+                raise HTTPException(status_code=400, detail="openAlexMailto must be a valid email address or empty")
+            body = {**body, "integrations": {**integ_in, "openAlexMailto": mailto_in.strip()}}
 
     updated = store.update_system_settings(body)
     # Áp dụng ngay vào pipeline đang chạy (không cần restart); dùng key thật trước khi mask
@@ -722,11 +752,7 @@ async def update_settings(
     pipeline_health.invalidate_ping_cache()
 
     # Không trả key thật về client
-    k = updated.get("integrations", {}).get("semanticScholarApiKey", "")
-    if k:
-        updated["integrations"]["semanticScholarApiKey"] = (
-            f"{k[:4]}...{k[-4:]}" if len(k) > 8 else "••••••••"
-        )
+    _mask_integrations(updated.get("integrations", {}))
 
     ip = request.client.host if request.client else "127.0.0.1"
     store.log_audit(

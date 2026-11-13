@@ -46,6 +46,8 @@ async def lifespan(app: FastAPI):
                 from backend.app.modules.neuro_checker.embedder import TextEmbedder
                 embedder = TextEmbedder()
                 embedder._load_model()
+                if getattr(settings, "MULTILINGUAL_AUTO_ROUTING", True):
+                    embedder._load_multilingual_model()
                 _log.info("TextEmbedder ready.")
             except Exception as exc:
                 _log.warning("TextEmbedder pre-warm failed: %s", exc)
@@ -56,6 +58,8 @@ async def lifespan(app: FastAPI):
                     from backend.app.modules.neuro_checker.nli_checker import NLIChecker
                     nli = NLIChecker()
                     nli._load_model()
+                    if getattr(settings, "MULTILINGUAL_NLI_ENABLED", False):
+                        nli._load_multilingual_model()
                     _log.info("NLIChecker ready.")
             except Exception as exc:
                 _log.warning("NLIChecker pre-warm failed: %s", exc)

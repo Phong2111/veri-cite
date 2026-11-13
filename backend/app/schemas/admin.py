@@ -157,6 +157,8 @@ class UploadPolicySettings(BaseModel):
 class AnalysisDefaultsSettings(BaseModel):
     similarityThreshold: float = 0.45
     citationStyle: str = "UNKNOWN"
+    multilingualSimilarityThreshold: float = 0.42
+    multilingualNliEnabled: bool = False
 
 
 class NotificationsSettings(BaseModel):
@@ -172,6 +174,9 @@ class SecuritySettings(BaseModel):
 class IntegrationsSettings(BaseModel):
     openAlexMailto: str = ""
     semanticScholarApiKey: str = ""
+    vnLocalEnabled: bool = True
+    doajEnabled: bool = True
+    coreApiKey: str = ""
 
 
 class SystemSettingsResponse(BaseModel):

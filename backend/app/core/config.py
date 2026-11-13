@@ -5,8 +5,9 @@ Sử dụng pydantic-settings để load config từ biến môi trường và f
 """
 
 from functools import lru_cache
+import json
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,6 +31,7 @@ class Settings(BaseSettings):
     SEMANTIC_SCHOLAR_API_KEY: str = ""
     OPENALEX_MAILTO: str = "research@vericite.org"
     OPENALEX_API_KEY: str = ""
+    CORE_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
 
@@ -37,6 +39,9 @@ class Settings(BaseSettings):
     ENABLE_CROSSREF: bool = True
     ENABLE_SEMANTIC_SCHOLAR: bool = True
     ENABLE_OPENALEX: bool = True
+    ENABLE_VN_LOCAL: bool = True
+    ENABLE_DOAJ: bool = True
+    ENABLE_CORE: bool = True
     ENABLE_LIVE_API_TEST: bool = False  # Phép thử API thật phải bật rõ ràng
 
     # ─── SQLite Cache ─────────────────────────────────────────────────
@@ -46,10 +51,20 @@ class Settings(BaseSettings):
     # ─── SQLite Documents / Reports Store ────────────────────────────
     SQLITE_DOCS_DB_PATH: str = "data/documents.db"
 
+    # ─── SQLite Local Vietnamese Index (OAI-PMH FTS5) ────────────────
+    SQLITE_VN_INDEX_DB_PATH: str = "data/vn_index.db"
+    VN_OAI_SOURCES: str = (
+        '{"vjol": "https://vjol.info.vn/index.php/index/oai",'
+        ' "ctu_js": "https://ctujsvn.ctu.edu.vn/index.php/index/oai",'
+        ' "ou_js": "https://journalofscience.ou.edu.vn/index.php/index/oai"}'
+    )
+
     # ─── Rate Limiting (requests per second) ──────────────────────────
     CROSSREF_RATE_LIMIT: float = 5.0
     SEMANTIC_SCHOLAR_RATE_LIMIT: float = 0.9
     OPENALEX_RATE_LIMIT: float = 10.0
+    DOAJ_RATE_LIMIT: float = 2.0
+    CORE_RATE_LIMIT: float = 1.0
 
     # ─── Fuzzy-Matching Thresholds ────────────────────────────────────
     TITLE_MATCH_THRESHOLD: float = 0.85
@@ -61,11 +76,14 @@ class Settings(BaseSettings):
     MULTILINGUAL_EMBEDDING_MODEL_NAME: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     MULTILINGUAL_AUTO_ROUTING: bool = True
     SIMILARITY_THRESHOLD: float = 0.45
+    MULTILINGUAL_SIMILARITY_THRESHOLD: float = 0.42
     # Phong cách trích dẫn mặc định khi không tự nhận diện được (APA | IEEE | UNKNOWN=auto)
     DEFAULT_CITATION_STYLE: str = "UNKNOWN"
     SIMILARITY_HIGH_THRESHOLD: float = 0.65
     NLI_MODEL_NAME: str = "cross-encoder/nli-MiniLM2-L6-H768"
     NLI_ENABLED: bool = True
+    MULTILINGUAL_NLI_ENABLED: bool = False
+    MULTILINGUAL_NLI_MODEL_NAME: str = "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
     PREWARM_MODELS: bool = True
 
     # ─── HTTP Client ──────────────────────────────────────────────────
@@ -92,32 +110,46 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
 
     # ─── Helpers ──────────────────────────────────────────────────────
-    @property
-    def cache_db_path(self) -> Path:
-        """Trả về Path object cho SQLite cache database.
-
-        Nếu SQLITE_CACHE_DB_PATH là relative path, resolve nó relative
-        đến thư mục backend/ (thư mục chứa package backend.app),
-        không phải CWD — tránh lỗi khi uvicorn chạy từ project root.
-        """
-        raw = Path(self.SQLITE_CACHE_DB_PATH)
+    def _resolve_backend_path(self, raw_path: str) -> Path:
+        """Resolve paths relative to backend/ so cwd never breaks SQLite locations."""
+        raw = Path(raw_path)
         if raw.is_absolute():
             return raw
         # __file__ = backend/app/core/config.py  → .parents[2] = backend/
         backend_dir = Path(__file__).resolve().parents[2]
+        if len(raw.parts) >= 2 and raw.parts[0] == backend_dir.name:
+            return backend_dir.parent / raw
         return backend_dir / raw
 
     @property
-    def docs_db_path(self) -> Path:
-        """Trả về Path object cho SQLite document/report database.
+    def cache_db_path(self) -> Path:
+        """Trả về Path object cho SQLite cache database."""
+        return self._resolve_backend_path(self.SQLITE_CACHE_DB_PATH)
 
-        Cùng logic resolve với cache_db_path — relative to backend/.
-        """
-        raw = Path(self.SQLITE_DOCS_DB_PATH)
-        if raw.is_absolute():
-            return raw
-        backend_dir = Path(__file__).resolve().parents[2]
-        return backend_dir / raw
+    @property
+    def docs_db_path(self) -> Path:
+        """Trả về Path object cho SQLite document/report database."""
+        return self._resolve_backend_path(self.SQLITE_DOCS_DB_PATH)
+
+    @property
+    def vn_index_db_path(self) -> Path:
+        """Return Path for local Vietnamese OAI-PMH FTS5 database."""
+        return self._resolve_backend_path(self.SQLITE_VN_INDEX_DB_PATH)
+
+    @property
+    def vn_oai_sources_map(self) -> Dict[str, str]:
+        """Parse configured VN_OAI_SOURCES JSON string into a {repo_id: oai_url} map."""
+        try:
+            parsed = json.loads(self.VN_OAI_SOURCES or "{}")
+            if isinstance(parsed, dict):
+                return {
+                    str(k).strip(): str(v).strip()
+                    for k, v in parsed.items()
+                    if str(k).strip() and str(v).strip()
+                }
+        except Exception:
+            pass
+        return {}
 
     @property
     def semantic_scholar_rate(self) -> float:

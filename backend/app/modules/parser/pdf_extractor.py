@@ -5,6 +5,11 @@ import pymupdf
 
 from backend.app.schemas.document import TextBlock, ExtractedPage, ExtractedDocument
 from backend.app.schemas.citation import CitationStyle
+from backend.app.modules.parser.unicode_patterns import (
+    APA_INTEXT_MARKER_RE,
+    APA_REF_LINE_MARKER_RE,
+    REF_HEADER_PATTERN as _SHARED_REF_HEADER_PATTERN,
+)
 
 
 class PDFExtractor:
@@ -16,11 +21,7 @@ class PDFExtractor:
     """
 
     # Regex nhận diện tiêu đề mục Tài liệu tham khảo
-    REF_HEADER_PATTERN = re.compile(
-        r"^(?:(?:\d+\.?|[A-Z]\.?|[IVXLCDM]+\.?)\s*)?"
-        r"(?:REFERENCES|BIBLIOGRAPHY|TÀI LIỆU THAM KHẢO|LITERATURE CITED)\s*$",
-        re.IGNORECASE | re.MULTILINE
-    )
+    REF_HEADER_PATTERN = _SHARED_REF_HEADER_PATTERN
 
     # Regex nhận diện số trang
     PAGE_NUMBER_PATTERN = re.compile(
@@ -314,8 +315,8 @@ class PDFExtractor:
         Thống kê các dấu hiệu đặc trưng để nhận diện chuẩn trích dẫn (IEEE vs APA).
         """
         ieee_markers = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
-        apa_markers = len(re.findall(r"\([A-Z][A-Za-z\s\.\-&]+,\s*(?:19|20)\d{2}[a-z]?\)", text))
-        apa_ref_markers = len(re.findall(r"(?:^|\n)\s*[A-Z][a-zA-Z\.\s\,\-]+\s*\((?:19|20)\d{2}[a-z]?\)", text))
+        apa_markers = len(APA_INTEXT_MARKER_RE.findall(text))
+        apa_ref_markers = len(APA_REF_LINE_MARKER_RE.findall(text))
 
         if ieee_markers >= 3 or (ieee_markers > (apa_markers + apa_ref_markers)):
             return CitationStyle.IEEE

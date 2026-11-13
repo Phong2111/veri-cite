@@ -355,15 +355,8 @@ class DocumentStore:
             # Seed default system settings if empty
             settings_count = conn.execute("SELECT COUNT(*) FROM system_settings").fetchone()[0]
             if settings_count == 0:
-                initial_settings = {
-                    "uploadPolicy": json.dumps({"maxFileSizeMB": 50, "allowedFormats": [".pdf"]}),
-                    "analysisDefaults": json.dumps({"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"}),
-                    "notifications": json.dumps({"emailNotificationsEnabled": True, "notifyOnComplete": True}),
-                    "security": json.dumps({"allowPublicRegistration": True, "jwtExpireMinutes": 1440}),
-                    "integrations": json.dumps({"openAlexMailto": "", "semanticScholarApiKey": ""}),
-                }
-                for k, v in initial_settings.items():
-                    conn.execute("INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)", (k, v))
+                for k, v in self._default_system_settings().items():
+                    conn.execute("INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)", (k, json.dumps(v)))
 
             # Migration: seed cũ (0.75 / APA / admin@vericite.edu) không khớp pipeline thật.
             # Chỉ chuyển khi giá trị còn y nguyên seed cũ (admin chưa chỉnh).
@@ -372,9 +365,11 @@ class DocumentStore:
                 try:
                     cur = json.loads(row[0])
                     if cur.get("similarityThreshold") == 0.75 and cur.get("citationStyle") == "APA":
+                        cur["similarityThreshold"] = 0.45
+                        cur["citationStyle"] = "UNKNOWN"
                         conn.execute(
                             "UPDATE system_settings SET value = ? WHERE key = 'analysisDefaults'",
-                            (json.dumps({"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"}),),
+                            (json.dumps(cur),),
                         )
                 except (ValueError, AttributeError):
                     pass
@@ -1244,15 +1239,31 @@ class DocumentStore:
 
     # ─── System Settings ──────────────────────────────────────────────────
 
-    def get_system_settings(self) -> dict:
-        """Lấy cấu hình hệ thống từ SQLite (ghép với defaults)."""
-        defaults = {
+    @staticmethod
+    def _default_system_settings() -> dict:
+        """Cấu hình hệ thống mặc định (nguồn chân lý dùng chung cho seed & đọc)."""
+        return {
             "uploadPolicy": {"maxFileSizeMB": 50, "allowedFormats": [".pdf"]},
-            "analysisDefaults": {"similarityThreshold": 0.45, "citationStyle": "UNKNOWN"},
+            "analysisDefaults": {
+                "similarityThreshold": 0.45,
+                "citationStyle": "UNKNOWN",
+                "multilingualSimilarityThreshold": 0.42,
+                "multilingualNliEnabled": False,
+            },
             "notifications": {"emailNotificationsEnabled": True, "notifyOnComplete": True},
             "security": {"allowPublicRegistration": True, "jwtExpireMinutes": 1440},
-            "integrations": {"openAlexMailto": "", "semanticScholarApiKey": ""},
+            "integrations": {
+                "openAlexMailto": "",
+                "semanticScholarApiKey": "",
+                "vnLocalEnabled": True,
+                "doajEnabled": True,
+                "coreApiKey": "",
+            },
         }
+
+    def get_system_settings(self) -> dict:
+        """Lấy cấu hình hệ thống từ SQLite (ghép với defaults)."""
+        defaults = self._default_system_settings()
         with self._conn_lock:
             conn = self._connect()
             try:

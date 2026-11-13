@@ -26,19 +26,23 @@ from backend.app.core.constants import (
     VerificationStatus,
 )
 from backend.app.core.logging import get_logger
+from backend.app.core.text_utils import is_vietnamese_text
 from backend.app.db.session import CacheManager
 from backend.app.modules.validator.base import (
     AcademicAPIClient,
     ExternalPaperRecord,
     LookupAttempt,
 )
+from backend.app.modules.validator.core_client import COREClient
 from backend.app.modules.validator.crossref_client import CrossRefClient
+from backend.app.modules.validator.doaj_client import DOAJClient
 from backend.app.modules.validator.fuzzy_matcher import (
     FuzzyMatcher,
     MetadataComparisonResult,
 )
 from backend.app.modules.validator.openalex_client import OpenAlexClient
 from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+from backend.app.modules.validator.vn_local_client import VNLocalClient
 from backend.app.schemas.citation import ReferenceEntry
 
 logger = get_logger(__name__)
@@ -101,32 +105,107 @@ class VerificationService:
         semantic_scholar: Optional[SemanticScholarClient] = None,
         openalex: Optional[OpenAlexClient] = None,
         fuzzy_matcher: Optional[FuzzyMatcher] = None,
+        vn_local: Optional[VNLocalClient] = None,
+        doaj: Optional[DOAJClient] = None,
+        core: Optional[COREClient] = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._cache = cache_manager or CacheManager(self._settings)
         self._fuzzy = fuzzy_matcher or FuzzyMatcher(self._settings)
 
-        # Khởi tạo API clients
+        # Khởi tạo API & local index clients
         self._crossref = crossref or CrossRefClient(self._settings)
         self._semantic_scholar = semantic_scholar or SemanticScholarClient(self._settings)
         self._openalex = openalex or OpenAlexClient(self._settings)
+        self._vn_local = vn_local or VNLocalClient(self._settings, fuzzy_matcher=self._fuzzy)
+        self._doaj = doaj or DOAJClient(self._settings)
+        self._core = core or COREClient(self._settings)
 
-        # Thứ tự ưu tiên tra cứu tuân thủ cấu hình bật/tắt an toàn
+        self._clients_by_source: Dict[APISource, AcademicAPIClient] = {}
         self._clients: List[AcademicAPIClient] = []
+        self._rebuild_active_clients()
+
+    def _rebuild_active_clients(self) -> None:
+        """Build active clients registry honoring feature flags and API key presence."""
+        active: Dict[APISource, AcademicAPIClient] = {}
+        if getattr(self._settings, "ENABLE_VN_LOCAL", True):
+            active[APISource.VJOL_LOCAL] = self._vn_local
         if getattr(self._settings, "ENABLE_CROSSREF", True):
-            self._clients.append(self._crossref)
-        if getattr(self._settings, "ENABLE_SEMANTIC_SCHOLAR", True):
-            self._clients.append(self._semantic_scholar)
+            active[APISource.CROSSREF] = self._crossref
         if getattr(self._settings, "ENABLE_OPENALEX", True):
-            self._clients.append(self._openalex)
+            active[APISource.OPENALEX] = self._openalex
+        if getattr(self._settings, "ENABLE_DOAJ", True):
+            active[APISource.DOAJ] = self._doaj
+        core_enabled = getattr(self._settings, "ENABLE_CORE", True)
+        core_ready = getattr(self._core, "is_configured", True)
+        if core_enabled and core_ready:
+            active[APISource.CORE] = self._core
+        if getattr(self._settings, "ENABLE_SEMANTIC_SCHOLAR", True):
+            active[APISource.SEMANTIC_SCHOLAR] = self._semantic_scholar
+
+        self._clients_by_source = active
+        self._clients = list(active.values())
 
         logger.info(
-            "VerificationService initialized with %d active API clients (CrossRef=%s, S2=%s, OpenAlex=%s)",
+            "VerificationService active clients (%d): %s",
             len(self._clients),
-            getattr(self._settings, "ENABLE_CROSSREF", True),
-            getattr(self._settings, "ENABLE_SEMANTIC_SCHOLAR", True),
-            getattr(self._settings, "ENABLE_OPENALEX", True),
+            [s.value for s in active.keys()],
         )
+
+    def reconfigure(self) -> None:
+        """Re-apply live settings across all Tier 2 clients without recreating service."""
+        for client in (
+            self._crossref,
+            self._semantic_scholar,
+            self._openalex,
+            self._vn_local,
+            self._doaj,
+            self._core,
+        ):
+            fn = getattr(client, "reconfigure", None)
+            if callable(fn):
+                fn()
+        self._rebuild_active_clients()
+
+    def _get_ordered_clients(
+        self,
+        *,
+        is_doi: bool,
+        is_vietnamese: bool,
+    ) -> List[AcademicAPIClient]:
+        """Return enabled Tier 2 providers ordered by language + DOI strategy."""
+        if is_doi:
+            order = (
+                APISource.VJOL_LOCAL,
+                APISource.CROSSREF,
+                APISource.OPENALEX,
+                APISource.DOAJ,
+                APISource.CORE,
+                APISource.SEMANTIC_SCHOLAR,
+            )
+        elif is_vietnamese:
+            order = (
+                APISource.VJOL_LOCAL,
+                APISource.OPENALEX,
+                APISource.CROSSREF,
+                APISource.DOAJ,
+                APISource.CORE,
+                APISource.SEMANTIC_SCHOLAR,
+            )
+        else:
+            order = (
+                APISource.CROSSREF,
+                APISource.OPENALEX,
+                APISource.SEMANTIC_SCHOLAR,
+                APISource.VJOL_LOCAL,
+                APISource.DOAJ,
+                APISource.CORE,
+            )
+        return [
+            self._clients_by_source[src]
+            for src in order
+            if src in self._clients_by_source
+        ]
 
     # ─── Cache Integration ────────────────────────────────────────────
 
@@ -179,18 +258,20 @@ class VerificationService:
         doi: str,
         lookup_details: List[LookupAttempt],
         sources_checked: List[APISource],
+        ordered_clients: Optional[List[AcademicAPIClient]] = None,
     ) -> Optional[ExternalPaperRecord]:
         """
-        Tra cứu DOI qua tất cả clients theo thứ tự ưu tiên.
+        Tra cứu DOI qua các nguồn đang bật theo thứ tự ưu tiên.
 
         Dừng ngay khi tìm thấy ở một nguồn.
         """
-        for client in self._clients:
+        for client in (ordered_clients if ordered_clients is not None else self._clients):
             source = client.source_name
             sources_checked.append(source)
+            use_cache = source != APISource.VJOL_LOCAL
 
-            # Check cache trước
-            cached = self._check_cache(source.value, LookupType.DOI.value, doi)
+            # Check cache trước (bỏ qua api_cache đối với index SQLite local để luôn cập nhật tức thì)
+            cached = self._check_cache(source.value, LookupType.DOI.value, doi) if use_cache else None
             if cached is not None:
                 attempt = LookupAttempt(
                     source=source,
@@ -205,7 +286,7 @@ class VerificationService:
                     return ExternalPaperRecord(**cached["data"])
                 continue  # Cache hit nhưng not found → thử nguồn khác
 
-            # Gọi API thật
+            # Gọi API / local store thật
             start = time.monotonic()
             try:
                 record = client.search_by_doi(doi)
@@ -221,8 +302,8 @@ class VerificationService:
                 )
                 lookup_details.append(attempt)
 
-                # Cache kết quả (cả thành công lẫn thất bại)
-                self._save_to_cache(source.value, LookupType.DOI.value, doi, record)
+                if use_cache:
+                    self._save_to_cache(source.value, LookupType.DOI.value, doi, record)
 
                 if record is not None:
                     return record
@@ -247,25 +328,29 @@ class VerificationService:
         authors: List[str],
         lookup_details: List[LookupAttempt],
         sources_checked: List[APISource],
+        ordered_clients: Optional[List[AcademicAPIClient]] = None,
     ) -> Optional[ExternalPaperRecord]:
         """
-        Tra cứu theo Title + Author qua tất cả clients.
+        Tra cứu theo Title + Author qua các nguồn đang bật theo định tuyến ngôn ngữ.
 
-        Dừng ngay khi tìm thấy ở một nguồn.
+        Dừng ngay khi tìm thấy bản ghi khớp ngưỡng tiêu đề.
         """
         query_key = f"{title.strip().lower()}||{'|'.join(a.lower() for a in authors[:3])}"
         best_candidate: Optional[ExternalPaperRecord] = None
         best_title_score: float = -1.0
 
-        for client in self._clients:
+        for client in (ordered_clients if ordered_clients is not None else self._clients):
             source = client.source_name
+            use_cache = source != APISource.VJOL_LOCAL
 
             if source not in sources_checked:
                 sources_checked.append(source)
 
             # Check cache
-            cached = self._check_cache(
-                source.value, LookupType.TITLE_AUTHOR.value, query_key
+            cached = (
+                self._check_cache(source.value, LookupType.TITLE_AUTHOR.value, query_key)
+                if use_cache
+                else None
             )
             if cached is not None:
                 attempt = LookupAttempt(
@@ -303,9 +388,10 @@ class VerificationService:
                 )
                 lookup_details.append(attempt)
 
-                self._save_to_cache(
-                    source.value, LookupType.TITLE_AUTHOR.value, query_key, record
-                )
+                if use_cache:
+                    self._save_to_cache(
+                        source.value, LookupType.TITLE_AUTHOR.value, query_key, record
+                    )
 
                 if record is not None:
                     tm = self._fuzzy.compare_titles(title, record.title)
@@ -523,20 +609,31 @@ class VerificationService:
             )
 
         record: Optional[ExternalPaperRecord] = None
+        is_vn = is_vietnamese_text(
+            " ".join(
+                filter(
+                    None,
+                    [ref.title or "", ref.raw_text or "", " ".join(ref.authors or [])],
+                )
+            )
+        )
 
         # Bước 1: DOI lookup (nếu có)
         if has_doi:
+            doi_clients = self._get_ordered_clients(is_doi=True, is_vietnamese=is_vn)
             record = self._lookup_by_doi(
-                ref.doi, lookup_details, sources_checked  # type: ignore
+                ref.doi, lookup_details, sources_checked, ordered_clients=doi_clients  # type: ignore
             )
 
-        # Bước 2: Title+Author fallback
+        # Bước 2: Title+Author fallback theo định tuyến ngôn ngữ
         if record is None and has_title:
+            title_clients = self._get_ordered_clients(is_doi=False, is_vietnamese=is_vn)
             record = self._lookup_by_title_author(
                 ref.title,  # type: ignore
                 ref.authors or [],
                 lookup_details,
                 sources_checked,
+                ordered_clients=title_clients,
             )
 
         # Bước 3: Phân loại kết quả

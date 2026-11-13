@@ -90,19 +90,34 @@ class DocumentPipelineService:
     def reconfigure(self) -> None:
         """
         Áp dụng cấu hình runtime (admin Settings) lên các thành phần đã khởi tạo
-        mà không phải nạp lại model ML: ngưỡng similarity và danh tính API clients.
+        mà không phải nạp lại model ML: ngưỡng similarity, NLI, và các nguồn Tier 2.
         """
         threshold = self.settings.SIMILARITY_THRESHOLD
-        if self.similarity_checker is not None and hasattr(self.similarity_checker, "_threshold_low"):
-            self.similarity_checker._threshold_low = threshold
-        rule_engine = getattr(self.decision_engine, "rule_engine", None)
-        if rule_engine is not None and hasattr(rule_engine, "sim_low_threshold"):
-            rule_engine.sim_low_threshold = threshold
-        for attr in ("_crossref", "_semantic_scholar", "_openalex"):
-            client = getattr(self.verification_service, attr, None)
-            reconf = getattr(client, "reconfigure", None)
-            if callable(reconf):
-                reconf()
+        multi_threshold = getattr(self.settings, "MULTILINGUAL_SIMILARITY_THRESHOLD", 0.42)
+        sim_checker = getattr(self, "similarity_checker", None)
+        if sim_checker is not None:
+            if hasattr(sim_checker, "_threshold_low"):
+                sim_checker._threshold_low = threshold
+            if hasattr(sim_checker, "_multilingual_threshold_low"):
+                sim_checker._multilingual_threshold_low = multi_threshold
+        rule_engine = getattr(getattr(self, "decision_engine", None), "rule_engine", None)
+        if rule_engine is not None:
+            if hasattr(rule_engine, "sim_low_threshold"):
+                rule_engine.sim_low_threshold = threshold
+            if hasattr(rule_engine, "multilingual_sim_low_threshold"):
+                rule_engine.multilingual_sim_low_threshold = multi_threshold
+        vs = getattr(self, "verification_service", None)
+        if vs is not None:
+            if hasattr(vs, "reconfigure"):
+                vs.reconfigure()
+            else:
+                for attr in ("_crossref", "_semantic_scholar", "_openalex", "_vn_local", "_doaj", "_core"):
+                    client = getattr(vs, attr, None)
+                    if client is not None and hasattr(client, "reconfigure"):
+                        client.reconfigure()
+        nli_checker = getattr(self, "nli_checker", None)
+        if nli_checker is not None and hasattr(nli_checker, "reconfigure"):
+            nli_checker.reconfigure()
 
     def _configured_default_style(self) -> Optional[CitationStyle]:
         """Phong cách mặc định do admin cấu hình (None nếu để Auto-detect)."""
@@ -274,7 +289,7 @@ class DocumentPipelineService:
             for ref in references:
                 v_res = verification_results.get(ref.ref_id)
                 matched_citations = intext_by_ref.get(ref.ref_id, [])
-                if v_res and v_res.abstract_text and matched_citations:
+                if v_res and matched_citations:
                     claim_texts = [
                         c.claim_sentence.strip()
                         for c in matched_citations
@@ -282,7 +297,14 @@ class DocumentPipelineService:
                     ]
                     if claim_texts:
                         primary_claim = max(claim_texts, key=len)
-                        neuro_candidates.append((ref.ref_id, v_res.abstract_text, primary_claim))
+                        if v_res.abstract_text:
+                            neuro_candidates.append((ref.ref_id, v_res.abstract_text, primary_claim))
+                        elif v_res.status == VerificationStatus.VERIFIED:
+                            # Ghi nhận rõ UNVERIFIABLE_NO_ABSTRACT (không quy kết Type 3)
+                            similarity_results[ref.ref_id] = self.similarity_checker.compute_similarity(
+                                claim=primary_claim,
+                                abstract="",
+                            )
 
         total_neuro = len(neuro_candidates)
         if total_neuro == 0:
@@ -296,18 +318,30 @@ class DocumentPipelineService:
                     )
                     similarity_results[ref_id] = s_res
 
-                    # Chạy NLI kiểm tra suy diễn/mâu thuẫn khi claim có liên quan chủ đề (>= threshold_low)
-                    # Giúp phát hiện cả:
-                    # 1. Mâu thuẫn sự thật (contradiction) dù cosine cao (lexical overlap lớn nhưng claim sai)
-                    # 2. Mức độ hỗ trợ thực tế (entailment vs neutral) trong vùng xám
-                    if (
+                    detected_lang = getattr(s_res, "language_detected", "en") or "en"
+                    get_thr = getattr(self.similarity_checker, "get_threshold_low_for_language", None)
+                    low_thr = (
+                        get_thr(detected_lang)
+                        if callable(get_thr)
+                        else self.similarity_checker._threshold_low
+                    )
+
+                    # Chỉ chạy NLI khi ngôn ngữ phù hợp (bỏ qua English NLI trên tiếng Việt nếu chưa bật Multilingual NLI)
+                    can_run_nli = bool(
                         self.nli_checker
-                        and s_res.similarity_score >= self.similarity_checker._threshold_low
-                    ):
+                        and s_res.similarity_score >= low_thr
+                        and (
+                            self.nli_checker.should_run_for_language(detected_lang)
+                            if hasattr(self.nli_checker, "should_run_for_language")
+                            else detected_lang == "en"
+                        )
+                    )
+                    if can_run_nli:
                         nli_premise = s_res.best_matching_chunk or abstract_text
                         nli_res = self.nli_checker.check_entailment(
                             premise=nli_premise,
                             hypothesis=primary_claim,
+                            language=detected_lang,
                         )
                         nli_results[ref_id] = nli_res
                 except Exception as e:

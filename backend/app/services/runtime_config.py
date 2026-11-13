@@ -26,14 +26,34 @@ _env_defaults: Optional[Dict[str, Any]] = None
 
 _MANAGED_KEYS = (
     "SIMILARITY_THRESHOLD",
+    "MULTILINGUAL_SIMILARITY_THRESHOLD",
+    "MULTILINGUAL_NLI_ENABLED",
     "DEFAULT_CITATION_STYLE",
     "OPENALEX_MAILTO",
     "CROSSREF_MAILTO",
     "SEMANTIC_SCHOLAR_API_KEY",
+    "ENABLE_VN_LOCAL",
+    "ENABLE_DOAJ",
+    "CORE_API_KEY",
 )
+
+_SECRET_KEYS = ("SEMANTIC_SCHOLAR_API_KEY", "CORE_API_KEY")
 
 SIMILARITY_MIN = 0.2
 SIMILARITY_MAX = 0.9
+
+
+def _parse_threshold(raw_value: Any) -> Optional[float]:
+    """Parse and validate similarity threshold within [SIMILARITY_MIN, SIMILARITY_MAX]."""
+    if isinstance(raw_value, bool) or raw_value is None:
+        return None
+    try:
+        threshold = float(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if SIMILARITY_MIN <= threshold <= SIMILARITY_MAX:
+        return threshold
+    return None
 
 
 def _snapshot_env_defaults() -> Dict[str, Any]:
@@ -51,12 +71,16 @@ def compute_overrides(stored: Dict[str, Any]) -> Dict[str, Any]:
     overrides: Dict[str, Any] = dict(env)
 
     analysis = stored.get("analysisDefaults") or {}
-    try:
-        threshold = float(analysis.get("similarityThreshold"))
-        if SIMILARITY_MIN <= threshold <= SIMILARITY_MAX:
-            overrides["SIMILARITY_THRESHOLD"] = threshold
-    except (TypeError, ValueError):
-        pass
+    threshold = _parse_threshold(analysis.get("similarityThreshold"))
+    if threshold is not None:
+        overrides["SIMILARITY_THRESHOLD"] = threshold
+
+    ml_threshold = _parse_threshold(analysis.get("multilingualSimilarityThreshold"))
+    if ml_threshold is not None:
+        overrides["MULTILINGUAL_SIMILARITY_THRESHOLD"] = ml_threshold
+
+    if isinstance(analysis.get("multilingualNliEnabled"), bool):
+        overrides["MULTILINGUAL_NLI_ENABLED"] = analysis["multilingualNliEnabled"]
 
     style = str(analysis.get("citationStyle") or "UNKNOWN").upper()
     overrides["DEFAULT_CITATION_STYLE"] = style if style in ("APA", "IEEE", "UNKNOWN") else "UNKNOWN"
@@ -70,6 +94,16 @@ def compute_overrides(stored: Dict[str, Any]) -> Dict[str, Any]:
     s2_key = str(integrations.get("semanticScholarApiKey") or "").strip()
     if s2_key:
         overrides["SEMANTIC_SCHOLAR_API_KEY"] = s2_key
+
+    core_key = str(integrations.get("coreApiKey") or "").strip()
+    if core_key:
+        overrides["CORE_API_KEY"] = core_key
+
+    if isinstance(integrations.get("vnLocalEnabled"), bool):
+        overrides["ENABLE_VN_LOCAL"] = integrations["vnLocalEnabled"]
+
+    if isinstance(integrations.get("doajEnabled"), bool):
+        overrides["ENABLE_DOAJ"] = integrations["doajEnabled"]
 
     return overrides
 
@@ -102,8 +136,9 @@ def apply_runtime_settings(stored: Optional[Dict[str, Any]] = None) -> Dict[str,
         except Exception as exc:  # pragma: no cover - không để lỗi cấu hình làm hỏng API
             logger.warning("Pipeline reconfigure failed: %s", exc)
 
-    effective = {k: v for k, v in overrides.items() if k != "SEMANTIC_SCHOLAR_API_KEY"}
+    effective = {k: v for k, v in overrides.items() if k not in _SECRET_KEYS}
     effective["SEMANTIC_SCHOLAR_API_KEY_SET"] = bool(overrides.get("SEMANTIC_SCHOLAR_API_KEY"))
+    effective["CORE_API_KEY_SET"] = bool(overrides.get("CORE_API_KEY"))
     logger.info("Runtime settings applied: %s", effective)
     return effective
 
@@ -113,9 +148,14 @@ def get_effective_settings() -> Dict[str, Any]:
     cfg = get_settings()
     return {
         "similarityThreshold": cfg.SIMILARITY_THRESHOLD,
+        "multilingualSimilarityThreshold": cfg.MULTILINGUAL_SIMILARITY_THRESHOLD,
+        "multilingualNliEnabled": cfg.MULTILINGUAL_NLI_ENABLED,
         "citationStyle": cfg.DEFAULT_CITATION_STYLE,
         "mailto": cfg.OPENALEX_MAILTO,
         "semanticScholarKeySet": bool(cfg.SEMANTIC_SCHOLAR_API_KEY),
+        "vnLocalEnabled": cfg.ENABLE_VN_LOCAL,
+        "doajEnabled": cfg.ENABLE_DOAJ,
+        "coreKeySet": bool(cfg.CORE_API_KEY),
     }
 
 

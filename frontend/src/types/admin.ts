@@ -185,6 +185,8 @@ export interface SystemSettings {
   analysisDefaults: {
     similarityThreshold: number;
     citationStyle: 'APA' | 'IEEE' | 'UNKNOWN';
+    multilingualSimilarityThreshold?: number;
+    multilingualNliEnabled?: boolean;
   };
   notifications: {
     emailNotificationsEnabled: boolean;
@@ -197,6 +199,9 @@ export interface SystemSettings {
   integrations: {
     openAlexMailto: string;
     semanticScholarApiKey: string;
+    vnLocalEnabled?: boolean;
+    doajEnabled?: boolean;
+    coreApiKey?: string;
   };
 }
 

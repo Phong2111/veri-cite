@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+  <responseDate>2026-11-10T08:00:00Z</responseDate>
+  <request verb="ListRecords" metadataPrefix="oai_dc">https://vjol.info.vn/index.php/index/oai</request>
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:vjol.info.vn:article/41021</identifier>
+        <datestamp>2025-05-14T10:20:00Z</datestamp>
+        <setSpec>jcsce:ART</setSpec>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"
+                   xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title xml:lang="en">Applying Transformer Models for Vietnamese Legal Document Classification</dc:title>
+          <dc:title xml:lang="vi">Ứng dụng mô hình Transformer trong phân loại văn bản quy phạm pháp luật tiếng Việt</dc:title>
+          <dc:creator>Nguyễn Văn An</dc:creator>
+          <dc:creator>Trần Thị Bích Ngọc</dc:creator>
+          <dc:subject xml:lang="vi">Xử lý ngôn ngữ tự nhiên; Transformer; Văn bản pháp luật</dc:subject>
+          <dc:description xml:lang="vi">&lt;p&gt;Nghiên cứu đề xuất phương pháp phân loại tự động văn bản quy phạm pháp luật tiếng Việt sử dụng mô hình PhoBERT và đạt độ chính xác F1 là 92,4%.&lt;/p&gt;</dc:description>
+          <dc:publisher>Tạp chí Khoa học và Công nghệ Việt Nam</dc:publisher>
+          <dc:date>2024-09-15</dc:date>
+          <dc:identifier>https://vjol.info.vn/index.php/jst/article/view/41021</dc:identifier>
+          <dc:identifier>https://doi.org/10.31276/VJST.66(9).12-19</dc:identifier>
+          <dc:source>Tạp chí Khoa học và Công nghệ Việt Nam; Tập 66, Số 9 (2024); 12-19</dc:source>
+          <dc:language>vi</dc:language>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <record>
+      <header>
+        <identifier>oai:vjol.info.vn:article/41022</identifier>
+        <datestamp>2025-05-15T04:00:00Z</datestamp>
+        <setSpec>vje:ART</setSpec>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"
+                   xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title xml:lang="vi">Đánh giá tác động của chuyển đổi số đến hiệu quả giảng dạy đại học tại Đồng bằng sông Cửu Long</dc:title>
+          <dc:creator>Lê Hoàng Minh</dc:creator>
+          <dc:creator>Đặng Thu Hà</dc:creator>
+          <dc:description xml:lang="vi">Khảo sát 420 giảng viên tại các trường đại học cho thấy chuyển đổi số giúp cải thiện mức độ tương tác sinh viên.</dc:description>
+          <dc:date>2023</dc:date>
+          <dc:identifier>https://vjol.info.vn/index.php/vje/article/view/41022</dc:identifier>
+          <dc:source>Tạp chí Giáo dục; Số 23(4)</dc:source>
+          <dc:language>vi</dc:language>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <record>
+      <header status="deleted">
+        <identifier>oai:vjol.info.vn:article/99999</identifier>
+        <datestamp>2025-05-16T01:00:00Z</datestamp>
+      </header>
+    </record>
+    <resumptionToken completeListSize="250" cursor="0">vjol_token_page_2</resumptionToken>
+  </ListRecords>
+</OAI-PMH>

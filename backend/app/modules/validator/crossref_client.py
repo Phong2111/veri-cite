@@ -25,6 +25,10 @@ from backend.app.modules.validator.base import (
     AcademicAPIClient,
     ExternalPaperRecord,
 )
+from backend.app.modules.validator.client_helpers import (
+    quick_normalize_tokens,
+    token_overlap_score,
+)
 
 logger = get_logger(__name__)
 
@@ -326,19 +330,11 @@ class CrossRefClient(AcademicAPIClient):
 
     @staticmethod
     def _quick_normalize(text: str) -> set:
-        """Normalize title to token set for quick overlap scoring."""
-        text = re.sub(r"[^\w\s]", " ", text.lower())
-        tokens = set(text.split())
-        # Remove common stop words
-        stop = {"a", "an", "the", "of", "and", "in", "for", "to", "on", "with", "is", "at", "by"}
-        return tokens - stop
+        """Normalize title to diacritic-folded token set via shared helper."""
+        return quick_normalize_tokens(text)
 
     @staticmethod
     def _token_overlap(set_a: set, set_b: set) -> float:
         """Jaccard-like overlap between two token sets."""
-        if not set_a or not set_b:
-            return 0.0
-        intersection = set_a & set_b
-        union = set_a | set_b
-        return len(intersection) / len(union) if union else 0.0
+        return token_overlap_score(set_a, set_b)
 

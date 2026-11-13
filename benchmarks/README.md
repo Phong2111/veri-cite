@@ -102,3 +102,26 @@ Kết quả sau khi chạy được lưu tại `benchmarks/reports/`:
 - `decision_benchmark_report.md` & `decision_results.csv`: Kết quả suy luận luật Tầng 4.
 - `e2e_benchmark_report.md` & `e2e_results.csv`: Kết quả pipeline đầy đủ 4 tầng.
 - Biểu đồ phân tích: `confusion_matrix.png`, `precision_recall_f1.png`, `latency_breakdown.png`, `error_type_performance.png`.
+
+---
+
+## 5. Vietnamese & Bilingual Scholarly Benchmark (VJOL / OAI-PMH PoC)
+
+Bộ dữ liệu và script đánh giá tiếng Việt / song ngữ sử dụng dữ liệu OAI-PMH thực tế từ **VJOL**, **CTU Journal of Science**, **HCMCOU Journal of Science** kết hợp cùng mẫu tổng hợp kiểm soát lỗi (Type 1–4):
+
+```bash
+# 1. Thu thập siêu dữ liệu OAI-PMH 2.0 vào SQLite FTS5 local index (backend/data/vn_index.db):
+python -m benchmarks.scripts.harvest_vn_sources --sources vjol,ctu_js,ou_js --from 2023-01-01 --limit 50
+
+# 2. Sinh file PDF tiếng Việt & song ngữ (APA + IEEE, nhúng Unicode font DejaVuSans):
+python -m benchmarks.scripts.generate_vn_sample_pdfs
+
+# 3. Đánh giá E2E 4 tầng + đo độ trễ FTS5 + kiểm tra xuất PDF UTF-8:
+python -m benchmarks.scripts.evaluate_vn_benchmark --vn-db backend/data/vn_index.db --pdf-report-dir benchmarks/reports
+```
+
+Artifacts & dữ liệu liên quan:
+- `benchmarks/data/vn_citations_benchmark.json`: 16 mẫu chú giải (APA tiếng Việt + IEEE song ngữ Việt-Anh).
+- `benchmarks/raw_pdfs/vn_essay_sample.pdf` & `vn_en_bilingual_sample.pdf`: PDF mẫu có nhúng Unicode đầy đủ dấu.
+- `benchmarks/reports/vn_benchmark_results.json`: Kết quả F1/độ chính xác, độ trễ FTS5 và kiểm tra xuất PDF.
+

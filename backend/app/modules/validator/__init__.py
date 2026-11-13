@@ -8,6 +8,10 @@ from backend.app.modules.validator.base import (
 from backend.app.modules.validator.crossref_client import CrossRefClient
 from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
 from backend.app.modules.validator.openalex_client import OpenAlexClient
+from backend.app.modules.validator.vn_local_client import VNLocalClient
+from backend.app.modules.validator.doaj_client import DOAJClient
+from backend.app.modules.validator.core_client import COREClient
+from backend.app.modules.validator.oai_pmh_harvester import OAIPMHHarvester
 from backend.app.modules.validator.fuzzy_matcher import (
     FuzzyMatcher,
     MatchResult,
@@ -25,6 +29,10 @@ __all__ = [
     "CrossRefClient",
     "SemanticScholarClient",
     "OpenAlexClient",
+    "VNLocalClient",
+    "DOAJClient",
+    "COREClient",
+    "OAIPMHHarvester",
     "FuzzyMatcher",
     "MatchResult",
     "MetadataComparisonResult",
