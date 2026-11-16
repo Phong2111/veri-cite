@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "e2e_live",
   "metadata": {
-    "timestamp": "2026-10-30T03:34:07.800522+00:00",
+    "timestamp": "2026-11-16T08:26:56.771035+00:00",
     "split": "all",
     "verified_benchmark_samples": 300,
     "execution_mode": "LIVE EXTERNAL PROVIDER BENCHMARK",
@@ -17,32 +17,32 @@
     ],
     "data_provenance": "15 Synthetic PDFs + 0 Real arXiv papers (split=all); Verification resolved via Live Academic APIs",
     "limitations": "In offline replay mode, unrecorded papers return not found or unverified. Live mode is polite, rate-limited, and capped to avoid API exhaustion.",
-    "total_elapsed_sec": 367.94
+    "total_elapsed_sec": 478.46
   },
   "classification": {
     "total": 75,
-    "accuracy": 81.3,
-    "macro_precision": 78.2,
-    "macro_recall": 76.7,
-    "macro_f1": 77.2,
-    "weighted_f1": 80.8,
+    "accuracy": 90.7,
+    "macro_precision": 89.8,
+    "macro_recall": 88.9,
+    "macro_f1": 89.2,
+    "weighted_f1": 90.5,
     "per_class": {
       "VERIFIED": {
-        "precision": 66.7,
-        "recall": 53.3,
-        "f1_score": 59.3,
+        "precision": 85.7,
+        "recall": 80.0,
+        "f1_score": 82.8,
         "support": 15
       },
       "SUSPICIOUS": {
-        "precision": 77.4,
-        "recall": 80.0,
-        "f1_score": 78.7,
+        "precision": 92.9,
+        "recall": 86.7,
+        "f1_score": 89.7,
         "support": 30
       },
       "HALLUCINATED": {
-        "precision": 90.6,
-        "recall": 96.7,
-        "f1_score": 93.6,
+        "precision": 90.9,
+        "recall": 100.0,
+        "f1_score": 95.2,
         "support": 30
       },
       "UNVERIFIABLE": {
@@ -61,21 +61,21 @@
       ],
       "matrix": [
         [
-          8,
-          6,
+          12,
+          2,
           1,
           0
         ],
         [
-          4,
-          24,
+          2,
+          26,
           2,
           0
         ],
         [
           0,
-          1,
-          29,
+          0,
+          30,
           0
         ],
         [
@@ -87,381 +87,381 @@
       ]
     },
     "binary_defect": {
-      "accuracy": 85.3,
-      "precision": 88.9,
-      "recall": 93.3,
-      "f1_score": 91.0,
+      "accuracy": 93.3,
+      "precision": 95.1,
+      "recall": 96.7,
+      "f1_score": 95.9,
       "support": 75
     }
   },
   "latency": {
-    "avg_total_ms": 24529.49,
-    "median_total_ms": 21029.17,
-    "p95_total_ms": 53429.52,
+    "avg_total_ms": 31897.13,
+    "median_total_ms": 23134.49,
+    "p95_total_ms": 96197.06,
     "stage_breakdown_ms": {
-      "stage1_parser_avg_ms": 5.33,
-      "stage2_provider_avg_ms": 23264.47,
-      "stage3_similarity_avg_ms": 1259.21,
-      "stage4_decision_avg_ms": 0.48
+      "stage1_parser_avg_ms": 4.96,
+      "stage2_provider_avg_ms": 31079.77,
+      "stage3_similarity_avg_ms": 812.01,
+      "stage4_decision_avg_ms": 0.38
     }
   },
   "live_query_logs": [
     {
-      "timestamp": "2026-10-30T03:28:00.865000+00:00",
+      "timestamp": "2026-11-16T08:18:59.320315+00:00",
       "doc_id": "synthetic_essay_01.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.1706.03762"
     },
     {
-      "timestamp": "2026-10-30T03:28:05.963053+00:00",
+      "timestamp": "2026-11-16T08:19:02.243456+00:00",
       "doc_id": "synthetic_essay_01.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Attention Is All You Need Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:28:23.618149+00:00",
+      "timestamp": "2026-11-16T08:19:26.784736+00:00",
       "doc_id": "synthetic_essay_01.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.1706.03762"
     },
     {
-      "timestamp": "2026-10-30T03:28:24.621243+00:00",
+      "timestamp": "2026-11-16T08:19:27.787910+00:00",
       "doc_id": "synthetic_essay_01.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.1706.03762"
     },
     {
-      "timestamp": "2026-10-30T03:28:42.375525+00:00",
+      "timestamp": "2026-11-16T08:19:38.450845+00:00",
       "doc_id": "synthetic_essay_02.pdf",
       "ref_id": "1",
       "query": "10.1109/CVPR.2016.90"
     },
     {
-      "timestamp": "2026-10-30T03:28:44.437771+00:00",
+      "timestamp": "2026-11-16T08:19:41.608212+00:00",
       "doc_id": "synthetic_essay_02.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Deep Residual Learning for Image Recognition Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:29:00.859952+00:00",
+      "timestamp": "2026-11-16T08:20:00.434834+00:00",
       "doc_id": "synthetic_essay_02.pdf",
       "ref_id": "3",
       "query": "10.1109/CVPR.2016.90"
     },
     {
-      "timestamp": "2026-10-30T03:29:01.861888+00:00",
+      "timestamp": "2026-11-16T08:20:01.438549+00:00",
       "doc_id": "synthetic_essay_02.pdf",
       "ref_id": "4",
       "query": "10.1109/CVPR.2016.90"
     },
     {
-      "timestamp": "2026-10-30T03:29:02.869869+00:00",
+      "timestamp": "2026-11-16T08:20:02.664359+00:00",
       "doc_id": "synthetic_essay_03.pdf",
       "ref_id": "1",
       "query": "10.18653/v1/N19-1423"
     },
     {
-      "timestamp": "2026-10-30T03:29:05.056030+00:00",
+      "timestamp": "2026-11-16T08:20:05.977984+00:00",
       "doc_id": "synthetic_essay_03.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and BERT Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:29:21.146377+00:00",
+      "timestamp": "2026-11-16T08:20:26.007065+00:00",
       "doc_id": "synthetic_essay_03.pdf",
       "ref_id": "3",
       "query": "10.18653/v1/N19-1423"
     },
     {
-      "timestamp": "2026-10-30T03:29:22.147871+00:00",
+      "timestamp": "2026-11-16T08:20:27.010921+00:00",
       "doc_id": "synthetic_essay_03.pdf",
       "ref_id": "4",
       "query": "10.18653/v1/N19-1423"
     },
     {
-      "timestamp": "2026-10-30T03:29:23.155690+00:00",
+      "timestamp": "2026-11-16T08:20:28.096420+00:00",
       "doc_id": "synthetic_essay_04.pdf",
       "ref_id": "1",
       "query": "10.5555/2643634.2643666"
     },
     {
-      "timestamp": "2026-10-30T03:29:45.376009+00:00",
+      "timestamp": "2026-11-16T08:21:25.880284+00:00",
       "doc_id": "synthetic_essay_04.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Raft Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:29:59.279937+00:00",
+      "timestamp": "2026-11-16T08:21:44.197433+00:00",
       "doc_id": "synthetic_essay_04.pdf",
       "ref_id": "3",
       "query": "10.5555/2643634.2643666"
     },
     {
-      "timestamp": "2026-10-30T03:30:15.575779+00:00",
+      "timestamp": "2026-11-16T08:22:03.274396+00:00",
       "doc_id": "synthetic_essay_04.pdf",
       "ref_id": "4",
       "query": "10.5555/2643634.2643666"
     },
     {
-      "timestamp": "2026-10-30T03:30:16.583381+00:00",
+      "timestamp": "2026-11-16T08:22:04.292825+00:00",
       "doc_id": "synthetic_essay_05.pdf",
       "ref_id": "1",
       "query": "10.1145/2491245"
     },
     {
-      "timestamp": "2026-10-30T03:30:18.688828+00:00",
+      "timestamp": "2026-11-16T08:22:06.420468+00:00",
       "doc_id": "synthetic_essay_05.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Spanner Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:30:35.313676+00:00",
+      "timestamp": "2026-11-16T08:22:19.931194+00:00",
       "doc_id": "synthetic_essay_05.pdf",
       "ref_id": "3",
       "query": "10.1145/2491245"
     },
     {
-      "timestamp": "2026-10-30T03:30:36.319394+00:00",
+      "timestamp": "2026-11-16T08:22:20.935888+00:00",
       "doc_id": "synthetic_essay_05.pdf",
       "ref_id": "4",
       "query": "10.1145/2491245"
     },
     {
-      "timestamp": "2026-10-30T03:30:37.615996+00:00",
+      "timestamp": "2026-11-16T08:22:22.129975+00:00",
       "doc_id": "synthetic_essay_06.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.1412.6980"
     },
     {
-      "timestamp": "2026-10-30T03:30:41.651501+00:00",
+      "timestamp": "2026-11-16T08:22:24.305533+00:00",
       "doc_id": "synthetic_essay_06.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Adam Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:30:57.051710+00:00",
+      "timestamp": "2026-11-16T08:22:43.060411+00:00",
       "doc_id": "synthetic_essay_06.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.1412.6980"
     },
     {
-      "timestamp": "2026-10-30T03:30:58.055347+00:00",
+      "timestamp": "2026-11-16T08:22:44.064682+00:00",
       "doc_id": "synthetic_essay_06.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.1412.6980"
     },
     {
-      "timestamp": "2026-10-30T03:30:59.217762+00:00",
+      "timestamp": "2026-11-16T08:22:45.263219+00:00",
       "doc_id": "synthetic_essay_07.pdf",
       "ref_id": "1",
       "query": "10.1145/3422622"
     },
     {
-      "timestamp": "2026-10-30T03:31:01.294844+00:00",
+      "timestamp": "2026-11-16T08:22:47.209316+00:00",
       "doc_id": "synthetic_essay_07.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Generative Adversarial Networks Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:31:18.572990+00:00",
+      "timestamp": "2026-11-16T08:23:05.311198+00:00",
       "doc_id": "synthetic_essay_07.pdf",
       "ref_id": "3",
       "query": "10.1145/3422622"
     },
     {
-      "timestamp": "2026-10-30T03:31:19.575725+00:00",
+      "timestamp": "2026-11-16T08:23:06.315225+00:00",
       "doc_id": "synthetic_essay_07.pdf",
       "ref_id": "4",
       "query": "10.1145/3422622"
     },
     {
-      "timestamp": "2026-10-30T03:31:21.016962+00:00",
+      "timestamp": "2026-11-16T08:23:07.540978+00:00",
       "doc_id": "synthetic_essay_08.pdf",
       "ref_id": "1",
       "query": "10.1038/nature16961"
     },
     {
-      "timestamp": "2026-10-30T03:31:23.265196+00:00",
+      "timestamp": "2026-11-16T08:23:26.482071+00:00",
       "doc_id": "synthetic_essay_08.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Mastering the Game of Go with Deep Neural Networks and Tree Search Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:31:38.974869+00:00",
+      "timestamp": "2026-11-16T08:23:44.156650+00:00",
       "doc_id": "synthetic_essay_08.pdf",
       "ref_id": "3",
       "query": "10.1038/nature16961"
     },
     {
-      "timestamp": "2026-10-30T03:31:39.977210+00:00",
+      "timestamp": "2026-11-16T08:24:00.192616+00:00",
       "doc_id": "synthetic_essay_08.pdf",
       "ref_id": "4",
       "query": "10.1038/nature16961"
     },
     {
-      "timestamp": "2026-10-30T03:31:40.985048+00:00",
+      "timestamp": "2026-11-16T08:24:13.237515+00:00",
       "doc_id": "synthetic_essay_09.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.1301.3781"
     },
     {
-      "timestamp": "2026-10-30T03:31:44.682900+00:00",
+      "timestamp": "2026-11-16T08:24:14.241090+00:00",
       "doc_id": "synthetic_essay_09.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Efficient Estimation of Word Representations in Vector Space Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:31:59.907498+00:00",
+      "timestamp": "2026-11-16T08:24:35.068112+00:00",
       "doc_id": "synthetic_essay_09.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.1301.3781"
     },
     {
-      "timestamp": "2026-10-30T03:32:00.909475+00:00",
+      "timestamp": "2026-11-16T08:24:36.071821+00:00",
       "doc_id": "synthetic_essay_09.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.1301.3781"
     },
     {
-      "timestamp": "2026-10-30T03:32:02.141665+00:00",
+      "timestamp": "2026-11-16T08:24:37.200531+00:00",
       "doc_id": "synthetic_essay_10.pdf",
       "ref_id": "1",
       "query": "10.1145/3065386"
     },
     {
-      "timestamp": "2026-10-30T03:32:04.214997+00:00",
+      "timestamp": "2026-11-16T08:24:39.216872+00:00",
       "doc_id": "synthetic_essay_10.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and ImageNet Classification with Deep Convolutional Neural Networks Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:32:20.667676+00:00",
+      "timestamp": "2026-11-16T08:25:13.262834+00:00",
       "doc_id": "synthetic_essay_10.pdf",
       "ref_id": "3",
       "query": "10.1145/3065386"
     },
     {
-      "timestamp": "2026-10-30T03:32:21.669390+00:00",
+      "timestamp": "2026-11-16T08:25:14.265667+00:00",
       "doc_id": "synthetic_essay_10.pdf",
       "ref_id": "4",
       "query": "10.1145/3065386"
     },
     {
-      "timestamp": "2026-10-30T03:32:22.978491+00:00",
+      "timestamp": "2026-11-16T08:25:15.522699+00:00",
       "doc_id": "synthetic_essay_11.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.2106.09685"
     },
     {
-      "timestamp": "2026-10-30T03:32:26.646420+00:00",
+      "timestamp": "2026-11-16T08:25:17.570962+00:00",
       "doc_id": "synthetic_essay_11.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and LoRA Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:32:41.328344+00:00",
+      "timestamp": "2026-11-16T08:25:35.184845+00:00",
       "doc_id": "synthetic_essay_11.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.2106.09685"
     },
     {
-      "timestamp": "2026-10-30T03:32:42.330788+00:00",
+      "timestamp": "2026-11-16T08:25:36.190278+00:00",
       "doc_id": "synthetic_essay_11.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.2106.09685"
     },
     {
-      "timestamp": "2026-10-30T03:32:43.507366+00:00",
+      "timestamp": "2026-11-16T08:25:37.471888+00:00",
       "doc_id": "synthetic_essay_12.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.2205.14135"
     },
     {
-      "timestamp": "2026-10-30T03:32:47.172746+00:00",
+      "timestamp": "2026-11-16T08:25:39.308946+00:00",
       "doc_id": "synthetic_essay_12.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and FlashAttention Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:33:02.933541+00:00",
+      "timestamp": "2026-11-16T08:25:50.024453+00:00",
       "doc_id": "synthetic_essay_12.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.2205.14135"
     },
     {
-      "timestamp": "2026-10-30T03:33:03.936793+00:00",
+      "timestamp": "2026-11-16T08:25:51.028488+00:00",
       "doc_id": "synthetic_essay_12.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.2205.14135"
     },
     {
-      "timestamp": "2026-10-30T03:33:05.231595+00:00",
+      "timestamp": "2026-11-16T08:25:52.330964+00:00",
       "doc_id": "synthetic_essay_13.pdf",
       "ref_id": "1",
       "query": "10.48550/arXiv.2005.14165"
     },
     {
-      "timestamp": "2026-10-30T03:33:09.511608+00:00",
+      "timestamp": "2026-11-16T08:25:54.333326+00:00",
       "doc_id": "synthetic_essay_13.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Language Models are Few-Shot Learners Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:33:26.262405+00:00",
+      "timestamp": "2026-11-16T08:26:10.112283+00:00",
       "doc_id": "synthetic_essay_13.pdf",
       "ref_id": "3",
       "query": "10.48550/arXiv.2005.14165"
     },
     {
-      "timestamp": "2026-10-30T03:33:27.267684+00:00",
+      "timestamp": "2026-11-16T08:26:11.117212+00:00",
       "doc_id": "synthetic_essay_13.pdf",
       "ref_id": "4",
       "query": "10.48550/arXiv.2005.14165"
     },
     {
-      "timestamp": "2026-10-30T03:33:28.453535+00:00",
+      "timestamp": "2026-11-16T08:26:12.363581+00:00",
       "doc_id": "synthetic_essay_14.pdf",
       "ref_id": "1",
       "query": "10.1109/ICCV48922.2021.00986"
     },
     {
-      "timestamp": "2026-10-30T03:33:30.545357+00:00",
+      "timestamp": "2026-11-16T08:26:15.436808+00:00",
       "doc_id": "synthetic_essay_14.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and Swin Transformer Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:33:46.583946+00:00",
+      "timestamp": "2026-11-16T08:26:33.068284+00:00",
       "doc_id": "synthetic_essay_14.pdf",
       "ref_id": "3",
       "query": "10.1109/ICCV48922.2021.00986"
     },
     {
-      "timestamp": "2026-10-30T03:33:47.585969+00:00",
+      "timestamp": "2026-11-16T08:26:34.072126+00:00",
       "doc_id": "synthetic_essay_14.pdf",
       "ref_id": "4",
       "query": "10.1109/ICCV48922.2021.00986"
     },
     {
-      "timestamp": "2026-10-30T03:33:48.592283+00:00",
+      "timestamp": "2026-11-16T08:26:35.333749+00:00",
       "doc_id": "synthetic_essay_15.pdf",
       "ref_id": "1",
       "query": "10.1145/1327452.1327492"
     },
     {
-      "timestamp": "2026-10-30T03:33:50.742501+00:00",
+      "timestamp": "2026-11-16T08:26:37.433378+00:00",
       "doc_id": "synthetic_essay_15.pdf",
       "ref_id": "2",
       "query": "Quantum Neural Mechanics and MapReduce Dynamics"
     },
     {
-      "timestamp": "2026-10-30T03:34:06.670252+00:00",
+      "timestamp": "2026-11-16T08:26:55.539132+00:00",
       "doc_id": "synthetic_essay_15.pdf",
       "ref_id": "3",
       "query": "10.1145/1327452.1327492"
     },
     {
-      "timestamp": "2026-10-30T03:34:07.672413+00:00",
+      "timestamp": "2026-11-16T08:26:56.543880+00:00",
       "doc_id": "synthetic_essay_15.pdf",
       "ref_id": "4",
       "query": "10.1145/1327452.1327492"
@@ -472,211 +472,211 @@
       "file_idx": 1,
       "document_id": "synthetic_essay_01.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 63.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 8.76,
-      "t_stage2_provider_ms": 24759.96,
-      "t_stage3_similarity_ms": 16741.63,
-      "t_stage4_decision_ms": 0.63,
-      "t_e2e_total_ms": 41510.97
+      "t_stage1_parser_ms": 7.74,
+      "t_stage2_provider_ms": 29472.71,
+      "t_stage3_similarity_ms": 9648.2,
+      "t_stage4_decision_ms": 0.42,
+      "t_e2e_total_ms": 39129.08
     },
     {
       "file_idx": 2,
       "document_id": "synthetic_essay_02.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 58.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 8.16,
-      "t_stage2_provider_ms": 20488.21,
-      "t_stage3_similarity_ms": 0.04,
-      "t_stage4_decision_ms": 0.47,
-      "t_e2e_total_ms": 20496.88
+      "t_stage1_parser_ms": 8.97,
+      "t_stage2_provider_ms": 23991.38,
+      "t_stage3_similarity_ms": 215.84,
+      "t_stage4_decision_ms": 0.54,
+      "t_e2e_total_ms": 24216.72
     },
     {
       "file_idx": 3,
       "document_id": "synthetic_essay_03.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 58.0,
+      "score": 63.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 5.46,
-      "t_stage2_provider_ms": 20279.76,
-      "t_stage3_similarity_ms": 0.02,
-      "t_stage4_decision_ms": 0.31,
-      "t_e2e_total_ms": 20285.55
+      "t_stage1_parser_ms": 5.68,
+      "t_stage2_provider_ms": 25349.51,
+      "t_stage3_similarity_ms": 78.4,
+      "t_stage4_decision_ms": 0.27,
+      "t_e2e_total_ms": 25433.85
     },
     {
       "file_idx": 4,
       "document_id": "synthetic_essay_04.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 57.0,
+      "score": 72.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 5.73,
-      "t_stage2_provider_ms": 53423.48,
-      "t_stage3_similarity_ms": 0.02,
-      "t_stage4_decision_ms": 0.29,
-      "t_e2e_total_ms": 53429.52
+      "t_stage1_parser_ms": 3.77,
+      "t_stage2_provider_ms": 96193.08,
+      "t_stage3_similarity_ms": 0.01,
+      "t_stage4_decision_ms": 0.2,
+      "t_e2e_total_ms": 96197.06
     },
     {
       "file_idx": 5,
       "document_id": "synthetic_essay_05.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 73.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 3.77,
-      "t_stage2_provider_ms": 20742.15,
-      "t_stage3_similarity_ms": 282.62,
-      "t_stage4_decision_ms": 0.63,
-      "t_e2e_total_ms": 21029.17
+      "t_stage1_parser_ms": 3.12,
+      "t_stage2_provider_ms": 17647.77,
+      "t_stage3_similarity_ms": 183.08,
+      "t_stage4_decision_ms": 0.46,
+      "t_e2e_total_ms": 17834.44
     },
     {
       "file_idx": 6,
       "document_id": "synthetic_essay_06.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 7.06,
-      "t_stage2_provider_ms": 21442.32,
-      "t_stage3_similarity_ms": 153.58,
-      "t_stage4_decision_ms": 0.6,
-      "t_e2e_total_ms": 21603.56
+      "t_stage1_parser_ms": 5.51,
+      "t_stage2_provider_ms": 22938.38,
+      "t_stage3_similarity_ms": 190.29,
+      "t_stage4_decision_ms": 0.31,
+      "t_e2e_total_ms": 23134.49
     },
     {
       "file_idx": 7,
       "document_id": "synthetic_essay_07.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 68.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 4.91,
-      "t_stage2_provider_ms": 21362.86,
-      "t_stage3_similarity_ms": 430.27,
-      "t_stage4_decision_ms": 0.75,
-      "t_e2e_total_ms": 21798.8
+      "t_stage1_parser_ms": 4.13,
+      "t_stage2_provider_ms": 22055.62,
+      "t_stage3_similarity_ms": 216.16,
+      "t_stage4_decision_ms": 0.52,
+      "t_e2e_total_ms": 22276.43
     },
     {
       "file_idx": 8,
       "document_id": "synthetic_essay_08.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 58.0,
+      "score": 73.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 5.16,
-      "t_stage2_provider_ms": 19963.57,
-      "t_stage3_similarity_ms": 0.02,
-      "t_stage4_decision_ms": 0.29,
-      "t_e2e_total_ms": 19969.03
+      "t_stage1_parser_ms": 5.35,
+      "t_stage2_provider_ms": 65693.53,
+      "t_stage3_similarity_ms": 0.01,
+      "t_stage4_decision_ms": 0.22,
+      "t_e2e_total_ms": 65699.11
     },
     {
       "file_idx": 9,
       "document_id": "synthetic_essay_09.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 3.83,
-      "t_stage2_provider_ms": 20927.48,
-      "t_stage3_similarity_ms": 224.2,
-      "t_stage4_decision_ms": 0.64,
-      "t_e2e_total_ms": 21156.15
+      "t_stage1_parser_ms": 3.13,
+      "t_stage2_provider_ms": 23836.96,
+      "t_stage3_similarity_ms": 121.34,
+      "t_stage4_decision_ms": 0.45,
+      "t_e2e_total_ms": 23961.88
     },
     {
       "file_idx": 10,
       "document_id": "synthetic_essay_10.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 45.0,
-      "verdict": "REJECT",
+      "score": 68.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 4.61,
-      "t_stage2_provider_ms": 20529.1,
-      "t_stage3_similarity_ms": 302.3,
-      "t_stage4_decision_ms": 0.62,
-      "t_e2e_total_ms": 20836.63
+      "t_stage1_parser_ms": 4.21,
+      "t_stage2_provider_ms": 38068.71,
+      "t_stage3_similarity_ms": 247.06,
+      "t_stage4_decision_ms": 0.48,
+      "t_e2e_total_ms": 38320.46
     },
     {
       "file_idx": 11,
       "document_id": "synthetic_essay_11.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 4.67,
-      "t_stage2_provider_ms": 20355.17,
-      "t_stage3_similarity_ms": 168.72,
-      "t_stage4_decision_ms": 0.38,
-      "t_e2e_total_ms": 20528.94
+      "t_stage1_parser_ms": 5.47,
+      "t_stage2_provider_ms": 21671.94,
+      "t_stage3_similarity_ms": 272.54,
+      "t_stage4_decision_ms": 0.32,
+      "t_e2e_total_ms": 21950.26
     },
     {
       "file_idx": 12,
       "document_id": "synthetic_essay_12.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 4.04,
-      "t_stage2_provider_ms": 21432.83,
-      "t_stage3_similarity_ms": 286.47,
-      "t_stage4_decision_ms": 0.41,
-      "t_e2e_total_ms": 21723.75
+      "t_stage1_parser_ms": 4.03,
+      "t_stage2_provider_ms": 14560.69,
+      "t_stage3_similarity_ms": 293.06,
+      "t_stage4_decision_ms": 0.38,
+      "t_e2e_total_ms": 14858.16
     },
     {
       "file_idx": 13,
       "document_id": "synthetic_essay_13.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 68.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 4.55,
-      "t_stage2_provider_ms": 23043.79,
-      "t_stage3_similarity_ms": 172.15,
-      "t_stage4_decision_ms": 0.54,
-      "t_e2e_total_ms": 23221.03
+      "t_stage1_parser_ms": 4.82,
+      "t_stage2_provider_ms": 19791.31,
+      "t_stage3_similarity_ms": 236.94,
+      "t_stage4_decision_ms": 0.35,
+      "t_e2e_total_ms": 20033.43
     },
     {
       "file_idx": 14,
       "document_id": "synthetic_essay_14.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 58.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 5.52,
-      "t_stage2_provider_ms": 20134.25,
-      "t_stage3_similarity_ms": 0.02,
-      "t_stage4_decision_ms": 0.29,
-      "t_e2e_total_ms": 20140.08
+      "t_stage1_parser_ms": 4.24,
+      "t_stage2_provider_ms": 22711.6,
+      "t_stage3_similarity_ms": 253.98,
+      "t_stage4_decision_ms": 0.37,
+      "t_e2e_total_ms": 22970.19
     },
     {
       "file_idx": 15,
       "document_id": "synthetic_essay_15.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 68.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 3.73,
-      "t_stage2_provider_ms": 20082.07,
-      "t_stage3_similarity_ms": 126.12,
-      "t_stage4_decision_ms": 0.39,
-      "t_e2e_total_ms": 20212.31
+      "t_stage1_parser_ms": 4.22,
+      "t_stage2_provider_ms": 22213.41,
+      "t_stage3_similarity_ms": 223.29,
+      "t_stage4_decision_ms": 0.43,
+      "t_e2e_total_ms": 22441.35
     }
   ]
 }

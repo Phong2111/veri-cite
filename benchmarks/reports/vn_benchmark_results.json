@@ -1,13 +1,13 @@
 {
-  "vn_index_total_records": 250,
+  "vn_index_total_records": 11,
   "similarity_backend": "offline_lexical_diacritic_stub",
   "unverified_mapped_to_hallucinated_per_benchmark_eval": true,
   "routing_vi_first_source": "vjol_local",
   "fts5_latency_ms": {
     "queries": 7,
     "hits": 7,
-    "mean": 2.564,
-    "p95": 3.262
+    "mean": 1.978,
+    "p95": 2.413
   },
   "extraction": {
     "vn_en_bilingual_sample.pdf": {
@@ -19,9 +19,9 @@
     },
     "vn_essay_sample.pdf": {
       "diacritic_ok": true,
-      "references_parsed": 9,
+      "references_parsed": 16,
       "ghost_warnings": 1,
-      "orphans_flagged": 1,
+      "orphans_flagged": 8,
       "subgroup_header_leaked": false
     }
   },
@@ -164,7 +164,7 @@
       "api_source": "vjol_local",
       "rule_id": "RULE_07_VERIFIED",
       "nli_label": null,
-      "similarity": 0.8745
+      "similarity": 0.7075
     },
     {
       "citation_id": "VN_SYN_05",
@@ -207,25 +207,25 @@
     {
       "document": "vn_en_bilingual_sample.pdf",
       "mode": "summary",
-      "bytes": 139807,
+      "bytes": 139638,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_en_bilingual_sample.pdf",
       "mode": "full",
-      "bytes": 170242,
+      "bytes": 170240,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_essay_sample.pdf",
       "mode": "summary",
-      "bytes": 154563,
+      "bytes": 171101,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_essay_sample.pdf",
       "mode": "full",
-      "bytes": 180479,
+      "bytes": 206213,
       "has_vietnamese_diacritics": true
     }
   ]

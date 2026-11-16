@@ -1036,8 +1036,15 @@ class EndToEndBenchmark:
             from unittest.mock import MagicMock
             mock_cache = MagicMock()
             mock_cache.get.return_value = None
+            offline_settings = self.settings.model_copy(
+                update={
+                    "ENABLE_VN_LOCAL": False,
+                    "ENABLE_DOAJ": False,
+                    "ENABLE_CORE": False,
+                }
+            )
             self.verification_service = VerificationService(
-                settings=self.settings,
+                settings=offline_settings,
                 cache_manager=mock_cache,
                 crossref=replay_client,
                 semantic_scholar=replay_client,
@@ -1132,16 +1139,17 @@ class EndToEndBenchmark:
                     ]
                     if claim_texts:
                         claim = max(claim_texts, key=len)
-                        s_res = self.pipeline.similarity_checker.compute_similarity(claim, v_res.abstract_text)
+                        s_res = self.pipeline.similarity_checker.compute_similarity_chunked(
+                            claim, v_res.abstract_text
+                        )
                         similarity_results[ref.ref_id] = s_res
                         if (
                             self.pipeline.nli_checker
-                            and self.pipeline.similarity_checker._threshold_low
-                            <= s_res.similarity_score
-                            < self.pipeline.similarity_checker._threshold_high
+                            and s_res.similarity_score >= self.pipeline.similarity_checker._threshold_low
                         ):
                             n_res = self.pipeline.nli_checker.check_entailment(
-                                premise=v_res.abstract_text, hypothesis=claim
+                                premise=s_res.best_matching_chunk or v_res.abstract_text,
+                                hypothesis=claim,
                             )
                             nli_results[ref.ref_id] = n_res
             t_stage3_ms = (time.perf_counter() - t0) * 1000.0

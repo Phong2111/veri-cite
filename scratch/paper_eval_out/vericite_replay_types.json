@@ -16,9 +16,9 @@
     },
     "TYPE_3_CONTEXT_MISMATCH": {
       "n": 15,
-      "strict_type_correct": 14,
+      "strict_type_correct": 15,
       "flagged_as_any_defect": 15,
-      "strict_rate": 93.3
+      "strict_rate": 100.0
     },
     "TYPE_4_GHOST_CITATION": {
       "n": 15,
@@ -29,8 +29,8 @@
   },
   "verified_control": {
     "n": 15,
-    "correct": 14,
-    "false_positives": 1
+    "correct": 15,
+    "false_positives": 0
   },
   "items": [
     {
@@ -517,9 +517,9 @@
       "document_id": "synthetic_essay_13.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_13.pdf",
@@ -543,7 +543,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_13.pdf",

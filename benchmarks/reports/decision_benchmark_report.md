@@ -2,7 +2,7 @@
 
 **Chế độ Benchmark:** `Mode 2: Decision Rule Engine`  
 **Phân tập Đánh giá (Split):** `ALL`  
-**Ngày thực nghiệm:** 2026-10-28T04:05:53.738134+00:00  
+**Ngày thực nghiệm:** 2026-11-16T08:17:42.371674+00:00  
 **Tổng số mẫu kiểm thử:** 85 fixtures  
 **Nguồn gốc dữ liệu (Provenance):** 85 Pre-recorded & Frozen Fixtures (split=all; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)  
 **Giới hạn thực nghiệm:** Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.  

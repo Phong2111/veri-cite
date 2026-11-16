@@ -4,9 +4,9 @@
   "per_type": {
     "TYPE_1_FABRICATED": {
       "n": 15,
-      "strict_type_correct": 14,
+      "strict_type_correct": 15,
       "flagged_as_any_defect": 15,
-      "strict_rate": 93.3
+      "strict_rate": 100.0
     },
     "TYPE_2_METADATA_MISMATCH": {
       "n": 15,
@@ -16,9 +16,9 @@
     },
     "TYPE_3_CONTEXT_MISMATCH": {
       "n": 15,
-      "strict_type_correct": 4,
-      "flagged_as_any_defect": 11,
-      "strict_rate": 26.7
+      "strict_type_correct": 12,
+      "flagged_as_any_defect": 13,
+      "strict_rate": 80.0
     },
     "TYPE_4_GHOST_CITATION": {
       "n": 15,
@@ -29,8 +29,8 @@
   },
   "verified_control": {
     "n": 15,
-    "correct": 8,
-    "false_positives": 7
+    "correct": 12,
+    "false_positives": 3
   },
   "items": [
     {
@@ -39,7 +39,7 @@
       "gt_label": "VERIFIED",
       "pred_label": "SUSPICIOUS",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_01.pdf",
@@ -63,7 +63,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_01.pdf",
@@ -101,9 +101,9 @@
       "document_id": "synthetic_essay_02.pdf",
       "marker": "[4]",
       "gt_label": "SUSPICIOUS",
-      "pred_label": "VERIFIED",
+      "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "NONE"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_02.pdf",
@@ -117,9 +117,9 @@
       "document_id": "synthetic_essay_03.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "VERIFIED",
+      "pred_label": "SUSPICIOUS",
       "gt_type": "NONE",
-      "pred_type": "NONE"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_03.pdf",
@@ -141,9 +141,9 @@
       "document_id": "synthetic_essay_03.pdf",
       "marker": "[4]",
       "gt_label": "SUSPICIOUS",
-      "pred_label": "VERIFIED",
+      "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "NONE"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_03.pdf",
@@ -197,9 +197,9 @@
       "document_id": "synthetic_essay_05.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_05.pdf",
@@ -221,9 +221,9 @@
       "document_id": "synthetic_essay_05.pdf",
       "marker": "[4]",
       "gt_label": "SUSPICIOUS",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_05.pdf",
@@ -277,9 +277,9 @@
       "document_id": "synthetic_essay_07.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_07.pdf",
@@ -303,7 +303,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_07.pdf",
@@ -397,17 +397,17 @@
       "document_id": "synthetic_essay_10.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_10.pdf",
       "marker": "[2]",
       "gt_label": "HALLUCINATED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "HALLUCINATED",
       "gt_type": "TYPE_1_FABRICATED",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_1_FABRICATED"
     },
     {
       "document_id": "synthetic_essay_10.pdf",
@@ -423,7 +423,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_10.pdf",
@@ -517,9 +517,9 @@
       "document_id": "synthetic_essay_13.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_13.pdf",
@@ -543,7 +543,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_13.pdf",
@@ -581,9 +581,9 @@
       "document_id": "synthetic_essay_14.pdf",
       "marker": "[4]",
       "gt_label": "SUSPICIOUS",
-      "pred_label": "VERIFIED",
+      "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "NONE"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_14.pdf",
@@ -597,9 +597,9 @@
       "document_id": "synthetic_essay_15.pdf",
       "marker": "[1]",
       "gt_label": "VERIFIED",
-      "pred_label": "SUSPICIOUS",
+      "pred_label": "VERIFIED",
       "gt_type": "NONE",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "NONE"
     },
     {
       "document_id": "synthetic_essay_15.pdf",
@@ -623,7 +623,7 @@
       "gt_label": "SUSPICIOUS",
       "pred_label": "SUSPICIOUS",
       "gt_type": "TYPE_3_CONTEXT_MISMATCH",
-      "pred_type": "TYPE_2_METADATA_MISMATCH"
+      "pred_type": "TYPE_3_CONTEXT_MISMATCH"
     },
     {
       "document_id": "synthetic_essay_15.pdf",
