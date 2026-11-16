@@ -59,7 +59,7 @@ APA_AUTHOR_LINE_START_RE = re.compile(
 )
 
 APA_TITLE_VENUE_SPLIT_RE = re.compile(
-    rf"^(.*?)(?<!\b[{LATIN_UPPER_CHARS}])\.\s+([{LATIN_UPPER_CHARS}].*)$"
+    rf"^(.*?)(?<!\b[{LATIN_UPPER_CHARS}])\.\s+((?:[{LATIN_UPPER_CHARS}]|arXiv\b).*)$"
 )
 
 DOT_NUMBERED_START_RE = re.compile(

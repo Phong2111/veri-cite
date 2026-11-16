@@ -179,8 +179,8 @@ class PDFExtractor:
         # Bước 3: Phân tách phân vùng Thân bài (body) và References
         body_text, ref_text, has_ref = self._split_references_section(full_text)
 
-        # Nhận diện sơ bộ phong cách trích dẫn trong văn bản
-        detected_style = self._detect_citation_style(ref_text if has_ref else full_text)
+        # Nhận diện sơ bộ phong cách trích dẫn trong văn bản (xét cả References lẫn Body để tránh lệch Springer LNCS)
+        detected_style = self._detect_citation_style(ref_text if has_ref else full_text, body_text=body_text)
 
         metadata = {
             "title": doc.metadata.get("title") if doc.metadata else None,
@@ -301,6 +301,14 @@ class PDFExtractor:
         body_text = full_text[:header_start].strip()
         ref_text = full_text[header_end:].strip()
 
+        # Truncate any trailing Appendix / Supplementary section after References
+        appendix_match = re.search(
+            r"(?:\n\s*(?:APPENDIX|APPENDICES|SUPPLEMENTARY\s+MATERIALS?|Appendix(?:\s+[A-Z0-9]+)?)\s*(?:\n|:|$)|\n\s*A\s*\n\s*[A-Z][a-z]+(?:\s+[A-Za-z\-]+){1,8}\s*\n)",
+            ref_text,
+        )
+        if appendix_match and appendix_match.start() > 100:
+            ref_text = ref_text[: appendix_match.start()].strip()
+
         # Kiểm tra xem phần sau header có thực sự chứa các dòng trích dẫn không
         # Ví dụ có chứa các mẫu [1] hoặc Tên (Năm)
         has_citations = bool(
@@ -310,17 +318,25 @@ class PDFExtractor:
 
         return body_text, ref_text, has_citations
 
-    def _detect_citation_style(self, text: str) -> CitationStyle:
+    def _detect_citation_style(self, text: str, body_text: str = "") -> CitationStyle:
         """
         Thống kê các dấu hiệu đặc trưng để nhận diện chuẩn trích dẫn (IEEE vs APA).
         """
         ieee_markers = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
-        apa_markers = len(APA_INTEXT_MARKER_RE.findall(text))
+        dot_num_markers = len(re.findall(r"(?:^|\n)\s*\d{1,3}\.\s+[A-Z\u00C0-\u024F\u1E00-\u1EFF]", text))
+        body_ieee_brackets = len(re.findall(r"\[[1-9]\d*(?:\s*[-–,;]\s*[1-9]\d*)*\]", body_text)) if body_text else 0
+        apa_markers = len(APA_INTEXT_MARKER_RE.findall(body_text or text))
+        # Also count AAAI/Natbib space-separated parenthetical citations: (Zhao et al. 2025)
+        apa_space_markers = len(re.findall(r"\([A-Z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s\.\-&]{1,80}?\s+(?:19|20)\d{2}[a-z]?\)", body_text or text))
         apa_ref_markers = len(APA_REF_LINE_MARKER_RE.findall(text))
+        natbib_ref_markers = len(re.findall(r"(?:^|\n).{10,180}?\.\s+(?:19|20)\d{2}[a-z]?\.\s+", text))
 
-        if ieee_markers >= 3 or (ieee_markers > (apa_markers + apa_ref_markers)):
+        # Only consider dot-numbered markers if they don't look like AAAI/Natbib author lists with year
+        if ieee_markers >= 3 and ieee_markers > (apa_markers + apa_space_markers + apa_ref_markers):
             return CitationStyle.IEEE
-        elif (apa_markers + apa_ref_markers) >= 2:
+        if dot_num_markers >= 2 and (body_ieee_brackets >= 2 or re.search(r":\s+[A-Z\"]", text)) and apa_markers < 3:
+            return CitationStyle.IEEE
+        if (apa_markers + apa_space_markers + apa_ref_markers + natbib_ref_markers) >= 2:
             return CitationStyle.APA
 
         return CitationStyle.UNKNOWN

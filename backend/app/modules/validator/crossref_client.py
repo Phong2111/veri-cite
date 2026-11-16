@@ -26,6 +26,7 @@ from backend.app.modules.validator.base import (
     ExternalPaperRecord,
 )
 from backend.app.modules.validator.client_helpers import (
+    extract_search_surname,
     quick_normalize_tokens,
     token_overlap_score,
 )
@@ -50,6 +51,7 @@ class CrossRefClient(AcademicAPIClient):
         self._rate_limit = self._settings.CROSSREF_RATE_LIMIT
         self._last_request_time: float = 0.0
         self._rate_lock = threading.Lock()
+        self.last_error: Optional[str] = None
 
         self.reconfigure()
 
@@ -97,6 +99,8 @@ class CrossRefClient(AcademicAPIClient):
         Returns:
             JSON response dict nếu thành công, None nếu thất bại.
         """
+        self.last_error = None
+        last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
             try:
@@ -108,13 +112,16 @@ class CrossRefClient(AcademicAPIClient):
                 )
 
                 if resp.status_code == 200:
+                    self.last_error = None
                     return resp.json()
 
                 if resp.status_code == 404:
                     logger.debug("CrossRef 404 | url=%s", url)
+                    self.last_error = None
                     return None
 
                 if resp.status_code == 429:
+                    last_err = "CrossRef HTTP 429 rate limited"
                     retry_after = resp.headers.get("Retry-After")
                     if retry_after and retry_after.strip().isdigit():
                         wait = max(int(retry_after.strip()), 1)
@@ -129,17 +136,21 @@ class CrossRefClient(AcademicAPIClient):
                         self._last_request_time = time.monotonic()
                     continue
 
+                last_err = f"CrossRef HTTP {resp.status_code}"
                 logger.warning(
                     "CrossRef HTTP %d | url=%s | attempt=%d",
                     resp.status_code, url, attempt,
                 )
 
             except requests.exceptions.Timeout:
+                last_err = f"CrossRef timeout after {self._timeout}s"
                 logger.warning("CrossRef timeout | url=%s | attempt=%d", url, attempt)
             except requests.exceptions.RequestException as exc:
+                self.last_error = f"CrossRef request error: {exc}"
                 logger.error("CrossRef request error: %s", exc)
                 return None
 
+        self.last_error = last_err or f"CrossRef exhausted {self._max_retries} retries"
         logger.error("CrossRef: all %d retries exhausted for %s", self._max_retries, url)
         return None
 
@@ -149,9 +160,14 @@ class CrossRefClient(AcademicAPIClient):
     def _parse_work(item: Dict[str, Any]) -> ExternalPaperRecord:
         """Chuyển đổi CrossRef work item → ExternalPaperRecord."""
 
-        # Title
+        # Title (+ subtitle when present and not duplicated in title)
         title_list = item.get("title", [])
-        title = title_list[0] if title_list else ""
+        title = title_list[0].strip() if title_list and isinstance(title_list[0], str) else ""
+        subtitles = item.get("subtitle") or []
+        if title and subtitles and isinstance(subtitles[0], str):
+            sub = subtitles[0].strip()
+            if sub and sub.lower() not in title.lower():
+                title = f"{title}: {sub}"
 
         # Authors
         authors: List[str] = []
@@ -209,8 +225,14 @@ class CrossRefClient(AcademicAPIClient):
         """
         # Normalize DOI: remove URL prefix
         doi = doi.strip()
-        doi = re.sub(r"^https?://doi\.org/", "", doi)
-        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE).strip()
+
+        lower_doi = doi.lower()
+        if lower_doi.startswith("10.48550/arxiv.") or lower_doi.startswith("10.5555/"):
+            self.last_error = None
+            logger.debug("CrossRef skipping non-CrossRef DOI prefix: %s", doi)
+            return None
 
         url = f"{_BASE_URL}/works/{doi}"
         logger.info("CrossRef DOI lookup: %s", doi)
@@ -251,17 +273,18 @@ class CrossRefClient(AcademicAPIClient):
             "query.bibliographic": title.strip(),
             "rows": 5,
             "select": (
-                "DOI,title,author,published-print,published-online,"
+                "DOI,title,subtitle,author,published-print,published-online,"
                 "issued,container-title,abstract,URL"
             ),
         }
 
-        # Thêm author filter nếu có
+        # Thêm author filter nếu có (extract family surname properly for Western and Vietnamese names)
+        target_surname = ""
         if authors:
-            # Lấy last name đầu tiên để tăng precision
-            first_author = authors[0].split(",")[0].strip()
+            first_author = extract_search_surname(authors[0])
             if first_author:
                 params["query.author"] = first_author
+                target_surname = first_author.lower()
 
         logger.info(
             "CrossRef title search: '%s' | author=%s",
@@ -279,24 +302,34 @@ class CrossRefClient(AcademicAPIClient):
             logger.info("CrossRef: no results for title '%s'", title[:60])
             return None
 
-        # Chọn candidate có title khớp nhất thay vì luôn lấy items[0].
-        # CrossRef relevance ranking không phải lúc nào cũng chính xác
-        # (ví dụ: sách trả về chapter thay vì toàn bộ cuốn sách).
+        # Chọn candidate có title + author khớp nhất và ưu tiên ấn bản gốc năm sớm hơn khi trùng khít
         query_norm = self._quick_normalize(title)
         best_record = None
+        best_key = (-1.0, 0)
         best_score = -1.0
+
+        def _score_candidate(q_norm: set, rec: ExternalPaperRecord) -> tuple[float, tuple[float, int]]:
+            cand_norm = self._quick_normalize(rec.title)
+            base_score = self._token_overlap(q_norm, cand_norm)
+            author_bonus = 0.0
+            if target_surname and rec.authors:
+                cand_surnames = {extract_search_surname(a).lower() for a in rec.authors if a}
+                if target_surname in cand_surnames:
+                    author_bonus = 0.03
+            total_score = base_score + author_bonus
+            # When title overlap is exact/near-exact (>= 0.95), prefer the earliest original year over reprints
+            year_tiebreak = -(rec.year if rec.year is not None else 9999) if base_score >= 0.95 else 0
+            return total_score, (round(total_score, 4), year_tiebreak)
 
         for item in items:
             record = self._parse_work(item)
-            candidate_norm = self._quick_normalize(record.title)
-
-            # Tính token overlap nhanh
-            score = self._token_overlap(query_norm, candidate_norm)
+            score, key = _score_candidate(query_norm, record)
             logger.debug(
-                "CrossRef candidate: '%s' → score=%.2f",
-                record.title[:60], score,
+                "CrossRef candidate: '%s' (%s) → score=%.2f",
+                record.title[:60], record.year, score,
             )
-            if score > best_score:
+            if key > best_key:
+                best_key = key
                 best_score = score
                 best_record = record
 
@@ -313,9 +346,9 @@ class CrossRefClient(AcademicAPIClient):
                     main_norm = self._quick_normalize(main_title)
                     for item in retry_items:
                         record = self._parse_work(item)
-                        cand_norm = self._quick_normalize(record.title)
-                        score = self._token_overlap(main_norm, cand_norm)
-                        if score > best_score:
+                        score, key = _score_candidate(main_norm, record)
+                        if key > best_key:
+                            best_key = key
                             best_score = score
                             best_record = record
 

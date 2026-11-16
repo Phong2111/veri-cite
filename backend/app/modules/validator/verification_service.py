@@ -291,6 +291,8 @@ class VerificationService:
             try:
                 record = client.search_by_doi(doi)
                 elapsed = (time.monotonic() - start) * 1000
+                raw_err = getattr(client, "last_error", None)
+                err_msg = raw_err if isinstance(raw_err, str) and raw_err else None
 
                 attempt = LookupAttempt(
                     source=source,
@@ -299,10 +301,11 @@ class VerificationService:
                     success=record is not None,
                     cached=False,
                     response_time_ms=elapsed,
+                    error_message=err_msg,
                 )
                 lookup_details.append(attempt)
 
-                if use_cache:
+                if use_cache and (record is not None or err_msg is None):
                     self._save_to_cache(source.value, LookupType.DOI.value, doi, record)
 
                 if record is not None:
@@ -377,6 +380,8 @@ class VerificationService:
             try:
                 record = client.search_by_title_author(title, authors)
                 elapsed = (time.monotonic() - start) * 1000
+                raw_err = getattr(client, "last_error", None)
+                err_msg = raw_err if isinstance(raw_err, str) and raw_err else None
 
                 attempt = LookupAttempt(
                     source=source,
@@ -385,10 +390,11 @@ class VerificationService:
                     success=record is not None,
                     cached=False,
                     response_time_ms=elapsed,
+                    error_message=err_msg,
                 )
                 lookup_details.append(attempt)
 
-                if use_cache:
+                if use_cache and (record is not None or err_msg is None):
                     self._save_to_cache(
                         source.value, LookupType.TITLE_AUTHOR.value, query_key, record
                     )
@@ -566,6 +572,100 @@ class VerificationService:
             confidence=0.2,
         )
 
+    def _enrich_abstract(
+        self,
+        record: ExternalPaperRecord,
+        ref: ReferenceEntry,
+        lookup_details: List[LookupAttempt],
+        sources_checked: List[APISource],
+    ) -> None:
+        """Fetch abstract from secondary providers (OpenAlex / S2 / DOAJ / CORE) when primary record lacks one."""
+        if record.abstract and record.abstract.strip():
+            return
+
+        enrich_order = (
+            APISource.OPENALEX,
+            APISource.SEMANTIC_SCHOLAR,
+            APISource.VJOL_LOCAL,
+            APISource.DOAJ,
+            APISource.CORE,
+        )
+        candidates = [
+            self._clients_by_source[src]
+            for src in enrich_order
+            if src in self._clients_by_source and src != record.source
+        ]
+
+        doi_to_query = (ref.doi or record.doi or "").strip()
+        title_to_query = (ref.title or record.title or "").strip()
+        authors_to_query = ref.authors or record.authors or []
+
+        for client in candidates:
+            source = client.source_name
+            if source not in sources_checked:
+                sources_checked.append(source)
+            use_cache = source != APISource.VJOL_LOCAL
+            sec_record: Optional[ExternalPaperRecord] = None
+
+            try:
+                if doi_to_query:
+                    cached = (
+                        self._check_cache(source.value, LookupType.DOI.value, doi_to_query)
+                        if use_cache
+                        else None
+                    )
+                    if cached is not None and cached["found"] and cached["data"]:
+                        sec_record = ExternalPaperRecord(**cached["data"])
+                    elif cached is None:
+                        sec_record = client.search_by_doi(doi_to_query)
+                        raw_err = getattr(client, "last_error", None)
+                        err_msg = raw_err if isinstance(raw_err, str) and raw_err else None
+                        if use_cache and (sec_record is not None or err_msg is None):
+                            self._save_to_cache(
+                                source.value, LookupType.DOI.value, doi_to_query, sec_record
+                            )
+
+                if (not sec_record or not sec_record.abstract) and len(title_to_query) >= 5:
+                    query_key = f"{title_to_query.lower()}||{'|'.join(a.lower() for a in authors_to_query[:3])}"
+                    cached = (
+                        self._check_cache(source.value, LookupType.TITLE_AUTHOR.value, query_key)
+                        if use_cache
+                        else None
+                    )
+                    if cached is not None and cached["found"] and cached["data"]:
+                        sec_record = ExternalPaperRecord(**cached["data"])
+                    elif cached is None:
+                        sec_record = client.search_by_title_author(title_to_query, authors_to_query)
+                        raw_err = getattr(client, "last_error", None)
+                        err_msg = raw_err if isinstance(raw_err, str) and raw_err else None
+                        if use_cache and (sec_record is not None or err_msg is None):
+                            self._save_to_cache(
+                                source.value, LookupType.TITLE_AUTHOR.value, query_key, sec_record
+                            )
+
+                if sec_record and sec_record.abstract and sec_record.abstract.strip():
+                    if not record.title or self._fuzzy.compare_titles(record.title, sec_record.title).is_match:
+                        record.abstract = sec_record.abstract.strip()
+                        logger.info(
+                            "Abstract enriched for ref_id=%s from %s (len=%d)",
+                            ref.ref_id,
+                            source.value,
+                            len(record.abstract),
+                        )
+                        if record.source != APISource.VJOL_LOCAL:
+                            if doi_to_query:
+                                self._save_to_cache(
+                                    record.source.value, LookupType.DOI.value, doi_to_query, record
+                                )
+                            if len(title_to_query) >= 5:
+                                primary_key = f"{title_to_query.lower()}||{'|'.join(a.lower() for a in authors_to_query[:3])}"
+                                self._save_to_cache(
+                                    record.source.value, LookupType.TITLE_AUTHOR.value, primary_key, record
+                                )
+                        break
+            except Exception as exc:
+                logger.debug("Abstract enrichment failed at %s: %s", source.value, exc)
+
     # ─── Public Interface ─────────────────────────────────────────────
 
     def verify_reference(self, ref: ReferenceEntry) -> VerificationResult:
@@ -635,6 +735,10 @@ class VerificationService:
                 sources_checked,
                 ordered_clients=title_clients,
             )
+
+        # Bước 2b: Abstract enrichment nếu nguồn chính không trả về abstract (CrossRef thường thiếu abstract)
+        if record is not None and not (record.abstract and record.abstract.strip()):
+            self._enrich_abstract(record, ref, lookup_details, sources_checked)
 
         # Bước 3: Phân loại kết quả
         result = self._classify_result(ref, record, lookup_details, sources_checked)

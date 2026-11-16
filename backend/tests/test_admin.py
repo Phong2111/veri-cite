@@ -42,7 +42,19 @@ def init_clean_db(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client():
-    app = create_app()
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def _test_lifespan(app):
+        from backend.app.api.deps import get_document_store
+        from backend.app.services.job_manager import get_job_manager
+        from backend.app.services.runtime_config import apply_runtime_settings
+
+        apply_runtime_settings(get_document_store().get_system_settings())
+        get_job_manager().restore_from_store()
+        yield
+
+    app = create_app(lifespan_override=_test_lifespan)
     with TestClient(app) as c:
         yield c
 

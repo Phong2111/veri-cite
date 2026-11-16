@@ -87,6 +87,7 @@ def mock_similarity_checker():
     checker = MagicMock(spec=SimilarityChecker)
     checker._threshold_low = 0.45
     checker._threshold_high = 0.65
+    checker.get_threshold_low_for_language.return_value = 0.45
 
     def mock_compute(claim: str, abstract: str):
         # Nếu claim nói về Transformer và abstract cũng nói về Transformer
@@ -178,11 +179,11 @@ class TestClosedLoopPipeline:
         assert ghost_item[0].final_status == VerificationStatus.HALLUCINATED  # Đỏ (Type 4 Ghost)
 
         # 3. Kiểm tra Academic Integrity Score & Breakdown
-        assert report.integrity_score < 60.0  # Có cả fake [3] và ghost [99] -> phạt nặng
+        assert report.integrity_score == 57.0  # 100 - (15 fabricated + 20 ghost + 5 Type 3 + 3 orphan)
         assert report.score_breakdown is not None
-        assert report.score_breakdown.hallucinated_deduction > 0
-        assert report.score_breakdown.ghost_citation_deduction > 0
-        assert report.verdict_status == "REJECT"
+        assert report.score_breakdown.hallucinated_deduction == 15.0
+        assert report.score_breakdown.ghost_citation_deduction == 20.0
+        assert report.verdict_status == "REVIEW_REQUIRED"
 
         # 4. Kiểm tra XAI Explanations & Executive Summary
         assert len(report.executive_summary) > 20

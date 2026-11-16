@@ -48,6 +48,17 @@ class ReferenceListParser:
     # APA 7: Thường bắt đầu bằng Tên tác giả (hỗ trợ cả prefix số '1. ') và (Năm)
     APA_START_REGEX = APA_ENTRY_START_RE
 
+    # Natbib / ACL / NeurIPS / AAAI: "Author1, Author2. 2020. Title..."
+    _NATBIB_YEAR_RE = re.compile(
+        rf"^([{LATIN_UPPER_CHARS}][{LATIN_ALPHA_CHARS}\s\.\,\;\'\-&]{{2,220}}?)\.\s+((?:19|20)\d{{2}}[a-z]?)\.\s+(.*)$"
+    )
+    # AAAI format without dot before year: "Caselli, T.; and Vossen, P. 2017. Title..." or "Author1 and Author2. 2025. Title..."
+    _AAAI_YEAR_RE = re.compile(
+        rf"^([{LATIN_UPPER_CHARS}][{LATIN_ALPHA_CHARS}\s\.\,\;\'\-&]{{2,220}}?)\s+((?:19|20)\d{{2}}[a-z]?)\.\s+(.*)$"
+    )
+    # Trailing year format: "Antony, M. V. Is 'consciousness' ambiguous? Journal, 8(2):19-44, 2001."
+    _TRAILING_YEAR_RE = re.compile(r"(?:,\s*|\s+\()((?:19|20)\d{2}[a-z]?)\)?\.?\s*$")
+
     def parse_references(
         self,
         raw_text: str,
@@ -91,11 +102,17 @@ class ReferenceListParser:
         Phân tích văn bản để nhận diện chuẩn trích dẫn: IEEE vs APA 7.
         """
         ieee_count = len(re.findall(r"(?:^|\n)\s*\[\d+\]", text))
+        dot_num_count = sum(
+            1 for ln in text.splitlines() if self.DOT_NUMBERED_REGEX.match(ln.strip())
+        )
         apa_count = len(APA_REF_LINE_MARKER_RE.findall(text))
+        natbib_year_count = len(re.findall(r"(?:^|\n).{10,180}?\.\s+(?:19|20)\d{2}[a-z]?\.\s+", text))
 
         if ieee_count >= 2 and ieee_count >= apa_count:
             return CitationStyle.IEEE
-        elif apa_count >= 2:
+        if dot_num_count >= 2 and (apa_count == 0 or re.search(r":\s+[A-Z\"]", text)):
+            return CitationStyle.IEEE
+        if apa_count >= 2 or natbib_year_count >= 2:
             return CitationStyle.APA
 
         # Kiểm tra thêm mẫu IEEE không có newline (inline)
@@ -122,6 +139,13 @@ class ReferenceListParser:
             return self._segment_numbered(lines, self.DOT_NUMBERED_REGEX)
         if style == CitationStyle.APA:
             return self._segment_apa(lines)
+
+        if style == CitationStyle.UNKNOWN:
+            # Kiểm tra xem có phải các mục tách bởi dòng trống trong APA/Natbib không (dòng 1 có năm, dòng 2 kết thúc bằng năm)
+            if any(self._NATBIB_YEAR_RE.match(ln.strip()) or self._AAAI_YEAR_RE.match(ln.strip()) for ln in lines):
+                return self._segment_apa(lines)
+            if any(self._TRAILING_YEAR_RE.search(ln.strip()) for ln in lines):
+                return self._segment_fallback(lines)
 
         ieee_res = self._segment_numbered(lines, self.IEEE_START_REGEX)
         if len(ieee_res) >= 2:
@@ -150,9 +174,15 @@ class ReferenceListParser:
             style == CitationStyle.IEEE and not self.APA_START_REGEX.match(raw_clean)
         ):
             entry = self._parse_ieee(raw_clean, fallback_id, doi, url)
-        elif style == CitationStyle.APA or self.APA_START_REGEX.match(raw_clean):
+        elif (
+            style == CitationStyle.APA
+            or self.APA_START_REGEX.match(raw_clean)
+            or self._NATBIB_YEAR_RE.search(raw_clean)
+            or self._AAAI_YEAR_RE.search(raw_clean)
+            or self._TRAILING_YEAR_RE.search(self._strip_dois_and_urls(raw_clean))
+        ):
             entry = self._parse_apa(raw_clean, fallback_id, doi, url)
-        elif self.DOT_NUMBERED_REGEX.match(raw_clean) and re.search(r'["“][^"”]+["”]', raw_clean):
+        elif self.DOT_NUMBERED_REGEX.match(raw_clean):
             entry = self._parse_ieee(raw_clean, fallback_id, doi, url)
         else:
             entry = self._parse_generic(raw_clean, fallback_id, doi, url)
@@ -203,14 +233,19 @@ class ReferenceListParser:
         for line in lines:
             stripped = line.strip()
             if not stripped:
+                # Blank line reliably separates bibliography entries in multi-page LaTeX/arXiv PDFs
+                if current_lines:
+                    entries.append((current_id, " ".join(current_lines)))
+                    current_lines = []
+                    current_id = None
                 continue
 
-            # Kiểm tra xem dòng có phải là điểm bắt đầu của một APA entry mới
-            # Tiêu chí: Bắt đầu bằng chữ in hoa, có chứa (YYYY) ở phần đầu chuỗi
+            # Kiểm tra xem dòng có phải là điểm bắt đầu của một APA / Natbib / AAAI entry mới
+            is_natbib_start = bool(self._NATBIB_YEAR_RE.match(stripped) or self._AAAI_YEAR_RE.match(stripped))
             is_new_entry = bool(
-                self.APA_START_REGEX.match(stripped) or
-                # Hoặc dòng trước đã kết thúc bằng dấu chấm/URL/DOI và dòng này bắt đầu tác giả mới
-                (current_lines and self._looks_like_apa_author_start(stripped))
+                self.APA_START_REGEX.match(stripped)
+                or is_natbib_start
+                or (current_lines and self._looks_like_apa_author_start(stripped))
             )
 
             if is_new_entry and current_lines:
@@ -252,21 +287,37 @@ class ReferenceListParser:
         return count >= 2
 
     def _has_dot_numbered_markers(self, lines: List[str]) -> bool:
-        count = sum(1 for line in lines if self.DOT_NUMBERED_REGEX.match(line.strip()))
-        return count >= 2
+        non_empty = [line.strip() for line in lines if line.strip()]
+        count = sum(1 for line in non_empty if self.DOT_NUMBERED_REGEX.match(line))
+        if count < 2:
+            return False
+        # Require at least one dot-numbered marker near the top of References so numbered lists
+        # in trailing sections/appendices cannot hijack an APA/Natbib bibliography.
+        return any(self.DOT_NUMBERED_REGEX.match(line) for line in non_empty[:5])
 
     def _looks_like_apa_author_start(self, line: str) -> bool:
-        # Nhận diện dòng bắt đầu tác giả APA (Unicode): "Lastname, A. B."
-        return bool(APA_AUTHOR_LINE_START_RE.match(line))
+        # Nhận diện dòng bắt đầu tác giả APA (Unicode): "Lastname, A. B." hoặc "Firstname Lastname, ..."
+        return bool(
+            APA_AUTHOR_LINE_START_RE.match(line)
+            or re.match(rf"^[{LATIN_UPPER_CHARS}][{LATIN_ALPHA_CHARS}\'\-]+,\s+[{LATIN_UPPER_CHARS}]\.", line)
+        )
 
     def _guess_apa_id(self, text: str) -> str:
         # Tạo ID tạm kiểu "Vaswani2017"
         stripped = re.sub(r"^\s*\d{1,3}\.\s+", "", text)
         author_match = re.match(rf"^([{LATIN_ALPHA_CHARS}\-]+)", stripped)
-        year_match = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", stripped)
+        year_match = re.search(r"[\(\s]((?:19|20)\d{2}[a-z]?)[\)\.]", stripped)
         author = author_match.group(1) if author_match else "Ref"
         year = year_match.group(1) if year_match else ""
         return f"{author}{year}".strip()
+
+    @staticmethod
+    def _strip_dois_and_urls(text: str) -> str:
+        """Remove DOI/arXiv/URL strings before scanning bibliographic numbers like years/pages."""
+        cleaned = re.sub(r"https?://\S+", " ", text, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\b(?:doi:\s*|10\.\d{4,9}/)\S+", " ", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\barXiv:\s*\S+", " ", cleaned, flags=re.IGNORECASE)
+        return cleaned
 
     # =========================================================================
     # PARSING CHI TIẾT THEO STYLE
@@ -301,12 +352,35 @@ class ReferenceListParser:
         issue = None
         pages = None
 
+        colon_match = re.match(
+            rf"^(.+?):\s+([{LATIN_UPPER_CHARS}].*)$",
+            self._strip_dois_and_urls(text),
+        )
+        is_lncs_colon = bool(
+            colon_match
+            and not re.search(r"[\(\[](?:19|20)\d{2}[a-z]?[\)\]]", colon_match.group(1))
+        )
+
         # 1. Tìm tiêu đề trong dấu ngoặc kép
         quote_match = re.search(r'["“]([^"”]+)["”]', text)
         if quote_match:
             title = quote_match.group(1).strip().rstrip(",.")
             authors_part = text[:quote_match.start()].strip().rstrip(",")
             remainder = text[quote_match.end():].strip().lstrip(",.")
+        elif is_lncs_colon and colon_match is not None:
+            # Springer LNCS: "Ji, Z., ... Fung, P.: Survey of hallucination in natural language generation. Venue (2023)"
+            authors_part = colon_match.group(1).strip().rstrip(",.")
+            rest = colon_match.group(2).strip()
+            t_match = APA_TITLE_VENUE_SPLIT_RE.search(rest)
+            if t_match:
+                title = t_match.group(1).strip()
+                remainder = t_match.group(2).strip()
+            else:
+                title = rest
+                remainder = ""
+            y_end = re.search(r"\(((?:19|20)\d{2}[a-z]?)\)", rest)
+            if y_end:
+                year = int(y_end.group(1)[:4])
         else:
             # 2. Kiểm tra nếu có năm trong ngoặc (YYYY) hoặc [YYYY]
             # (rất phổ biến khi bài viết dùng số [N] nhưng nội dung theo APA hoặc hybrid)
@@ -316,8 +390,8 @@ class ReferenceListParser:
                 authors_part = text[:year_match_inline.start()].strip().rstrip(".,; ")
                 remainder = text[year_match_inline.end():].strip().lstrip(".,;: ")
 
-                # Tách title và venue từ remainder
-                t_match = re.search(r"^(.*?)(?<!\b[A-Z])\.\s+([A-Z].*)$", remainder)
+                # Tách title và venue từ remainder (hỗ trợ cả venue 'arXiv')
+                t_match = APA_TITLE_VENUE_SPLIT_RE.search(remainder)
                 if t_match:
                     title = t_match.group(1).strip()
                     remainder = t_match.group(2).strip()
@@ -350,38 +424,40 @@ class ReferenceListParser:
         if authors_part:
             authors = self._parse_author_list(authors_part)
 
-        # Bóc tách Volume, Issue, Pages từ phần còn lại
-        if remainder:
-            vol_match = re.search(r"\bvol\.\s*(\d+)\b", remainder, re.IGNORECASE)
+        # Bóc tách Volume, Issue, Pages từ phần còn lại (đã loại DOI/arXiv/URL để không bắt nhầm số năm từ ID)
+        clean_remainder = self._strip_dois_and_urls(remainder) if remainder else ""
+        if clean_remainder:
+            vol_match = re.search(r"\bvol\.\s*(\d+)\b", clean_remainder, re.IGNORECASE)
             if vol_match:
                 volume = vol_match.group(1)
 
-            no_match = re.search(r"\bno\.\s*(\d+)\b", remainder, re.IGNORECASE)
+            no_match = re.search(r"\bno\.\s*(\d+)\b", clean_remainder, re.IGNORECASE)
             if no_match:
                 issue = no_match.group(1)
 
-            pp_match = re.search(r"\bpp\.\s*([0-9\-\–]+)\b", remainder, re.IGNORECASE)
+            pp_match = re.search(r"\bpp\.\s*([0-9\-\–]+)\b", clean_remainder, re.IGNORECASE)
             if pp_match:
                 pages = pp_match.group(1)
 
-            # Bóc tách Year
-            year_match = re.search(r"\b((?:19|20)\d{2})\b", remainder)
-            if year_match:
-                year = int(year_match.group(1))
+            # Chỉ gán year nếu chưa lấy được từ inline (YYYY) — tránh DOI/arXiv ghi đè năm xuất bản thực
+            if year is None:
+                year_match = re.search(r"\b((?:19|20)\d{2})\b", clean_remainder)
+                if year_match:
+                    year = int(year_match.group(1))
 
             # Venue thường nằm ở đầu phần remainder trước khi đến vol/pp/năm
             venue_candidate = re.split(
                 r",?\s*(?:vol\.|no\.|pp\.|\b(?:19|20)\d{2}\b|doi:|https?:)",
-                remainder,
+                clean_remainder,
                 maxsplit=1,
                 flags=re.IGNORECASE
             )[0].strip().rstrip(",.")
             if venue_candidate and len(venue_candidate) > 2:
                 venue = venue_candidate
 
-        # Fallback year nếu chưa tìm thấy
+        # Fallback year nếu chưa tìm thấy (quét trên bản đã loại DOI/arXiv)
         if not year:
-            y_match = re.search(r"\b((?:19|20)\d{2})\b", text)
+            y_match = re.search(r"\b((?:19|20)\d{2})\b", self._strip_dois_and_urls(text))
             if y_match:
                 year = int(y_match.group(1))
 
@@ -427,6 +503,7 @@ class ReferenceListParser:
 
         # 1. Tìm năm xuất bản trong ngoặc đơn hoặc ngoặc vuông: (YYYY) hoặc [YYYY]
         year_match = re.search(r"[\(\[]((?:19|20)\d{2}[a-z]?)[\)\]]", text)
+        natbib_match = None if year_match else (self._NATBIB_YEAR_RE.match(text) or self._AAAI_YEAR_RE.match(text))
         if year_match:
             year_str = year_match.group(1)
             # Lấy 4 số đầu làm int
@@ -436,10 +513,38 @@ class ReferenceListParser:
 
             authors_part = text[:year_match.start()].strip().rstrip(".")
             remainder = text[year_match.end():].strip().lstrip(".: ")
+        elif natbib_match:
+            authors_part = natbib_match.group(1).strip().rstrip(".")
+            digits = re.search(r"\d{4}", natbib_match.group(2))
+            if digits:
+                year = int(digits.group(0))
+            remainder = natbib_match.group(3).strip().lstrip(".: ")
+        else:
+            # Kiểm tra định dạng kết thúc bằng ", YYYY." (ví dụ: "Antony, M. V. Title? Journal, 8(2):19-44, 2001.")
+            clean_text = self._strip_dois_and_urls(text).strip()
+            trailing_m = self._TRAILING_YEAR_RE.search(clean_text)
+            if trailing_m:
+                year = int(re.search(r"\d{4}", trailing_m.group(1)).group(0))
+                head = clean_text[:trailing_m.start()].strip()
+                split_m = re.match(
+                    rf"^([{LATIN_UPPER_CHARS}].*?(?:\b[{LATIN_UPPER_CHARS}]\.|Jr\.|Sr\.))\s+([{LATIN_UPPER_CHARS}].*)$",
+                    head,
+                )
+                if split_m:
+                    authors_part = split_m.group(1).strip()
+                    remainder = split_m.group(2).strip()
+                else:
+                    parts = re.split(rf"(?<!\b[{LATIN_UPPER_CHARS}])\.\s+", head, maxsplit=1)
+                    authors_part = parts[0].strip() if len(parts) >= 2 else ""
+                    remainder = parts[1].strip() if len(parts) >= 2 else head
+            else:
+                authors_part = ""
+                remainder = ""
 
+        if year_match or natbib_match or (authors_part and year is not None):
             if authors_part:
                 authors = self._parse_author_list(authors_part)
-                if not fallback_id or fallback_id.isdigit() or fallback_id.lower().startswith("ref"):
+                if not fallback_id or fallback_id.isdigit() or fallback_id.lower().startswith("ref") or fallback_id == "1":
                     # Tạo ID chuẩn tác giả - năm: ví dụ "Vaswani2017"
                     first_author = authors[0].split(",")[0].strip() if authors else "Ref"
                     ref_id = f"{first_author}{year}" if year else first_author
@@ -461,8 +566,13 @@ class ReferenceListParser:
                     venue_part = remainder[len(title):].strip().lstrip(",. ")
                 else:
                     # Nếu không có dấu chấm rõ ràng
-                    title = remainder.split(".")[0].strip()
-                    venue_part = remainder[len(title):].strip().lstrip(". ")
+                    q_split = re.match(r"^(.*?\?)\s+(.*)$", remainder)
+                    if q_split:
+                        title = q_split.group(1).strip()
+                        venue_part = q_split.group(2).strip()
+                    else:
+                        title = remainder.split(".")[0].strip()
+                        venue_part = remainder[len(title):].strip().lstrip(". ")
 
             if venue_part:
                 # Tách pages: ưu tiên dải trang có dấu gạch ngang (ví dụ 5998-6008 hoặc 770-778)
@@ -491,7 +601,7 @@ class ReferenceListParser:
                 if venue_clean and len(venue_clean) > 2:
                     venue = venue_clean
         else:
-            # Không tìm thấy năm trong ngoặc: fallback
+            # Không tìm thấy năm theo APA/Natbib: fallback
             entry = self._parse_generic(raw_text, fallback_id, doi, url)
             entry.style = CitationStyle.APA
             return entry

@@ -320,9 +320,10 @@ class DocumentPipelineService:
 
                     detected_lang = getattr(s_res, "language_detected", "en") or "en"
                     get_thr = getattr(self.similarity_checker, "get_threshold_low_for_language", None)
+                    raw_thr = get_thr(detected_lang) if callable(get_thr) else None
                     low_thr = (
-                        get_thr(detected_lang)
-                        if callable(get_thr)
+                        raw_thr
+                        if isinstance(raw_thr, (int, float))
                         else self.similarity_checker._threshold_low
                     )
 

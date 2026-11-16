@@ -345,7 +345,7 @@ class TestCrossRefClient:
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
             "message": {
-                "DOI": "10.5555/3295222.3295349",
+                "DOI": "10.1145/3295222.3295349",
                 "title": ["Attention Is All You Need"],
                 "author": [
                     {"family": "Vaswani", "given": "Ashish"},
@@ -354,19 +354,19 @@ class TestCrossRefClient:
                 "issued": {"date-parts": [[2017]]},
                 "container-title": ["NIPS"],
                 "abstract": "<p>The dominant sequence transduction models...</p>",
-                "URL": "https://doi.org/10.5555/3295222.3295349",
+                "URL": "https://doi.org/10.1145/3295222.3295349",
             }
         }
         mock_get.return_value = mock_resp
 
-        record = client.search_by_doi("10.5555/3295222.3295349")
+        record = client.search_by_doi("10.1145/3295222.3295349")
 
         assert record is not None
         assert record.source == APISource.CROSSREF
         assert "Attention" in record.title
         assert len(record.authors) == 2
         assert record.year == 2017
-        assert record.doi == "10.5555/3295222.3295349"
+        assert record.doi == "10.1145/3295222.3295349"
         assert record.abstract is not None
         # Abstract should have HTML tags stripped
         assert "<p>" not in record.abstract
@@ -445,12 +445,12 @@ class TestSemanticScholarClient:
             "year": 2017,
             "abstract": "The dominant sequence transduction models...",
             "venue": "NIPS",
-            "externalIds": {"DOI": "10.5555/3295222.3295349"},
+            "externalIds": {"DOI": "10.1145/3295222.3295349"},
             "url": "https://www.semanticscholar.org/paper/abc123",
         }
         mock_get.return_value = mock_resp
 
-        record = client.search_by_doi("10.5555/3295222.3295349")
+        record = client.search_by_doi("10.1145/3295222.3295349")
 
         assert record is not None
         assert record.source == APISource.SEMANTIC_SCHOLAR
@@ -502,7 +502,7 @@ class TestOpenAlexClient:
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
             "id": "https://openalex.org/W123",
-            "doi": "https://doi.org/10.5555/xxx",
+            "doi": "https://doi.org/10.1145/xxx",
             "title": "Attention Is All You Need",
             "authorships": [
                 {"author": {"display_name": "Ashish Vaswani"}}
@@ -519,11 +519,11 @@ class TestOpenAlexClient:
         }
         mock_get.return_value = mock_resp
 
-        record = client.search_by_doi("10.5555/xxx")
+        record = client.search_by_doi("10.1145/xxx")
 
         assert record is not None
         assert record.source == APISource.OPENALEX
-        assert record.doi == "10.5555/xxx"
+        assert record.doi == "10.1145/xxx"
         # Abstract reconstructed from inverted index
         assert record.abstract is not None
         assert "dominant" in record.abstract
@@ -853,4 +853,192 @@ class TestAuthorAndDiacriticRegression:
         )
         assert res.match_level == MatchLevel.FULL_MATCH
         assert res.author_match.is_match is True
+
+    def test_fuzzy_matcher_rejects_chimerical_fabricated_title_when_authors_and_year_mismatch(
+        self, fuzzy_matcher
+    ):
+        """Chimerical fabricated titles containing a real title must not match as TYPE_2_METADATA."""
+        title_cmp = fuzzy_matcher.compare_titles(
+            "Quantum Neural Mechanics and ImageNet Classification with Deep Convolutional Neural Networks Dynamics",
+            "ImageNet Classification with Deep Convolutional Neural Networks",
+        )
+        assert title_cmp.is_match is False
+
+        meta_cmp = fuzzy_matcher.compare_metadata(
+            local_title="Quantum Neural Mechanics and ImageNet Classification with Deep Convolutional Neural Networks Dynamics",
+            local_authors=["Smith, J.", "Robertson, K."],
+            local_year=2025,
+            external_title="ImageNet Classification with Deep Convolutional Neural Networks",
+            external_authors=["Alex Krizhevsky", "Ilya Sutskever", "Geoffrey E. Hinton"],
+            external_year=2012,
+        )
+        assert meta_cmp.match_level == MatchLevel.NO_MATCH
+
+    def test_fuzzy_matcher_handles_republished_cacm_year_when_title_and_authors_exact(
+        self, fuzzy_matcher
+    ):
+        """Classic conference papers republished in CACM years later with identical title+authors are FULL_MATCH."""
+        meta_cmp = fuzzy_matcher.compare_metadata(
+            local_title="Generative Adversarial Networks",
+            local_authors=["Ian J. Goodfellow", "Jean Pouget-Abadie", "Mehdi Mirza", "Bing Xu"],
+            local_year=2014,
+            external_title="Generative Adversarial Networks",
+            external_authors=["Goodfellow, Ian", "Pouget-Abadie, Jean", "Mirza, Mehdi", "Xu, Bing"],
+            external_year=2020,
+        )
+        assert meta_cmp.match_level == MatchLevel.FULL_MATCH
+
+
+class TestValidatorLiveFixesRegression:
+    """TDD tests for CrossRef subtitle, arXiv DOI routing, abstract enrichment, and transient error caching."""
+
+    @patch("backend.app.modules.validator.crossref_client.requests.get")
+    def test_crossref_parses_subtitle_and_skips_arxiv_datacite_doi(self, mock_get, test_settings):
+        from backend.app.modules.validator.crossref_client import CrossRefClient
+
+        client = CrossRefClient(test_settings)
+        record = client._parse_work(
+            {
+                "DOI": "10.1145/1327452.1327492",
+                "title": ["MapReduce"],
+                "subtitle": ["simplified data processing on large clusters"],
+                "author": [{"family": "Dean", "given": "Jeffrey"}, {"family": "Ghemawat", "given": "Sanjay"}],
+                "issued": {"date-parts": [[2008]]},
+            }
+        )
+        assert record.title == "MapReduce: simplified data processing on large clusters"
+
+        # CrossRef must short-circuit DataCite arXiv DOIs and ACM 10.5555 guide DOIs without HTTP requests
+        assert client.search_by_doi("10.48550/arXiv.1706.03762") is None
+        assert client.search_by_doi("10.5555/2643634.2643666") is None
+        mock_get.assert_not_called()
+
+    @patch("backend.app.modules.validator.semantic_scholar.requests.get")
+    def test_semantic_scholar_converts_arxiv_doi_to_arxiv_id(self, mock_get, test_settings):
+        from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "paperId": "s2-attn",
+            "title": "Attention Is All You Need",
+            "authors": [{"name": "Ashish Vaswani"}],
+            "year": 2017,
+            "abstract": "We propose the Transformer architecture.",
+            "externalIds": {"DOI": "10.48550/arXiv.1706.03762"},
+        }
+        mock_get.return_value = mock_resp
+
+        client = SemanticScholarClient(test_settings)
+        rec = client.search_by_doi("10.48550/arXiv.1706.03762v5")
+        assert rec is not None
+        called_url = mock_get.call_args[0][0]
+        assert called_url.endswith("/paper/ARXIV:1706.03762")
+
+    def test_verification_service_enriches_missing_abstract_from_secondary_sources(
+        self, test_settings, cache_manager
+    ):
+        from backend.app.modules.validator.base import ExternalPaperRecord
+        from backend.app.modules.validator.crossref_client import CrossRefClient
+        from backend.app.modules.validator.openalex_client import OpenAlexClient
+        from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+        from backend.app.modules.validator.verification_service import VerificationService
+        from backend.app.schemas.citation import ReferenceEntry
+
+        mock_cr = MagicMock(spec=CrossRefClient)
+        mock_cr.source_name = APISource.CROSSREF
+        mock_cr.last_error = None
+        mock_cr.search_by_doi.return_value = ExternalPaperRecord(
+            source=APISource.CROSSREF,
+            title="Deep Residual Learning for Image Recognition",
+            authors=["Kaiming He", "Xiangyu Zhang"],
+            year=2016,
+            doi="10.1109/CVPR.2016.90",
+            abstract=None,
+        )
+
+        mock_oa = MagicMock(spec=OpenAlexClient)
+        mock_oa.source_name = APISource.OPENALEX
+        mock_oa.last_error = None
+        mock_oa.search_by_doi.return_value = ExternalPaperRecord(
+            source=APISource.OPENALEX,
+            title="Deep Residual Learning for Image Recognition",
+            authors=["Kaiming He", "Xiangyu Zhang"],
+            year=2016,
+            doi="10.1109/CVPR.2016.90",
+            abstract="Deeper neural networks are more difficult to train. We present a residual learning framework.",
+        )
+
+        mock_s2 = MagicMock(spec=SemanticScholarClient)
+        mock_s2.source_name = APISource.SEMANTIC_SCHOLAR
+        mock_s2.last_error = None
+
+        svc = VerificationService(
+            settings=test_settings,
+            cache_manager=cache_manager,
+            crossref=mock_cr,
+            openalex=mock_oa,
+            semantic_scholar=mock_s2,
+        )
+        ref = ReferenceEntry(
+            ref_id="1",
+            raw_text="He et al. (2016). Deep Residual Learning for Image Recognition.",
+            title="Deep Residual Learning for Image Recognition",
+            authors=["Kaiming He", "Xiangyu Zhang"],
+            year=2016,
+            doi="10.1109/CVPR.2016.90",
+        )
+        res = svc.verify_reference(ref)
+        assert res.status == VerificationStatus.VERIFIED
+        assert res.abstract_text is not None
+        assert "residual learning framework" in res.abstract_text.lower()
+
+    def test_verification_service_does_not_cache_transient_network_or_429_errors(
+        self, test_settings, cache_manager
+    ):
+        from backend.app.modules.validator.crossref_client import CrossRefClient
+        from backend.app.modules.validator.openalex_client import OpenAlexClient
+        from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+        from backend.app.modules.validator.verification_service import VerificationService
+        from backend.app.schemas.citation import ReferenceEntry
+
+        mock_cr = MagicMock(spec=CrossRefClient)
+        mock_cr.source_name = APISource.CROSSREF
+        mock_cr.last_error = "HTTP 429 rate limited"
+        mock_cr.search_by_doi.return_value = None
+        mock_cr.search_by_title_author.return_value = None
+
+        mock_oa = MagicMock(spec=OpenAlexClient)
+        mock_oa.source_name = APISource.OPENALEX
+        mock_oa.last_error = None
+        mock_oa.search_by_doi.return_value = None
+        mock_oa.search_by_title_author.return_value = None
+
+        mock_s2 = MagicMock(spec=SemanticScholarClient)
+        mock_s2.source_name = APISource.SEMANTIC_SCHOLAR
+        mock_s2.last_error = "Timeout"
+        mock_s2.search_by_doi.return_value = None
+        mock_s2.search_by_title_author.return_value = None
+
+        svc = VerificationService(
+            settings=test_settings,
+            cache_manager=cache_manager,
+            crossref=mock_cr,
+            openalex=mock_oa,
+            semantic_scholar=mock_s2,
+        )
+        ref = ReferenceEntry(
+            ref_id="1",
+            raw_text="Test Paper (2024).",
+            title="Some Valid Paper Title Here",
+            authors=["Author, A."],
+            year=2024,
+            doi="10.1000/test-transient",
+        )
+        res = svc.verify_reference(ref)
+        assert res.status == VerificationStatus.UNVERIFIED
+        # Transient errors (CrossRef & S2) must NOT poison the cache; clean 404 (OpenAlex) may be cached
+        assert cache_manager.get("crossref", "doi", "10.1000/test-transient") is None
+        assert cache_manager.get("semantic_scholar", "doi", "10.1000/test-transient") is None
+        assert any(a.error_message for a in res.lookup_details)
 

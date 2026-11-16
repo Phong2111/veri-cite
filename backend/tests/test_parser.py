@@ -232,4 +232,90 @@ class TestPDFExtractor:
         semi = parser._parse_author_list("Mikolov, Tomas; Sutskever, Ilya; Chen, Kai")
         assert semi == ["Mikolov, Tomas", "Sutskever, Ilya", "Chen, Kai"]
 
+    def test_parse_ieee_preserves_inline_year_over_arxiv_doi_digits(self):
+        """Year (2020) must not be overwritten by digits inside DOI/arXiv IDs like arXiv.2005 or CVPR.2016."""
+        parser = ReferenceListParser()
+        raw_arxiv = (
+            "[1] Tom B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah (2020). "
+            "Language Models are Few-Shot Learners. NeurIPS. https://doi.org/10.48550/arXiv.2005.14165"
+        )
+        e1 = parser.parse_single_entry(raw_arxiv, fallback_id="1", style=CitationStyle.IEEE)
+        assert e1.year == 2020
+        assert e1.doi == "10.48550/arXiv.2005.14165"
+
+        raw_cvpr = (
+            "[3] Alexander, T., & Lee, M. (2020). "
+            "Deep Residual Learning for Image Recognition. IEEE CVPR. https://doi.org/10.1109/CVPR.2016.90"
+        )
+        e3 = parser.parse_single_entry(raw_cvpr, fallback_id="3", style=CitationStyle.IEEE)
+        assert e3.year == 2020
+        assert e3.doi == "10.1109/CVPR.2016.90"
+
+    def test_parse_natbib_unparenthesized_year_references_and_map(self):
+        """Natbib/ACL/NeurIPS author-year refs without parentheses around year parse authors+year and map."""
+        from backend.app.modules.parser.citation_mapper import CitationMapper
+        from backend.app.modules.parser.intext_parser import InTextParser
+
+        parser = ReferenceListParser()
+        refs_text = (
+            "Tom B. Brown, Benjamin Mann, and Dario Amodei. 2020. "
+            "Language models are few-shot learners. In Advances in Neural Information Processing Systems.\n\n"
+            "Antony, M. V. Is 'consciousness' ambiguous? Journal of Consciousness Studies, 8(2):19-44, 2001.\n"
+        )
+        entries = parser.parse_references(refs_text)
+        assert len(entries) == 2
+        assert entries[0].year == 2020
+        assert len(entries[0].authors) >= 2
+        assert "Language models are few-shot learners" in (entries[0].title or "")
+        assert entries[1].year == 2001
+        assert len(entries[1].authors) >= 1
+
+        body = "Few-shot prompting scales cleanly (Brown et al., 2020) as discussed in (Antony, 2001)."
+        it = InTextParser().parse(body, style=CitationStyle.APA)
+        mp = CitationMapper().map_citations(it, entries, style=CitationStyle.APA)
+        assert len(mp.mapped_citations) == 2
+        assert mp.mapping_rate == 1.0
+
+    def test_parse_springer_lncs_dot_numbered_references(self):
+        """Springer LNCS dot-numbered references with 'Authors: Title. Venue (YYYY)' should be detected as IEEE."""
+        parser = ReferenceListParser()
+        refs_text = (
+            "1. Ji, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y., Ishii, E., Bang, Y.J., Madotto, A., "
+            "Fung, P.: Survey of hallucination in natural language generation. ACM Computing Surveys 55(12), 1-38 (2023)\n"
+            "2. Lewis, M., Liu, Y., Goyal, N., Ghazvininejad, M.: Retrieval-augmented generation for knowledge-intensive NLP tasks. "
+            "In: NeurIPS. vol. 33, pp. 9459-9474 (2020)\n"
+        )
+        assert parser.detect_style(refs_text) == CitationStyle.IEEE
+        entries = parser.parse_references(refs_text)
+        assert len(entries) == 2
+        assert entries[0].ref_id == "1"
+        assert entries[0].year == 2023
+        assert "Survey of hallucination" in (entries[0].title or "")
+        assert any("Ji" in a for a in entries[0].authors)
+        assert entries[1].ref_id == "2"
+        assert entries[1].year == 2020
+
+    def test_parse_ieee_hybrid_title_with_colon_and_arxiv_venue(self):
+        """Hybrid IEEE+APA entries with colons in the title and 'arXiv Preprint' venue must not split on title colon."""
+        parser = ReferenceListParser()
+        raw_roberta = (
+            "[1] Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du (2019). "
+            "RoBERTa: A Robustly Optimized BERT Pretraining Approach. arXiv Preprint. "
+            "https://doi.org/10.48550/arXiv.1907.11692"
+        )
+        entry = parser.parse_single_entry(raw_roberta, fallback_id="1", style=CitationStyle.IEEE)
+        assert entry.year == 2019
+        assert entry.title == "RoBERTa: A Robustly Optimized BERT Pretraining Approach"
+        assert entry.venue == "arXiv Preprint"
+        assert entry.authors == ["Yinhan Liu", "Myle Ott", "Naman Goyal", "Jingfei Du"]
+        assert entry.doi == "10.48550/arXiv.1907.11692"
+
+        raw_vn_en = (
+            "[3] Luong Duy Quang (2015). Determinants of banking crisis: The case of Vietnam. "
+            "Ho Chi Minh City Open University Journal of Science - Economics and Business Administration."
+        )
+        entry_vn = parser.parse_single_entry(raw_vn_en, fallback_id="3", style=CitationStyle.IEEE)
+        assert entry_vn.year == 2015
+        assert entry_vn.authors == ["Luong Duy Quang"]
+        assert entry_vn.title == "Determinants of banking crisis: The case of Vietnam"
 

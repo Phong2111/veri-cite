@@ -199,7 +199,7 @@ def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
                     best_match = True
                 continue
 
-            # Full given names comparison
+            # Full given names comparison (also tolerate dropped or abbreviated middle initials)
             g1_str = " ".join(g1)
             g2_str = " ".join(g2)
             if g1_str == g2_str or fuzz.ratio(g1_str, g2_str) >= 85:
@@ -208,6 +208,24 @@ def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
                     best_score = score
                     best_match = True
                 continue
+
+            # Check primary given-name match with middle initial tolerance (e.g. 'Ian J.' <-> 'Ian', 'Ian J.' <-> 'Ian James')
+            if g1[0] == g2[0] or (len(g1[0]) > 1 and len(g2[0]) > 1 and fuzz.ratio(g1[0], g2[0]) >= 85):
+                common_len = min(len(g1), len(g2))
+                tails_ok = all(
+                    t1 == t2
+                    or fuzz.ratio(t1, t2) >= 85
+                    or (min(len(t1), len(t2)) == 1 and t1[0] == t2[0])
+                    for t1, t2 in zip(g1[1:common_len], g2[1:common_len])
+                )
+                extra_tokens = g1[common_len:] + g2[common_len:]
+                extras_ok = all(len(t) == 1 for t in extra_tokens)
+                if tails_ok and extras_ok:
+                    score = 0.96
+                    if score > best_score:
+                        best_score = score
+                        best_match = True
+                    continue
 
             # Initials matching check:
             g1_initials = "".join(t[0] for t in g1 if t)
@@ -295,8 +313,14 @@ class FuzzyMatcher:
         token_sort = fuzz.token_sort_ratio(norm_local, norm_external) / 100.0
 
         # 3. Token set ratio + Partial ratio (handle trường hợp một bên chứa phụ đề / edition / subtitle)
-        # Chỉ áp dụng khi bên ngắn hơn có ít nhất 12 ký tự và >= 2 từ
+        # Chỉ áp dụng khi bên ngắn hơn có ít nhất 12 ký tự, >= 2 từ, VÀ là prefix thật sự hoặc tỷ lệ độ dài >= 0.75
         short_len = min(len(norm_local), len(norm_external))
+        long_len = max(len(norm_local), len(norm_external))
+        shorter, longer = (
+            (norm_local, norm_external)
+            if len(norm_local) <= len(norm_external)
+            else (norm_external, norm_local)
+        )
         words_count = min(len(norm_local.split()), len(norm_external.split()))
         if short_len >= 12 and words_count >= 2:
             token_set = fuzz.token_set_ratio(norm_local, norm_external) / 100.0
@@ -305,8 +329,17 @@ class FuzzyMatcher:
             token_set = 0.0
             partial = 0.0
 
-        # Nếu một bên là cụm từ con thực sự xuất hiện trong bên kia (subtitle / edition)
-        if token_set >= 0.90 and partial >= 0.85 and short_len >= 12 and words_count >= 2:
+        length_ratio = short_len / max(1, long_len)
+        is_prefix_or_close_len = longer.startswith(shorter) or length_ratio >= 0.75
+
+        # Nếu một bên là cụm từ con thực sự (prefix hoặc tương đương độ dài) trong bên kia (subtitle / edition)
+        if (
+            token_set >= 0.90
+            and partial >= 0.85
+            and short_len >= 12
+            and words_count >= 2
+            and is_prefix_or_close_len
+        ):
             final_score = token_set
             method = f"TokenSet={token_set:.3f} (partial={partial:.2f})"
         else:
@@ -499,6 +532,16 @@ class FuzzyMatcher:
         if title_result.is_match and author_result.is_match and year_result.is_match:
             match_level = MatchLevel.FULL_MATCH
             summary = "✅ Metadata khớp hoàn toàn"
+        elif (
+            title_result.is_match
+            and author_result.is_match
+            and not year_result.is_match
+            and title_result.score >= 0.95
+            and author_result.score >= 0.95
+            and len([a for a in local_authors if a and a.strip()]) >= 2
+        ):
+            match_level = MatchLevel.FULL_MATCH
+            summary = "✅ Title và toàn bộ tác giả khớp chính xác (ấn bản/tái bản khác năm)"
         elif title_result.is_match and (author_result.is_match or year_result.is_match):
             match_level = MatchLevel.PARTIAL_MATCH
             mismatches = []
@@ -507,7 +550,9 @@ class FuzzyMatcher:
             if not year_result.is_match:
                 mismatches.append("năm")
             summary = f"⚠️ Title khớp nhưng {', '.join(mismatches)} bị lệch"
-        elif title_result.score >= 0.7:
+        elif title_result.score >= 0.7 and (
+            author_result.is_match or year_result.is_match or title_result.score >= 0.92
+        ):
             match_level = MatchLevel.WEAK_MATCH
             summary = f"❓ Title khớp yếu (score={title_result.score:.2f})"
         else:

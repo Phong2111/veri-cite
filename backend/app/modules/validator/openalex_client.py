@@ -52,6 +52,7 @@ class OpenAlexClient(AcademicAPIClient):
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._last_request_time: float = 0.0
         self._rate_lock = threading.Lock()
+        self.last_error: Optional[str] = None
         self.reconfigure()
 
     def reconfigure(self) -> None:
@@ -111,6 +112,8 @@ class OpenAlexClient(AcademicAPIClient):
         if self._mailto and not self._api_key and "mailto" not in params:
             params["mailto"] = self._mailto
 
+        self.last_error = None
+        last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
             try:
@@ -122,13 +125,16 @@ class OpenAlexClient(AcademicAPIClient):
                 )
 
                 if resp.status_code == 200:
+                    self.last_error = None
                     return resp.json()
 
                 if resp.status_code == 404:
                     logger.debug("OpenAlex 404 | url=%s", url)
+                    self.last_error = None
                     return None
 
                 if resp.status_code == 429:
+                    last_err = "OpenAlex HTTP 429 rate limited"
                     retry_after = resp.headers.get("Retry-After")
                     if retry_after and retry_after.strip().isdigit():
                         wait = max(int(retry_after.strip()), 1)
@@ -143,17 +149,21 @@ class OpenAlexClient(AcademicAPIClient):
                         self._last_request_time = time.monotonic()
                     continue
 
+                last_err = f"OpenAlex HTTP {resp.status_code}"
                 logger.warning(
                     "OpenAlex HTTP %d | url=%s | attempt=%d",
                     resp.status_code, url, attempt,
                 )
 
             except requests.exceptions.Timeout:
+                last_err = f"OpenAlex timeout after {self._timeout}s"
                 logger.warning("OpenAlex timeout | url=%s | attempt=%d", url, attempt)
             except requests.exceptions.RequestException as exc:
+                self.last_error = f"OpenAlex request error: {exc}"
                 logger.error("OpenAlex request error: %s", exc)
                 return None
 
+        self.last_error = last_err or f"OpenAlex exhausted {self._max_retries} retries"
         logger.error(
             "OpenAlex: all %d retries exhausted for %s", self._max_retries, url
         )
@@ -249,8 +259,13 @@ class OpenAlexClient(AcademicAPIClient):
         Endpoint: GET /works/doi:{doi}
         """
         doi = doi.strip()
-        doi = re.sub(r"^https?://doi\.org/", "", doi)
-        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE).strip()
+
+        if doi.lower().startswith("10.5555/"):
+            self.last_error = None
+            logger.debug("OpenAlex skipping non-DOI ACM handle prefix: %s", doi)
+            return None
 
         url = f"{_BASE_URL}/works/doi:{doi}"
         logger.info("OpenAlex DOI lookup: %s", doi)

@@ -196,13 +196,18 @@ _DDL_IDX_AUDIT_ACTION = """
 CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action);
 """
 
-_ALL_DDL = [
+_TABLE_DDL = [
     _DDL_DOCUMENTS,
     _DDL_REPORTS,
     _DDL_USERS,
     _DDL_SYSTEM_SETTINGS,
     _DDL_AUDIT_LOGS,
     _DDL_CITATION_OVERRIDES,
+    _DDL_JOBS,
+    _DDL_NOTIFICATIONS,
+]
+
+_INDEX_DDL = [
     _DDL_IDX_DOC_CREATED,
     _DDL_IDX_REPORT_DOC,
     _DDL_IDX_USERS_EMAIL,
@@ -215,11 +220,11 @@ _ALL_DDL = [
     _DDL_IDX_USERS_ROLE,
     _DDL_IDX_USERS_STATUS,
     _DDL_IDX_AUDIT_ACTION,
-    _DDL_JOBS,
-    _DDL_NOTIFICATIONS,
     _DDL_IDX_JOBS_CREATED,
     _DDL_IDX_NOTIF_USER,
 ]
+
+_ALL_DDL = _TABLE_DDL + _INDEX_DDL
 
 
 # ─── DocumentStore ────────────────────────────────────────────────────────────
@@ -268,7 +273,7 @@ class DocumentStore:
         try:
             conn.execute("PRAGMA journal_mode=WAL;")  # better concurrent reads
             conn.execute("PRAGMA foreign_keys=ON;")
-            for ddl in _ALL_DDL:
+            for ddl in _TABLE_DDL:
                 conn.execute(ddl)
 
             # Migration: Thêm cột user_id vào documents nếu chưa có
@@ -286,6 +291,9 @@ class DocumentStore:
                 conn.execute("ALTER TABLE users ADD COLUMN last_login TEXT DEFAULT NULL;")
             except sqlite3.OperationalError:
                 pass
+
+            for ddl in _INDEX_DDL:
+                conn.execute(ddl)
 
             # Gán user_id mặc định cho các tài liệu cũ chưa có user_id
             conn.execute("UPDATE documents SET user_id = 'user-001' WHERE user_id IS NULL;")

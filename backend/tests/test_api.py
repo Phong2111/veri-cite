@@ -1434,3 +1434,72 @@ class TestJWTAuthentication:
         docs_b = store.list_documents(user_id=user_b.id)
         assert not any(d.id == "doc-user-a-1" for d in docs_b)
 
+
+def test_map_error_type_preserves_type4_ghost():
+    """ErrorType.TYPE_4_GHOST must map to 'TYPE_4', not None."""
+    from backend.app.api.deps import _map_error_type
+
+    assert _map_error_type(ErrorType.TYPE_1_FABRICATED) == "TYPE_1"
+    assert _map_error_type(ErrorType.TYPE_2_METADATA) == "TYPE_2"
+    assert _map_error_type(ErrorType.TYPE_3_CONTEXT) == "TYPE_3"
+    assert _map_error_type(ErrorType.TYPE_4_GHOST) == "TYPE_4"
+    assert _map_error_type("TYPE_4_GHOST") == "TYPE_4"
+    assert _map_error_type(None) is None
+
+
+def test_document_store_migrates_legacy_db_before_creating_indexes(tmp_path):
+    """DocumentStore must apply ALTER TABLE column migrations before creating indexes on new columns."""
+    import sqlite3
+    from backend.app.core.config import Settings
+    from backend.app.db.document_store import DocumentStore
+
+    legacy_db = tmp_path / "legacy_docs.db"
+    conn = sqlite3.connect(str(legacy_db))
+    conn.execute(
+        """
+        CREATE TABLE users (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            hashed_password TEXT NOT NULL,
+            avatar TEXT,
+            role TEXT NOT NULL DEFAULT 'lecturer',
+            department TEXT NOT NULL DEFAULT 'Faculty of IT',
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE documents (
+            id TEXT PRIMARY KEY,
+            filename TEXT NOT NULL,
+            file_size TEXT NOT NULL,
+            upload_date TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'COMPLETED',
+            total_citations INTEGER NOT NULL DEFAULT 0,
+            verified INTEGER NOT NULL DEFAULT 0,
+            suspicious INTEGER NOT NULL DEFAULT 0,
+            hallucinated INTEGER NOT NULL DEFAULT 0,
+            integrity_score INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    DocumentStore.reset_instance()
+    store = DocumentStore(settings=Settings(SQLITE_DOCS_DB_PATH=str(legacy_db)))
+    try:
+        with store._connect() as c:
+            user_cols = {r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()}
+            doc_cols = {r[1] for r in c.execute("PRAGMA table_info(documents)").fetchall()}
+            indexes = {r[1] for r in c.execute("SELECT name, name FROM sqlite_master WHERE type='index'").fetchall()}
+            assert {"status", "last_login"}.issubset(user_cols)
+            assert "user_id" in doc_cols
+            assert "idx_users_status" in indexes
+            assert "idx_doc_user" in indexes
+    finally:
+        DocumentStore.reset_instance()
+

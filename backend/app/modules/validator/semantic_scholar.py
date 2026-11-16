@@ -25,6 +25,11 @@ from backend.app.modules.validator.base import (
     AcademicAPIClient,
     ExternalPaperRecord,
 )
+from backend.app.modules.validator.client_helpers import (
+    extract_search_surname,
+    quick_normalize_tokens,
+    token_overlap_score,
+)
 
 logger = get_logger(__name__)
 
@@ -49,6 +54,7 @@ class SemanticScholarClient(AcademicAPIClient):
         self._rate_limit = self._settings.semantic_scholar_rate
         self._last_request_time: float = 0.0
         self._rate_lock = threading.Lock()
+        self.last_error: Optional[str] = None
 
         self.reconfigure()
 
@@ -93,6 +99,8 @@ class SemanticScholarClient(AcademicAPIClient):
 
     def _request(self, url: str, params: Optional[Dict] = None) -> Optional[Dict[str, Any]]:
         """Gọi API với retry + exponential backoff."""
+        self.last_error = None
+        last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
             try:
@@ -104,13 +112,16 @@ class SemanticScholarClient(AcademicAPIClient):
                 )
 
                 if resp.status_code == 200:
+                    self.last_error = None
                     return resp.json()
 
                 if resp.status_code == 404:
                     logger.debug("S2 404 | url=%s", url)
+                    self.last_error = None
                     return None
 
                 if resp.status_code == 429:
+                    last_err = "S2 HTTP 429 rate limited"
                     # Kiểm tra Retry-After header hoặc dùng backoff ngắn hơn tránh kẹt lâu
                     retry_after_hdr = resp.headers.get("Retry-After")
                     if retry_after_hdr:
@@ -130,17 +141,21 @@ class SemanticScholarClient(AcademicAPIClient):
                         self._last_request_time = time.monotonic()
                     continue
 
+                last_err = f"S2 HTTP {resp.status_code}"
                 logger.warning(
                     "S2 HTTP %d | url=%s | attempt=%d",
                     resp.status_code, url, attempt,
                 )
 
             except requests.exceptions.Timeout:
+                last_err = f"S2 timeout after {self._timeout}s"
                 logger.warning("S2 timeout | url=%s | attempt=%d", url, attempt)
             except requests.exceptions.RequestException as exc:
+                self.last_error = f"S2 request error: {exc}"
                 logger.error("S2 request error: %s", exc)
                 return None
 
+        self.last_error = last_err or f"S2 exhausted {self._max_retries} retries"
         logger.error("S2: all %d retries exhausted for %s", self._max_retries, url)
         return None
 
@@ -195,16 +210,29 @@ class SemanticScholarClient(AcademicAPIClient):
 
     def search_by_doi(self, doi: str) -> Optional[ExternalPaperRecord]:
         """
-        Tra cứu paper bằng DOI.
+        Tra cứu paper bằng DOI (hoặc arXiv ID khi DOI là DataCite arXiv prefix).
 
-        Endpoint: GET /graph/v1/paper/DOI:{doi}?fields=...
+        Endpoints:
+        - GET /graph/v1/paper/DOI:{doi}?fields=...
+        - GET /graph/v1/paper/ARXIV:{arxiv_id}?fields=...
         """
         doi = doi.strip()
-        doi = re.sub(r"^https?://doi\.org/", "", doi)
-        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", doi, flags=re.IGNORECASE)
+        doi = re.sub(r"^doi:", "", doi, flags=re.IGNORECASE).strip()
 
-        url = f"{_BASE_URL}/paper/DOI:{doi}"
-        logger.info("S2 DOI lookup: %s", doi)
+        if doi.lower().startswith("10.5555/"):
+            self.last_error = None
+            logger.debug("S2 skipping non-DOI ACM handle prefix: %s", doi)
+            return None
+
+        arxiv_match = re.match(r"^(?:10\.48550/arxiv\.|arxiv:)(.+)$", doi, re.IGNORECASE)
+        if arxiv_match:
+            arxiv_id = re.sub(r"v\d+$", "", arxiv_match.group(1).strip(), flags=re.IGNORECASE)
+            url = f"{_BASE_URL}/paper/ARXIV:{arxiv_id}"
+            logger.info("S2 arXiv lookup (from %s): %s", doi, arxiv_id)
+        else:
+            url = f"{_BASE_URL}/paper/DOI:{doi}"
+            logger.info("S2 DOI lookup: %s", doi)
 
         data = self._request(url, params={"fields": _PAPER_FIELDS})
         if data is None:
@@ -238,17 +266,19 @@ class SemanticScholarClient(AcademicAPIClient):
             logger.debug("S2: title quá ngắn, bỏ qua")
             return None
 
-        # Thêm tên tác giả vào query để tăng precision
+        # Thêm họ tác giả vào query để tăng precision
         query = title.strip()
+        target_surname = ""
         if authors and len(authors) > 0:
-            first_author_last = authors[0].split(",")[0].strip()
+            first_author_last = extract_search_surname(authors[0])
             if first_author_last and len(first_author_last) > 1:
                 query = f"{query} {first_author_last}"
+                target_surname = first_author_last.lower()
 
         params = {
             "query": query,
             "fields": _PAPER_FIELDS,
-            "limit": 3,
+            "limit": 5,
         }
 
         logger.info("S2 title search: '%s'", query[:80])
@@ -263,12 +293,29 @@ class SemanticScholarClient(AcademicAPIClient):
             logger.info("S2: no results for query '%s'", query[:60])
             return None
 
-        # Lấy kết quả đầu tiên (highest relevance)
-        record = self._parse_paper(results[0])
+        # Score all returned candidates by normalized title overlap + primary author surname match
+        query_norm = quick_normalize_tokens(title)
+        best_record: Optional[ExternalPaperRecord] = None
+        best_score = -1.0
+        for item in results:
+            cand = self._parse_paper(item)
+            score = token_overlap_score(query_norm, quick_normalize_tokens(cand.title))
+            if target_surname and cand.authors:
+                cand_surnames = {extract_search_surname(a).lower() for a in cand.authors if a}
+                if target_surname in cand_surnames:
+                    score += 0.03
+            if score > best_score:
+                best_score = score
+                best_record = cand
+
+        if best_record is None:
+            return None
+
         logger.info(
-            "S2 title found: '%s' (%s) | total results=%d",
-            record.title[:60],
-            record.year,
+            "S2 title found: '%s' (%s, score=%.2f) | total results=%d",
+            best_record.title[:60],
+            best_record.year,
+            best_score,
             data.get("total", 0),
         )
-        return record
+        return best_record

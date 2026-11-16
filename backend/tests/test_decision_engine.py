@@ -428,3 +428,55 @@ class TestDecisionEngine:
         assert doc_report.verified_count == 1
         assert doc_report.integrity_score == 100.0
         assert doc_report.verdict_status == "PASS"
+
+    def test_aggregate_document_report_does_not_double_penalize_ghost_citations(
+        self, sample_reference, sample_intext_citation
+    ):
+        """Ghost citation must deduct only PENALTY_GHOST_FORWARD (20.0), not + PENALTY_HALLUCINATED (15.0)."""
+        de = DecisionEngine()
+        verified_cit = de.process_citation(
+            DecisionInput(
+                reference=sample_reference,
+                in_text_citations=[sample_intext_citation],
+                verification_result=VerificationResult(
+                    ref_id="1",
+                    status=VerificationStatus.VERIFIED,
+                    matched_record=ExternalPaperRecord(
+                        source=APISource.CROSSREF,
+                        title=sample_reference.title,
+                        authors=sample_reference.authors,
+                        year=sample_reference.year,
+                    ),
+                ),
+            )
+        )
+        ghost_ref = ReferenceEntry(
+            ref_id="ghost-99",
+            raw_text="Trích dẫn ma trong bài: [99]",
+            style=CitationStyle.IEEE,
+            title="Ghost Citation: [99]",
+        )
+        ghost_cit = de.process_citation(
+            DecisionInput(
+                reference=ghost_ref,
+                in_text_citations=[
+                    InTextCitation(
+                        citation_id="cit_99",
+                        marker="[99]",
+                        claim_sentence="Ghost claim [99].",
+                        page_number=1,
+                    )
+                ],
+                is_ghost=True,
+            )
+        )
+        doc_report = de.aggregate_document_report(
+            citations=[verified_cit, ghost_cit],
+            filename="ghost_only_penalty.pdf",
+            ghost_forward_count=1,
+            orphan_backward_count=0,
+        )
+        assert doc_report.score_breakdown is not None
+        assert doc_report.score_breakdown.hallucinated_deduction == 0.0
+        assert doc_report.score_breakdown.ghost_citation_deduction == 20.0
+        assert doc_report.integrity_score == 80.0

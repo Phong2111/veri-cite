@@ -92,6 +92,9 @@ class TestProviderSafetyToggles:
             ENABLE_CROSSREF=False,
             ENABLE_SEMANTIC_SCHOLAR=False,
             ENABLE_OPENALEX=False,
+            ENABLE_VN_LOCAL=False,
+            ENABLE_DOAJ=False,
+            ENABLE_CORE=False,
         )
         v_service = VerificationService(settings=settings)
         assert len(v_service._clients) == 0
@@ -101,6 +104,9 @@ class TestProviderSafetyToggles:
             ENABLE_CROSSREF=True,
             ENABLE_SEMANTIC_SCHOLAR=False,
             ENABLE_OPENALEX=False,
+            ENABLE_VN_LOCAL=False,
+            ENABLE_DOAJ=False,
+            ENABLE_CORE=False,
         )
         v_service = VerificationService(settings=settings)
         assert len(v_service._clients) == 1
@@ -111,6 +117,9 @@ class TestProviderSafetyToggles:
             ENABLE_CROSSREF=False,
             ENABLE_SEMANTIC_SCHOLAR=True,
             ENABLE_OPENALEX=False,
+            ENABLE_VN_LOCAL=False,
+            ENABLE_DOAJ=False,
+            ENABLE_CORE=False,
         )
         v_service = VerificationService(settings=settings)
         assert len(v_service._clients) == 1

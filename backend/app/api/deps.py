@@ -187,6 +187,8 @@ def _map_error_type(error_type) -> str | None:
         return "TYPE_2"
     if "3" in raw or "CONTEXT" in raw:
         return "TYPE_3"
+    if "4" in raw or "GHOST" in raw or "ORPHAN" in raw:
+        return "TYPE_4"
     return None
 
 
