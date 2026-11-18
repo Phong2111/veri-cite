@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "decision",
   "metadata": {
-    "timestamp": "2026-11-16T08:17:42.371674+00:00",
+    "timestamp": "2026-11-18T03:07:00.440684+00:00",
     "split": "all",
     "total_fixtures": 85,
     "labeled_fixtures_count": 85,
@@ -10,7 +10,7 @@
     ],
     "data_provenance": "85 Pre-recorded & Frozen Fixtures (split=all; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)",
     "limitations": "Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.",
-    "total_elapsed_sec": 0.0
+    "total_elapsed_sec": 0.01
   },
   "classification": {
     "total": 85,
@@ -115,9 +115,9 @@
     }
   },
   "decision_latency": {
-    "avg_ms": 0.004,
-    "median_ms": 0.003,
-    "p95_ms": 0.009
+    "avg_ms": 0.006,
+    "median_ms": 0.005,
+    "p95_ms": 0.011
   },
   "eval_rows": [
     {
@@ -130,7 +130,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.027
+      "decision_time_ms": 0.056
     },
     {
       "case_id": "DEC_FIX_CTRL_02",
@@ -142,7 +142,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.012
+      "decision_time_ms": 0.015
     },
     {
       "case_id": "DEC_FIX_CTRL_03",
@@ -154,7 +154,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.007
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_CTRL_04",
@@ -166,7 +166,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_CTRL_05",
@@ -178,7 +178,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_CTRL_06",
@@ -190,7 +190,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_07",
@@ -202,7 +202,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_08",
@@ -214,7 +214,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_09",
@@ -226,7 +226,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_10",
@@ -238,7 +238,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_11",
@@ -250,7 +250,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_12",
@@ -262,7 +262,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_CTRL_13",
@@ -274,7 +274,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_14",
@@ -286,7 +286,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_CTRL_15",
@@ -298,7 +298,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_TYPE1_01",
@@ -310,7 +310,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.01
+      "decision_time_ms": 0.011
     },
     {
       "case_id": "DEC_FIX_TYPE1_02",
@@ -322,7 +322,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE1_03",
@@ -334,7 +334,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE1_04",
@@ -346,7 +346,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE1_05",
@@ -358,7 +358,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE1_06",
@@ -370,7 +370,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_07",
@@ -382,7 +382,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_08",
@@ -394,7 +394,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_09",
@@ -406,7 +406,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_10",
@@ -418,7 +418,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_11",
@@ -430,7 +430,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_12",
@@ -442,7 +442,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE1_13",
@@ -454,7 +454,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_14",
@@ -466,7 +466,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_15",
@@ -478,7 +478,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_01",
@@ -490,7 +490,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.006
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE2_02",
@@ -502,7 +502,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.006
     },
     {
       "case_id": "DEC_FIX_TYPE2_03",
@@ -514,7 +514,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE2_04",
@@ -526,7 +526,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_05",
@@ -538,7 +538,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_06",
@@ -550,7 +550,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_07",
@@ -562,7 +562,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_08",
@@ -574,7 +574,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_09",
@@ -586,7 +586,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_10",
@@ -598,7 +598,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_11",
@@ -610,7 +610,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_12",
@@ -622,7 +622,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_13",
@@ -634,7 +634,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_14",
@@ -646,7 +646,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_15",
@@ -658,7 +658,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE3_01",
@@ -670,7 +670,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.009
+      "decision_time_ms": 0.012
     },
     {
       "case_id": "DEC_FIX_TYPE3_02",
@@ -682,7 +682,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.007
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE3_03",
@@ -694,7 +694,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_04",
@@ -706,7 +706,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.01
     },
     {
       "case_id": "DEC_FIX_TYPE3_05",
@@ -718,7 +718,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE3_06",
@@ -730,7 +730,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.006
+      "decision_time_ms": 0.01
     },
     {
       "case_id": "DEC_FIX_TYPE3_07",
@@ -742,7 +742,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_08",
@@ -754,7 +754,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_09",
@@ -766,7 +766,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE3_10",
@@ -778,7 +778,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_11",
@@ -790,7 +790,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_12",
@@ -802,7 +802,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE3_13",
@@ -814,7 +814,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.009
     },
     {
       "case_id": "DEC_FIX_TYPE3_14",
@@ -826,7 +826,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_15",
@@ -838,7 +838,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.008
     },
     {
       "case_id": "DEC_FIX_TYPE4_01",
@@ -850,7 +850,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE4_02",
@@ -862,7 +862,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE4_03",
@@ -874,7 +874,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_04",
@@ -886,7 +886,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_05",
@@ -910,7 +910,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_07",
@@ -922,7 +922,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_08",
@@ -934,7 +934,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_09",
@@ -946,7 +946,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE4_10",
@@ -958,7 +958,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE4_11",
@@ -970,7 +970,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_12",
@@ -982,7 +982,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_13",
@@ -994,7 +994,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_14",
@@ -1006,7 +1006,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_15",
@@ -1018,7 +1018,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_ORPHAN_01",
@@ -1030,7 +1030,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_06_ORPHAN",
       "match": false,
-      "decision_time_ms": 0.01
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_ORPHAN_02",
@@ -1054,7 +1054,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_06_ORPHAN",
       "match": false,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.011
     },
     {
       "case_id": "DEC_FIX_ORPHAN_04",
@@ -1066,7 +1066,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_06_ORPHAN",
       "match": false,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_ORPHAN_05",
@@ -1078,7 +1078,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_06_ORPHAN",
       "match": false,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_UNVERIF_01",
@@ -1090,7 +1090,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_03_UNVERIFIABLE",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_UNVERIF_02",
@@ -1102,7 +1102,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_03_UNVERIFIABLE",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_UNVERIF_03",
@@ -1126,7 +1126,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_03_UNVERIFIABLE",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_UNVERIF_05",
@@ -1138,7 +1138,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_03_UNVERIFIABLE",
       "match": true,
-      "decision_time_ms": 0.002
+      "decision_time_ms": 0.003
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 **Chế độ Benchmark:** `Mode 2: Decision Rule Engine`  
 **Phân tập Đánh giá (Split):** `ALL`  
-**Ngày thực nghiệm:** 2026-11-16T08:17:42.371674+00:00  
+**Ngày thực nghiệm:** 2026-11-18T03:07:00.440684+00:00  
 **Tổng số mẫu kiểm thử:** 85 fixtures  
 **Nguồn gốc dữ liệu (Provenance):** 85 Pre-recorded & Frozen Fixtures (split=all; Control, Fabricated 404, Mutated Metadata, Contradictory Claims, Ghosts, Orphans, Unverifiable)  
 **Giới hạn thực nghiệm:** Evaluates symbolic rule reasoning against pre-recorded evidence fixtures without calling external APIs at runtime.  
@@ -17,7 +17,7 @@
 | **Multi-Class Macro F1-Score** | **100.0%** | Trung bình F1 của 4 lớp nhãn |
 | **Weighted Average F1-Score** | **100.0%** | F1 có trọng số theo support |
 | **Binary Defect Detection F1-Score** | **100.0%** | Phát hiện sai phạm học thuật (SUSPICIOUS + HALLUCINATED) |
-| **Độ trễ trung bình mỗi phán quyết** | **0.004 ms** | Quyết định dựa trên luật biểu tượng |
+| **Độ trễ trung bình mỗi phán quyết** | **0.006 ms** | Quyết định dựa trên luật biểu tượng |
 
 ---
 

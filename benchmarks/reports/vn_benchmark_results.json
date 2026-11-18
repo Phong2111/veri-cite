@@ -6,8 +6,8 @@
   "fts5_latency_ms": {
     "queries": 7,
     "hits": 7,
-    "mean": 1.978,
-    "p95": 2.413
+    "mean": 1.624,
+    "p95": 1.983
   },
   "extraction": {
     "vn_en_bilingual_sample.pdf": {
@@ -207,25 +207,25 @@
     {
       "document": "vn_en_bilingual_sample.pdf",
       "mode": "summary",
-      "bytes": 139638,
+      "bytes": 139895,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_en_bilingual_sample.pdf",
       "mode": "full",
-      "bytes": 170240,
+      "bytes": 170241,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_essay_sample.pdf",
       "mode": "summary",
-      "bytes": 171101,
+      "bytes": 171103,
       "has_vietnamese_diacritics": true
     },
     {
       "document": "vn_essay_sample.pdf",
       "mode": "full",
-      "bytes": 206213,
+      "bytes": 206215,
       "has_vietnamese_diacritics": true
     }
   ]
