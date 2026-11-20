@@ -69,9 +69,9 @@ def admin_token(init_clean_db):
 
 @pytest.fixture
 def lecturer_token(init_clean_db):
-    """Lecturer token for user-002 (Võ Thanh Phong - role=lecturer)."""
+    """Lecturer token for user-002 (role=lecturer)."""
     return create_access_token(
-        data={"sub": "user-002", "email": "thanhphongvo21112005@gmail.com", "role": "lecturer"}
+        data={"sub": "user-002", "email": "lecturer@university.edu", "role": "lecturer"}
     )
 
 

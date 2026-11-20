@@ -143,7 +143,7 @@ Khi khởi tạo `backend/data/documents.db` lần đầu, hệ thống tự đ�
 | Vai trò | Email | Mật khẩu |
 | :--- | :--- | :--- |
 | **Admin** | `admin@vericite.edu` | `admin123` |
-| **Lecturer** | `thanhphongvo21112005@gmail.com` | `password123` |
+| **Lecturer** | `lecturer@university.edu` | `password123` |
 | **Student** | `student.a@university.edu` | `password123` |
 
 ---

@@ -299,6 +299,18 @@ class DocumentStore:
             conn.execute("UPDATE documents SET user_id = 'user-001' WHERE user_id IS NULL;")
             conn.commit()
 
+            # Migration: chuyển tài khoản lecturer test từ email cá nhân cũ sang email ảo ví dụ
+            conn.execute(
+                """
+                UPDATE users
+                SET email = 'lecturer@university.edu',
+                    name = 'Lecturer Test',
+                    avatar = 'https://ui-avatars.com/api/?name=Lecturer+Test&background=2563eb&color=fff&size=128'
+                WHERE email = 'thanhphongvo21112005@gmail.com'
+                   OR (id = 'user-002' AND (email LIKE '%@gmail.com' OR name LIKE '%Phong%'));
+                """
+            )
+
             # Seed tài khoản mặc định (demo / testing / admin)
             from backend.app.core.security import hash_password
 
@@ -327,10 +339,10 @@ class DocumentStore:
                 ),
                 (
                     "user-002",
-                    "Võ Thanh Phong",
-                    "thanhphongvo21112005@gmail.com",
+                    "Lecturer Test",
+                    "lecturer@university.edu",
                     hash_password("password123"),
-                    "https://ui-avatars.com/api/?name=Vo+Thanh+Phong&background=2563eb&color=fff&size=128",
+                    "https://ui-avatars.com/api/?name=Lecturer+Test&background=2563eb&color=fff&size=128",
                     "lecturer",
                     "Faculty of Information Technology",
                     "active",
