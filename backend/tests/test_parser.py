@@ -319,3 +319,71 @@ class TestPDFExtractor:
         assert entry_vn.authors == ["Luong Duy Quang"]
         assert entry_vn.title == "Determinants of banking crisis: The case of Vietnam"
 
+    def test_parse_multilingual_conjunctions_and_et_al_variants(self):
+        """Split localized Google Scholar/Word author conjunctions (en, und, et) and strip et all/en Others."""
+        parser = ReferenceListParser()
+
+        e1 = parser.parse_single_entry(
+            '[1] S. Brotsis et all "Blockchain solutions for forensic evidence preservation in IoT environments" IEEE NetSoft 2019',
+            fallback_id="1",
+            style=CitationStyle.IEEE,
+        )
+        assert e1.authors == ["S. Brotsis"]
+
+        e22 = parser.parse_single_entry(
+            '[22] S. A. White en Others, “Process modeling notations and workflow patterns”, Workflow handbook, 2004.',
+            fallback_id="22",
+            style=CitationStyle.IEEE,
+        )
+        assert e22.authors == ["S. A. White"]
+
+        e32 = parser.parse_single_entry(
+            '[32] D. Malavalli en S. Sathappan, “Scalable microservice based architecture”, 2015.',
+            fallback_id="32",
+            style=CitationStyle.IEEE,
+        )
+        assert e32.authors == ["D. Malavalli", "S. Sathappan"]
+
+        e3 = parser.parse_single_entry(
+            '[3] D. Namiot und M. Sneps-Sneppe, “On micro-services architecture,” 2014.',
+            fallback_id="3",
+            style=CitationStyle.IEEE,
+        )
+        assert e3.authors == ["D. Namiot", "M. Sneps-Sneppe"]
+
+        e49 = parser.parse_single_entry(
+            '[49] M. Vianden, H. Lichter, en A. Steffens, “Experience on a microservice-based reference architecture”, 2014.',
+            fallback_id="49",
+            style=CitationStyle.IEEE,
+        )
+        assert e49.authors == ["M. Vianden", "H. Lichter", "A. Steffens"]
+
+        # Capitalized 'En' surname/given name must NEVER be split as a conjunction
+        e_cap = parser.parse_single_entry(
+            '[9] En Chen and P. Lee, "Capitalized En Surname Test," 2024.',
+            fallback_id="9",
+            style=CitationStyle.IEEE,
+        )
+        assert e_cap.authors == ["En Chen", "P. Lee"]
+
+    def test_parse_bullets_and_apa_month_year_parentheses(self):
+        """Strip leading bullet symbols and parse APA (YYYY, Month) cleanly without leaking into authors."""
+        parser = ReferenceListParser()
+
+        e_bullet = parser.parse_single_entry(
+            "• Pahl, C., & Jamshidi, P. (2016). Microservices: A Systematic Mapping Study. CLOSER.",
+            fallback_id="9",
+            style=CitationStyle.APA,
+        )
+        assert e_bullet.authors == ["Pahl, C.", "Jamshidi, P."]
+        assert e_bullet.year == 2016
+
+        e_month = parser.parse_single_entry(
+            "Deryabin, S., Temkin, I., Kondratev, E. (2023, January). Microservices monitoring. IEEE Access.",
+            fallback_id="3",
+            style=CitationStyle.APA,
+        )
+        assert e_month.year == 2023
+        assert e_month.authors == ["Deryabin, S.", "Temkin, I.", "Kondratev, E."]
+
+

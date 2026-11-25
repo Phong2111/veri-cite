@@ -841,6 +841,44 @@ class TestAuthorAndDiacriticRegression:
         )
         assert r4.is_match is False
 
+    def test_apostrophe_hyphen_and_particle_surnames(self, fuzzy_matcher):
+        """Họ có dấu nháy đơn (O'Connor/O’Neill), gạch nối (Diaz-Montes), tiền tố (van der Aalst)."""
+        assert fuzzy_matcher.compare_authors(["R. O’Connor"], ["Rory V. O’Connor"]).is_match is True
+        assert fuzzy_matcher.compare_authors(["P. O’Neill"], ["O'Neill, Peter"]).is_match is True
+        assert fuzzy_matcher.compare_authors(["J. Diaz-Montes"], ["Diaz-Montes, Javier"]).is_match is True
+        assert fuzzy_matcher.compare_authors(["H.-M. Chen"], ["Chen, Hong-Mei"]).is_match is True
+        assert fuzzy_matcher.compare_authors(["T. Van Goor"], ["Van Goor, Thomas"]).is_match is True
+        assert fuzzy_matcher.compare_authors(["W. M. P. van der Aalst"], ["van der Aalst, Wil"]).is_match is True
+
+        # Không được match nhầm chỉ vì trùng tiền tố 'van' hoặc 'O'
+        assert fuzzy_matcher.compare_authors(["T. Van Goor"], ["T. Van Dijk"]).is_match is False
+        assert fuzzy_matcher.compare_authors(["R. O’Connor"], ["R. O’Neill"]).is_match is False
+
+    def test_et_all_middle_names_compact_initials_and_vietnamese_variants(self, fuzzy_matcher):
+        """Xử lý et all/en Others, thiếu tên đệm, viết tắt dính liền (MW) và biến thể thứ tự tên Việt."""
+        assert fuzzy_matcher.compare_authors(
+            ["S. Brotsis et all"], ["Sotirios Brotsis", "Nicholas Kolokotronis"]
+        ).is_match is True
+        assert fuzzy_matcher.compare_authors(
+            ["S. A. White en Others"], ["Stephen White"]
+        ).is_match is True
+        assert fuzzy_matcher.compare_authors(
+            ["Ian James Goodfellow"], ["Ian Goodfellow"]
+        ).is_match is True
+        assert fuzzy_matcher.compare_authors(
+            ["Chang, MW"], ["Ming-Wei Chang"]
+        ).is_match is True
+
+        # Biến thể tên tiếng Việt trên các CSDL quốc tế (đảo thứ tự / bỏ tên đệm / viết tắt đảo)
+        for ext_name in ("An Nguyen", "Nguyen, A. V.", "A. Nguyen", "An Van Nguyen"):
+            res = fuzzy_matcher.compare_authors(["Nguyễn Văn An"], [ext_name])
+            assert res.is_match is True, f"Expected Nguyễn Văn An to match {ext_name}"
+
+        # Các cặp khác người thật sự vẫn phải bị từ chối
+        assert fuzzy_matcher.compare_authors(["Nguyễn Văn An"], ["Nguyễn Văn Bình"]).is_match is False
+        assert fuzzy_matcher.compare_authors(["Ian James Goodfellow"], ["David Goodfellow"]).is_match is False
+        assert fuzzy_matcher.compare_authors(["Chen, Li"], ["Luke Chen"]).is_match is False
+
     def test_metadata_full_match_with_accent_and_reorder(self, fuzzy_matcher):
         """Tổng thể compare_metadata cho kết quả FULL_MATCH khi khác dấu/thứ tự."""
         res = fuzzy_matcher.compare_metadata(

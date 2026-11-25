@@ -255,6 +255,7 @@ def transform_report_to_response(
             displayAuthor=display_author,
             matchedPrimaryAuthor=matched_primary_author,
             matchedAuthors=matched_authors,
+            authorMatched=getattr(cit_report, "author_matched", None),
             year=ref.year,
             title=ref.title or cit_report.matched_paper_title or "Unknown Title",
             venue=ref.venue,

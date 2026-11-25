@@ -54,6 +54,7 @@ export interface Citation {
   displayAuthor?: string; // Tác giả hiển thị rút gọn (kèm fallback)
   matchedPrimaryAuthor?: string; // Tác giả đầu tiên của paper tìm được trong CSDL
   matchedAuthors?: string[];
+  authorMatched?: boolean | null; // Kết quả đối soát tác giả chuẩn từ backend FuzzyMatcher
   year?: number;
   title: string;
   venue?: string;

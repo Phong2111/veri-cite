@@ -28,6 +28,7 @@ class CitationResponse(BaseModel):
     displayAuthor: Optional[str] = "Unknown Author"
     matchedPrimaryAuthor: Optional[str] = None
     matchedAuthors: List[str] = Field(default_factory=list)
+    authorMatched: Optional[bool] = None
     year: Optional[int] = None
     title: str
     venue: Optional[str] = None

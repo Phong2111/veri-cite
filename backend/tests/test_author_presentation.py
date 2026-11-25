@@ -241,6 +241,7 @@ def test_author_mismatch_preserves_both(decision_engine):
     assert cit_resp.authors == cited_authors
     assert cit_resp.matchedAuthors == source_authors
     assert cit_resp.primaryAuthor != cit_resp.matchedPrimaryAuthor
+    assert cit_resp.authorMatched is False
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

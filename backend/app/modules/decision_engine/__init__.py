@@ -101,6 +101,11 @@ class DecisionEngine:
         raw_authors = ref.authors or []
         primary_author = raw_authors[0].strip() if (raw_authors and raw_authors[0] and raw_authors[0].strip()) else None
         display_author = primary_author or "Unknown Author"
+        author_matched = (
+            v_res.metadata_comparison.author_match.is_match
+            if (v_res and v_res.metadata_comparison and v_res.metadata_comparison.author_match is not None)
+            else None
+        )
 
         return CitationVerificationReport(
             ref_id=ref.ref_id,
@@ -130,6 +135,7 @@ class DecisionEngine:
             matched_paper_doi=matched_doi,
             matched_paper_year=matched_year,
             matched_paper_authors=matched_authors,
+            author_matched=author_matched,
             best_matching_chunk=best_chunk,
             is_orphan=input_data.is_orphan,
             is_ghost=input_data.is_ghost,

@@ -25,47 +25,177 @@ interface CitationDetailDrawerProps {
   onClose: () => void;
 }
 
-function foldAuthorForComparison(name: string): string[] {
-  if (!name) return [];
-  const clean = name.replace(/\b(et\s+al\.?|and\s+others)\b/gi, '').trim();
-  const folded = clean
+const SURNAME_PARTICLES = new Set([
+  'van', 'von', 'de', 'del', 'della', 'der', 'den', 'da', 'di', 'du',
+  'la', 'le', 'el', 'al', 'bin', 'ibn', 'st', 'san',
+]);
+
+function stripAuthorNoise(name: string): string {
+  return (name || '')
+    .trim()
+    .replace(/^[•▪●○◦\-–—*]+\s*/, '')
+    .replace(/(?:,?\s*\b(?:and|&|en|und|et|và)\s+(?:others|andere|cs\.?|cộng\s+sự)\.?|\b(?:et\s+all?\.?|et\s+alii\.?|u\.\s*a\.?))\b/gi, '')
+    .replace(/^(?:and|&|và)\s+/i, '')
+    .replace(/^(?:en|und)\s+/, '')
+    .trim()
+    .replace(/[.,; ]+$/, '');
+}
+
+function foldCleanTokens(text: string, expandCompactInitials = false): string[] {
+  if (!text) return [];
+  const folded = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'd')
-    .toLowerCase();
-  return folded.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean);
-}
-
-function isAuthorMismatch(localName?: string, matchedName?: string): boolean {
-  if (!localName || !matchedName) return false;
-  const lTokens = foldAuthorForComparison(localName);
-  const mTokens = foldAuthorForComparison(matchedName);
-  if (lTokens.length === 0 || mTokens.length === 0) return false;
-
-  // Exact token set equality (e.g. "Ashish Vaswani" vs "Vaswani, Ashish", "Tomas" vs "Tomáš")
-  const lSorted = [...lTokens].sort().join(' ');
-  const mSorted = [...mTokens].sort().join(' ');
-  if (lSorted === mSorted) return false;
-
-  // Single word author subset (e.g. "Vaswani" vs "Vaswani, Ashish")
-  if (lTokens.length === 1 && mTokens.includes(lTokens[0])) return false;
-  if (mTokens.length === 1 && lTokens.includes(mTokens[0])) return false;
-
-  // Initials matching (e.g. "A. Vaswani" vs "Ashish Vaswani")
-  const lLast = lTokens[lTokens.length - 1];
-  const mLast = mTokens[mTokens.length - 1];
-  const lFirst = lTokens[0];
-  const mFirst = mTokens[0];
-  const surnameMatch = (lLast === mLast) || (lFirst === mFirst) || (lLast === mFirst) || (lFirst === mLast);
-  if (surnameMatch) {
-    const lInitials = lTokens.map(t => t[0]).join('');
-    const mInitials = mTokens.map(t => t[0]).join('');
-    if (lInitials.startsWith(mInitials) || mInitials.startsWith(lInitials)) {
-      return false;
+    .replace(/Đ/g, 'D')
+    .replace(/['’`´]/g, '')
+    .replace(/[^\w\s]/g, ' ');
+  const tokens: string[] = [];
+  for (const tok of folded.split(/\s+/).filter(Boolean)) {
+    if (expandCompactInitials && tok.length >= 2 && tok.length <= 3 && /^[A-Z]+$/.test(tok)) {
+      tokens.push(...tok.toLowerCase().split(''));
+    } else {
+      tokens.push(tok.toLowerCase());
     }
   }
+  return tokens;
+}
 
+interface AuthorHypo {
+  family: string[];
+  given: string[];
+  isAsian: boolean;
+}
+
+function getAuthorHypotheses(name: string): AuthorHypo[] {
+  const raw = stripAuthorNoise(name);
+  if (!raw) return [];
+  if (raw.includes(',')) {
+    const [famPart, ...rest] = raw.split(',');
+    return [{
+      family: foldCleanTokens(famPart),
+      given: foldCleanTokens(rest.join(' '), true),
+      isAsian: false,
+    }];
+  }
+  const words = raw.split(/\s+/).filter(Boolean);
+  if (words.length === 1) {
+    return [{ family: foldCleanTokens(words[0]), given: [], isAsian: false }];
+  }
+  let famStart = words.length - 1;
+  while (famStart > 1) {
+    const prev = foldCleanTokens(words[famStart - 1]);
+    if (prev.length === 1 && SURNAME_PARTICLES.has(prev[0])) {
+      famStart -= 1;
+    } else {
+      break;
+    }
+  }
+  return [
+    {
+      family: foldCleanTokens(words.slice(famStart).join(' ')),
+      given: foldCleanTokens(words.slice(0, famStart).join(' '), true),
+      isAsian: false,
+    },
+    {
+      family: foldCleanTokens(words[0]),
+      given: foldCleanTokens(words.slice(1).join(' '), true),
+      isAsian: true,
+    },
+  ];
+}
+
+function singleAuthorsMatch(localName: string, matchedName: string): boolean {
+  const lClean = stripAuthorNoise(localName);
+  const mClean = stripAuthorNoise(matchedName);
+  const lToks = foldCleanTokens(lClean);
+  const mToks = foldCleanTokens(mClean);
+  if (lToks.length === 0 || mToks.length === 0) return false;
+
+  // Exact token set equality (reordering, accents, apostrophes)
+  const lSet = Array.from(new Set(lToks)).sort().join(' ');
+  const mSet = Array.from(new Set(mToks)).sort().join(' ');
+  if (lSet === mSet) return true;
+
+  for (const h1 of getAuthorHypotheses(lClean)) {
+    for (const h2 of getAuthorHypotheses(mClean)) {
+      const c1 = h1.family.filter(t => !SURNAME_PARTICLES.has(t));
+      const c2 = h2.family.filter(t => !SURNAME_PARTICLES.has(t));
+      const core1 = c1.length > 0 ? c1 : h1.family;
+      const core2 = c2.length > 0 ? c2 : h2.family;
+      if (core1.length === 0 || core2.length === 0) continue;
+      if (core1.join(' ') !== core2.join(' ')) continue;
+
+      if (h1.given.length === 0 || h2.given.length === 0) return true;
+      if (h1.given.join(' ') === h2.given.join(' ')) return true;
+      if (Array.from(new Set(h1.given)).sort().join(' ') === Array.from(new Set(h2.given)).sort().join(' ')) return true;
+
+      // Primary given name match (tolerate omitted/abbreviated middle names)
+      if (h1.given[0] === h2.given[0]) {
+        const common = Math.min(h1.given.length, h2.given.length);
+        let tailsOk = true;
+        for (let i = 1; i < common; i++) {
+          const a = h1.given[i];
+          const b = h2.given[i];
+          if (a !== b && !(Math.min(a.length, b.length) === 1 && a[0] === b[0])) {
+            tailsOk = false;
+            break;
+          }
+        }
+        if (tailsOk) return true;
+      }
+
+      // Asian / Vietnamese dropped middle name ('Nguyễn Văn An' <-> 'An Nguyen')
+      if (
+        (h1.isAsian && h1.given.length >= 2 && h2.given.length === 1 && h2.given[0].length >= 2 && h1.given[h1.given.length - 1] === h2.given[0]) ||
+        (h2.isAsian && h2.given.length >= 2 && h1.given.length === 1 && h1.given[0].length >= 2 && h2.given[h2.given.length - 1] === h1.given[0])
+      ) {
+        return true;
+      }
+
+      // Initials matching ONLY on given tokens (fixes 'M. Hammer' vs 'Hammer, Michael'!)
+      const g1Init = h1.given.map(t => t[0]).join('');
+      const g2Init = h2.given.map(t => t[0]).join('');
+      const isG1Init = h1.given.every(t => t.length === 1);
+      const isG2Init = h2.given.every(t => t.length === 1);
+      if (isG1Init || isG2Init) {
+        if (g1Init.startsWith(g2Init) || g2Init.startsWith(g1Init)) return true;
+        if ((h1.isAsian && h1.given.length >= 2) || (h2.isAsian && h2.given.length >= 2)) {
+          if (g1Init.length === g2Init.length && g1Init.length >= 2 && g1Init.split('').sort().join('') === g2Init.split('').sort().join('')) return true;
+          if (h1.isAsian && isG2Init && g2Init.length === 1 && g2Init === h1.given[h1.given.length - 1][0]) return true;
+          if (h2.isAsian && isG1Init && g1Init.length === 1 && g1Init === h2.given[h2.given.length - 1][0]) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isAuthorMismatch(citation: Citation): boolean {
+  // Ưu tiên kết quả đối soát chính thức từ backend FuzzyMatcher nếu có
+  if (typeof citation.authorMatched === 'boolean') {
+    return !citation.authorMatched;
+  }
+  const localPrimary = citation.primaryAuthor || citation.displayAuthor;
+  const matchedPrimary = citation.matchedPrimaryAuthor;
+  if (!localPrimary || !matchedPrimary) return false;
+  if (singleAuthorsMatch(localPrimary, matchedPrimary)) return false;
+
+  // Kiểm tra danh sách tác giả đầy đủ (tránh báo sai khi thứ tự đồng tác giả khác nhau)
+  const localList = (citation.authors || []).filter(a => a && a.trim());
+  const matchedList = (citation.matchedAuthors || []).filter(a => a && a.trim());
+  if (localList.length > 0 && matchedList.length > 0) {
+    let matchedCount = 0;
+    const used = new Set<number>();
+    for (const loc of localList) {
+      const idx = matchedList.findIndex((ext, i) => !used.has(i) && singleAuthorsMatch(loc, ext));
+      if (idx >= 0) {
+        matchedCount += 1;
+        used.add(idx);
+      }
+    }
+    if (matchedCount / localList.length >= 0.5) return false;
+  }
   return true;
 }
 
@@ -188,7 +318,7 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
 
             {/* Author discrepancy comparison if cited author differs from source paper */}
             {citation.matchedPrimaryAuthor && (citation.primaryAuthor || citation.displayAuthor) &&
-             isAuthorMismatch(citation.primaryAuthor || citation.displayAuthor, citation.matchedPrimaryAuthor) && (
+             isAuthorMismatch(citation) && (
               <div
                 className="p-3 rounded-lg text-xs flex items-start gap-2.5"
                 style={{

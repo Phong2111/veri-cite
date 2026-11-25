@@ -337,7 +337,8 @@ class ReferenceListParser:
         ref_id = fallback_id
         text = raw_text
 
-        # Bóc tách số [1] hoặc 1.
+        # Bóc tách số [1] hoặc 1. và loại bỏ ký tự bullet đầu dòng nếu có
+        text = re.sub(r"^\s*[•▪●○◦\-\–—\*]+\s*", "", text)
         id_match = self.IEEE_START_REGEX.match(text) or self.DOT_NUMBERED_REGEX.match(text)
         if id_match:
             ref_id = id_match.group(1)
@@ -382,9 +383,12 @@ class ReferenceListParser:
             if y_end:
                 year = int(y_end.group(1)[:4])
         else:
-            # 2. Kiểm tra nếu có năm trong ngoặc (YYYY) hoặc [YYYY]
+            # 2. Kiểm tra nếu có năm trong ngoặc (YYYY) hoặc (YYYY, Month) hoặc [YYYY]
             # (rất phổ biến khi bài viết dùng số [N] nhưng nội dung theo APA hoặc hybrid)
-            year_match_inline = re.search(r"[\(\[]((?:19|20)\d{2}[a-z]?)[\)\]]", text)
+            year_match_inline = re.search(
+                r"[\(\[]((?:19|20)\d{2}[a-z]?)(?:,\s*[A-Za-z]+\.?(?:\s+\d{1,2}(?:[\-\–]\d{1,2})?)?)?[\)\]]",
+                text,
+            )
             if year_match_inline:
                 year = int(year_match_inline.group(1)[:4])
                 authors_part = text[:year_match_inline.start()].strip().rstrip(".,; ")
@@ -490,8 +494,8 @@ class ReferenceListParser:
         ref_id = fallback_id
         text = raw_text
 
-        # Loại bỏ số thứ tự ở đầu nếu có (ví dụ "1. " hoặc "[1]")
-        text = re.sub(r"^\s*(?:\[\d+\]|\d+\.)\s*", "", text)
+        # Loại bỏ bullet hoặc số thứ tự ở đầu nếu có (ví dụ "• ", "1. " hoặc "[1]")
+        text = re.sub(r"^\s*(?:[•▪●○◦\-\–—\*]+\s*)?(?:\[\d+\]|\d+\.)?\s*", "", text)
 
         authors = []
         year = None
@@ -501,8 +505,11 @@ class ReferenceListParser:
         issue = None
         pages = None
 
-        # 1. Tìm năm xuất bản trong ngoặc đơn hoặc ngoặc vuông: (YYYY) hoặc [YYYY]
-        year_match = re.search(r"[\(\[]((?:19|20)\d{2}[a-z]?)[\)\]]", text)
+        # 1. Tìm năm xuất bản trong ngoặc đơn hoặc ngoặc vuông: (YYYY), (YYYY, Month), hoặc [YYYY]
+        year_match = re.search(
+            r"[\(\[]((?:19|20)\d{2}[a-z]?)(?:,\s*[A-Za-z]+\.?(?:\s+\d{1,2}(?:[\-\–]\d{1,2})?)?)?[\)\]]",
+            text,
+        )
         natbib_match = None if year_match else (self._NATBIB_YEAR_RE.match(text) or self._AAAI_YEAR_RE.match(text))
         if year_match:
             year_str = year_match.group(1)
@@ -511,7 +518,11 @@ class ReferenceListParser:
             if digits:
                 year = int(digits.group(0))
 
-            authors_part = text[:year_match.start()].strip().rstrip(".")
+            authors_part = re.sub(
+                rf"(?<!\b[{LATIN_UPPER_CHARS}])\.\s*$",
+                "",
+                text[:year_match.start()].strip(),
+            )
             remainder = text[year_match.end():].strip().lstrip(".: ")
         elif natbib_match:
             authors_part = natbib_match.group(1).strip().rstrip(".")
@@ -677,6 +688,15 @@ class ReferenceListParser:
         - Semicolon-separated: 'Mikolov, Tomas; Sutskever, Ilya; Chen, Kai'
         """
         text = raw_authors.strip()
+        # Loại bỏ ký tự bullet đầu dòng nếu có
+        text = re.sub(r"^\s*[•▪●○◦\-\–—\*]+\s*", "", text)
+        # Loại bỏ hậu tố 'et al.', 'et all', 'and/en/und others', 'và cs.' ở cuối chuỗi tác giả
+        text = re.sub(
+            r"(?:,?\s+(?:and|&|en|und|et|và)\s+(?:others|andere|cs\.?|cộng\s+sự)\.?|,?\s+et\s+all?\.?|,?\s+et\s+alii\.?|,?\s+u\.\s*a\.?)\s*$",
+            "",
+            text,
+            flags=re.IGNORECASE,
+        ).strip()
         # Loại bỏ dấu phẩy hoặc chấm kết thúc nếu không phải viết tắt
         text = re.sub(r",\s*$", "", text)
         text = re.sub(rf"(?<!\b[{LATIN_UPPER_CHARS}])\.\s*$", "", text)
@@ -689,15 +709,30 @@ class ReferenceListParser:
             if len(parts) >= 2:
                 return parts
 
-        # Phân tách theo ' and ', ' & ', hoặc tiếng Việt ' và '
-        major_chunks = re.split(r"\s+(?:and|&|và)\s+", text, flags=re.IGNORECASE)
+        # Phân tách theo liên từ đa ngôn ngữ:
+        # - Không phân biệt hoa/thường: 'and', '&', 'và'
+        # - Chỉ khớp chữ thường: 'en' (Hà Lan), 'und' (Đức), 'et' (Pháp, trừ 'et al') để không cắt nhầm tên riêng như 'En Chen'
+        chunks_ci = re.split(r"(?:,\s*|\s+)(?:and|&|và)\s+", text, flags=re.IGNORECASE)
+        major_chunks: List[str] = []
+        for ch in chunks_ci:
+            major_chunks.extend(re.split(r"(?:,\s*|\s+)(?:en|und|et(?!\s+all?\b))\s+", ch))
         authors: List[str] = []
 
+        _placeholder_re = re.compile(r"^(?:others|andere|et\s+all?\.?|cs\.?|cộng\s+sự)$", re.IGNORECASE)
+
+        def _clean_part(part: str) -> str:
+            p = part.strip().rstrip(",")
+            p = re.sub(r"^[•▪●○◦\-\–—\*]+\s*", "", p)
+            p = re.sub(r"^(?:and|&|và)\s+", "", p, flags=re.IGNORECASE)
+            p = re.sub(r"^(?:en|und)\s+", "", p)
+            return p.strip()
+
         for chunk in major_chunks:
-            chunk = chunk.strip().rstrip(",")
-            if not chunk:
+            chunk = _clean_part(chunk)
+            if not chunk or _placeholder_re.match(chunk):
                 continue
-            raw_parts = [p.strip() for p in chunk.split(",") if p.strip()]
+            raw_parts = [_clean_part(p) for p in chunk.split(",")]
+            raw_parts = [p for p in raw_parts if p and not _placeholder_re.match(p)]
             if not raw_parts:
                 continue
 

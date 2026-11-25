@@ -61,18 +61,58 @@ class MetadataComparisonResult(BaseModel):
 # ─── Text Normalization Helpers ───────────────────────────────────────────────
 
 
+_SURNAME_PARTICLES = frozenset({
+    "van", "von", "de", "del", "della", "der", "den", "da", "di", "du",
+    "la", "le", "el", "al", "bin", "ibn", "st", "san",
+})
+
+_ET_AL_NOISE_RE = re.compile(
+    r"(?:,?\s*\b(?:and|&|en|und|et|và)\s+(?:others|andere|cs\.?|cộng\s+sự)\.?|\b(?:et\s+all?\.?|et\s+alii\.?|u\.\s*a\.?))\b",
+    flags=re.IGNORECASE,
+)
+
+
 def _fold_diacritics(text: str) -> str:
     """Re-export shared diacritic folding helper for backward compatibility."""
     return fold_diacritics(text)
 
 
+def _strip_author_noise(name: str) -> str:
+    """Loại bỏ bullet, et al./et all, en/and others, và liên từ thừa ở đầu tên."""
+    raw = (name or "").strip()
+    raw = re.sub(r"^[•▪●○◦\-\–—\*]+\s*", "", raw)
+    raw = _ET_AL_NOISE_RE.sub("", raw).strip()
+    raw = re.sub(r"^(?:and|&|và)\s+", "", raw, flags=re.IGNORECASE)
+    raw = re.sub(r"^(?:en|und)\s+", "", raw)
+    return raw.strip().rstrip(".,; ")
+
+
 def _clean_name_tokens(text: str) -> List[str]:
-    """Tách và chuẩn hóa các token của tên (bỏ dấu, lowercase, bỏ dấu câu)."""
+    """Tách và chuẩn hóa các token của tên (bỏ dấu, giữ liền dấu nháy trong O'Connor, bỏ dấu câu)."""
     if not text:
         return []
     s = _fold_diacritics(text).lower()
+    # Giữ liền họ có dấu nháy đơn: O'Connor -> oconnor, O’Neill -> oneill
+    s = re.sub(r"['’`´]", "", s)
     s = re.sub(r"[^\w\s]", " ", s)
     return [t for t in s.split() if t]
+
+
+def _clean_given_tokens(text: str) -> List[str]:
+    """Tách token tên đệm/tên riêng, mở rộng cụm viết tắt IN HOA dính liền như 'MW', 'JA', 'SR'."""
+    if not text:
+        return []
+    folded = _fold_diacritics(text)
+    folded = re.sub(r"['’`´]", "", folded)
+    folded = re.sub(r"[^\w\s]", " ", folded)
+    tokens: List[str] = []
+    for raw_tok in folded.split():
+        # Chỉ tách cụm 2-3 ký tự toàn chữ IN HOA (VD: 'Chang, MW' -> ['m', 'w']), không tách 'Li', 'An', 'Bo'
+        if 2 <= len(raw_tok) <= 3 and raw_tok.isalpha() and raw_tok.isupper():
+            tokens.extend(ch.lower() for ch in raw_tok)
+        else:
+            tokens.append(raw_tok.lower())
+    return [t for t in tokens if t]
 
 
 def _normalize_text(text: str) -> str:
@@ -117,37 +157,74 @@ def _normalize_title(title: str) -> str:
     return text
 
 
-def _get_author_hypotheses(name: str) -> List[Tuple[List[str], List[str]]]:
+def _get_author_hypotheses(name: str) -> List[Tuple[List[str], List[str], bool]]:
     """
-    Phân tích tên tác giả thành danh sách các giả thiết (family_tokens, given_tokens).
+    Phân tích tên tác giả thành danh sách các giả thiết (family_tokens, given_tokens, is_asian).
     Xử lý:
-    - 'Vaswani, Ashish' / 'Vaswani, A.' (Last, First): family=['vaswani'], given=['ashish' / 'a']
-    - 'Ashish Vaswani' (First Last): family=['vaswani'], given=['ashish']
-    - 'Nguyễn Văn An' (hỗ trợ cả chuẩn gia tộc Á Đông và chuẩn indexing phương Tây)
-    - Loại bỏ 'et al.', 'and others'.
+    - 'Vaswani, Ashish' / 'Vaswani, A.' / 'Chang, MW' (Last, First)
+    - 'Ashish Vaswani' / 'J. Diaz-Montes' / 'R. O’Connor' / 'W. M. P. van der Aalst' (First Last)
+    - 'Nguyễn Văn An' (hỗ trợ cả chuẩn gia tộc Á Đông và chuẩn phương Tây)
+    - Loại bỏ 'et al.', 'et all', 'and/en others', bullet, liên từ thừa.
     """
-    raw = name.strip()
-    raw = re.sub(r"\b(et\s+al\.?|and\s+others)\b", "", raw, flags=re.IGNORECASE).strip().rstrip(".,; ")
+    raw = _strip_author_noise(name)
     if not raw:
-        return [([], [])]
+        return [([], [], False)]
 
     if "," in raw:
         parts = raw.split(",", 1)
         family = _clean_name_tokens(parts[0])
-        given = _clean_name_tokens(parts[1]) if len(parts) > 1 else []
-        return [(family, given)]
+        given = _clean_given_tokens(parts[1]) if len(parts) > 1 else []
+        return [(family, given, False)]
 
-    tokens = _clean_name_tokens(raw)
-    if not tokens:
-        return [([], [])]
-    if len(tokens) == 1:
-        return [([tokens[0]], [])]
+    raw_words = [w for w in raw.split() if w]
+    if not raw_words:
+        return [([], [], False)]
+    if len(raw_words) == 1:
+        toks = _clean_name_tokens(raw_words[0])
+        return [(toks, [], False)] if toks else [([], [], False)]
 
-    # Western hypothesis: last token is surname (e.g. 'Ashish Vaswani')
-    hypo_western = ([tokens[-1]], tokens[:-1])
-    # Asian hypothesis: first token is surname (e.g. 'Nguyễn Văn An')
-    hypo_asian = ([tokens[0]], tokens[1:])
+    # Western hypothesis: giữ nguyên họ gạch nối (Diaz-Montes) và kéo tiền tố họ (van der Aalst) vào family
+    fam_start = len(raw_words) - 1
+    while fam_start > 1:
+        prev_clean = _clean_name_tokens(raw_words[fam_start - 1])
+        if len(prev_clean) == 1 and prev_clean[0] in _SURNAME_PARTICLES:
+            fam_start -= 1
+        else:
+            break
+
+    w_family = _clean_name_tokens(" ".join(raw_words[fam_start:]))
+    w_given = _clean_given_tokens(" ".join(raw_words[:fam_start]))
+    hypo_western = (w_family, w_given, False)
+
+    # Asian hypothesis: token đầu là họ (VD: 'Nguyễn Văn An' -> family=['nguyen'], given=['van', 'an'])
+    a_family = _clean_name_tokens(raw_words[0])
+    a_given = _clean_given_tokens(" ".join(raw_words[1:]))
+    hypo_asian = (a_family, a_given, True)
     return [hypo_western, hypo_asian]
+
+
+def _family_names_match(f1: List[str], f2: List[str]) -> bool:
+    """So khớp họ an toàn — không khớp nhầm chỉ vì trùng tiền tố như 'van', 'de'."""
+    fam1_str = " ".join(f1)
+    fam2_str = " ".join(f2)
+    if not fam1_str or not fam2_str:
+        return False
+    if fam1_str == fam2_str or fuzz.ratio(fam1_str, fam2_str) >= 88:
+        return True
+
+    core1 = [t for t in f1 if t not in _SURNAME_PARTICLES] or f1
+    core2 = [t for t in f2 if t not in _SURNAME_PARTICLES] or f2
+    c1_str = " ".join(core1)
+    c2_str = " ".join(core2)
+    if c1_str == c2_str or fuzz.ratio(c1_str, c2_str) >= 88:
+        return True
+
+    shared = set(core1) & set(core2)
+    if shared and (len(core1) == 1 or len(core2) == 1):
+        longest = max(shared, key=len)
+        if len(longest) >= 4:
+            return True
+    return False
 
 
 def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
@@ -155,40 +232,31 @@ def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
     So khớp hai tên tác giả đơn lẻ:
     - Nhận diện tương đương khi khác thứ tự ('Ashish Vaswani' ↔ 'Vaswani, Ashish').
     - Nhận diện tương đương khi khác dấu ('Tomas Mikolov' ↔ 'Tomáš Mikolov').
-    - Hỗ trợ so khớp có kiểm soát giữa viết tắt và tên đầy đủ ('A. Vaswani' ↔ 'Ashish Vaswani').
-    - TUYỆT ĐỐI KHÔNG coi hai người là trùng nếu khác surname ('John Smith' vs 'John Doe').
-    - TUYỆT ĐỐI KHÔNG coi hai người là trùng nếu cùng surname nhưng khác given name đầy đủ
-      ('John Smith' vs 'James Smith').
+    - Xử lý họ có dấu nháy ('O’Connor'), gạch nối ('Diaz-Montes'), tiền tố ('van der Aalst').
+    - Hỗ trợ tên đệm bỏ qua/viết tắt, viết tắt dính liền ('Chang, MW') và biến thể tên tiếng Việt.
+    - TUYỆT ĐỐI KHÔNG coi hai người là trùng nếu khác surname ('John Smith' vs 'John Doe')
+      hoặc khác given name đầy đủ ('John Smith' vs 'James Smith').
     """
-    t1 = set(_clean_name_tokens(name1))
-    t2 = set(_clean_name_tokens(name2))
+    clean1 = _strip_author_noise(name1)
+    clean2 = _strip_author_noise(name2)
+    t1 = set(_clean_name_tokens(clean1))
+    t2 = set(_clean_name_tokens(clean2))
     if not t1 or not t2:
         return False, 0.0
 
-    # 1. Exact token set match (handles reordering & accents)
+    # 1. Exact token set match (handles reordering, accents, apostrophes, et all)
     if t1 == t2:
         return True, 1.0
 
-    hypos1 = _get_author_hypotheses(name1)
-    hypos2 = _get_author_hypotheses(name2)
+    hypos1 = _get_author_hypotheses(clean1)
+    hypos2 = _get_author_hypotheses(clean2)
 
     best_match = False
     best_score = 0.0
 
-    for f1, g1 in hypos1:
-        for f2, g2 in hypos2:
-            fam1_str = " ".join(f1)
-            fam2_str = " ".join(f2)
-
-            # Family name match check
-            fam_match = False
-            if fam1_str and fam2_str:
-                if fam1_str == fam2_str or fuzz.ratio(fam1_str, fam2_str) >= 88:
-                    fam_match = True
-                elif set(f1) & set(f2):
-                    fam_match = True
-
-            if not fam_match:
+    for f1, g1, is_asian1 in hypos1:
+        for f2, g2, is_asian2 in hypos2:
+            if not _family_names_match(f1, f2):
                 continue
 
             # If either side only has family name (e.g. 'Mikolov et al.')
@@ -199,33 +267,53 @@ def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
                     best_match = True
                 continue
 
-            # Full given names comparison (also tolerate dropped or abbreviated middle initials)
+            # Full given names comparison (exact, fuzzy, or reordered given+middle token set)
             g1_str = " ".join(g1)
             g2_str = " ".join(g2)
-            if g1_str == g2_str or fuzz.ratio(g1_str, g2_str) >= 85:
+            if g1_str == g2_str or fuzz.ratio(g1_str, g2_str) >= 85 or set(g1) == set(g2):
                 score = 0.98
                 if score > best_score:
                     best_score = score
                     best_match = True
                 continue
 
-            # Check primary given-name match with middle initial tolerance (e.g. 'Ian J.' <-> 'Ian', 'Ian J.' <-> 'Ian James')
+            # Primary given-name match with middle-name/initial tolerance
+            # (e.g. 'Ian J.' <-> 'Ian', 'Ian James' <-> 'Ian', 'Ian J.' <-> 'Ian James')
             if g1[0] == g2[0] or (len(g1[0]) > 1 and len(g2[0]) > 1 and fuzz.ratio(g1[0], g2[0]) >= 85):
                 common_len = min(len(g1), len(g2))
                 tails_ok = all(
-                    t1 == t2
-                    or fuzz.ratio(t1, t2) >= 85
-                    or (min(len(t1), len(t2)) == 1 and t1[0] == t2[0])
-                    for t1, t2 in zip(g1[1:common_len], g2[1:common_len])
+                    tok1 == tok2
+                    or (len(tok1) > 1 and len(tok2) > 1 and fuzz.ratio(tok1, tok2) >= 85)
+                    or (min(len(tok1), len(tok2)) == 1 and tok1[0] == tok2[0])
+                    for tok1, tok2 in zip(g1[1:common_len], g2[1:common_len])
                 )
-                extra_tokens = g1[common_len:] + g2[common_len:]
-                extras_ok = all(len(t) == 1 for t in extra_tokens)
-                if tails_ok and extras_ok:
-                    score = 0.96
+                if tails_ok:
+                    extra_tokens = g1[common_len:] + g2[common_len:]
+                    score = 0.96 if all(len(t) == 1 for t in extra_tokens) else 0.95
                     if score > best_score:
                         best_score = score
                         best_match = True
                     continue
+
+            # Asian / Vietnamese dropped middle name (e.g. 'Nguyễn Văn An' <-> 'An Nguyen')
+            if (
+                is_asian1
+                and len(g1) >= 2
+                and len(g2) == 1
+                and len(g2[0]) >= 2
+                and (g1[-1] == g2[0] or fuzz.ratio(g1[-1], g2[0]) >= 88)
+            ) or (
+                is_asian2
+                and len(g2) >= 2
+                and len(g1) == 1
+                and len(g1[0]) >= 2
+                and (g2[-1] == g1[0] or fuzz.ratio(g2[-1], g1[0]) >= 88)
+            ):
+                score = 0.94
+                if score > best_score:
+                    best_score = score
+                    best_match = True
+                continue
 
             # Initials matching check:
             g1_initials = "".join(t[0] for t in g1 if t)
@@ -239,6 +327,22 @@ def match_single_author(name1: str, name2: str) -> Tuple[bool, float]:
                     if score > best_score:
                         best_score = score
                         best_match = True
+                    continue
+
+                # Asian / Vietnamese initial order variations ('Nguyễn Văn An' <-> 'Nguyen, A. V.' / 'A. Nguyen')
+                if (is_asian1 and len(g1) >= 2) or (is_asian2 and len(g2) >= 2):
+                    if (
+                        len(g1_initials) == len(g2_initials) >= 2
+                        and sorted(g1_initials) == sorted(g2_initials)
+                    ) or (
+                        is_asian1 and is_g2_initials and len(g2_initials) == 1 and g2_initials == g1[-1][0]
+                    ) or (
+                        is_asian2 and is_g1_initials and len(g1_initials) == 1 and g1_initials == g2[-1][0]
+                    ):
+                        score = 0.90
+                        if score > best_score:
+                            best_score = score
+                            best_match = True
 
     return best_match, best_score
 
@@ -252,7 +356,7 @@ def _normalize_author_name(name: str) -> str:
         return ""
     hypos = _get_author_hypotheses(name)
     if hypos:
-        f, g = hypos[0]
+        f, g, _ = hypos[0]
         fam = " ".join(f)
         given = " ".join(g)
         return f"{fam} {given}".strip()

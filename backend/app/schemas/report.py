@@ -123,6 +123,9 @@ class CitationVerificationReport(BaseModel):
     matched_paper_authors: List[str] = Field(
         default_factory=list, description="Danh sách tác giả của bài báo gốc"
     )
+    author_matched: Optional[bool] = Field(
+        default=None, description="Kết quả so khớp tác giả từ FuzzyMatcher (True/False, None nếu chưa đối soát)"
+    )
     best_matching_chunk: Optional[str] = Field(
         default=None, description="Đoạn văn trong abstract tương đồng nhất với câu trích dẫn"
     )
