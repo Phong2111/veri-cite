@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
@@ -37,6 +38,7 @@ class DOAJClient(RateLimitedJsonClient, AcademicAPIClient):
         self.reconfigure()
 
     def reconfigure(self) -> None:
+        self._reset_cooldown()
         self._rate_limit = getattr(self._settings, "DOAJ_RATE_LIMIT", 2.0)
         self._headers = {
             "Accept": "application/json",
@@ -121,7 +123,11 @@ class DOAJClient(RateLimitedJsonClient, AcademicAPIClient):
     ) -> Optional[ExternalPaperRecord]:
         if not title or len(title.strip()) < 5:
             return None
-        clean_title = title.replace('"', " ").strip()
+        # Strip Lucene query syntax characters (?, :, /, (, ), [, ], etc.) to prevent DOAJ HTTP 400
+        clean_title = re.sub(r'[+\-&|!(){}\[\]^"~*?:\\/]+', " ", title)
+        clean_title = re.sub(r"\s+", " ", clean_title).strip()
+        if len(clean_title) < 5:
+            return None
         query_expr = f'bibjson.title:"{clean_title}"'
         url = f"{_DOAJ_BASE_URL}/{quote(query_expr, safe='')}"
         data = self._request_json(url, params={"pageSize": 5}, source_label="DOAJ")

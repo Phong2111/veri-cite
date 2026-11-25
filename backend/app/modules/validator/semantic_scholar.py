@@ -8,7 +8,9 @@ Endpoints chính:
 - Paper by ID:  GET /graph/v1/paper/{paper_id}
 - Paper search: GET /graph/v1/paper/search?query=...
 
-Rate limit: 1 req/s (free), 10 req/s (with API key).
+Rate limit: 0.5 req/s (shared pool), 1.0 req/s (standard API key;
+configurable via SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT), with adaptive step-down
+and consecutive-429 circuit breaker.
 """
 
 import re
@@ -26,7 +28,11 @@ from backend.app.modules.validator.base import (
     ExternalPaperRecord,
 )
 from backend.app.modules.validator.client_helpers import (
+    MAX_RETRY_AFTER_WAIT_SECONDS,
+    QUOTA_ABORT_THRESHOLD_SECONDS,
+    QUOTA_COOLDOWN_SECONDS,
     extract_search_surname,
+    parse_retry_after_seconds,
     quick_normalize_tokens,
     token_overlap_score,
 )
@@ -37,6 +43,11 @@ _BASE_URL = "https://api.semanticscholar.org/graph/v1"
 
 # Fields cần lấy — bao gồm abstract cho Tầng 3
 _PAPER_FIELDS = "title,authors,year,abstract,venue,externalIds,url,citationCount"
+
+# Adaptive throttling & burst circuit breaker cho Semantic Scholar (hay trả 429 không có Retry-After)
+_CONSECUTIVE_429_CIRCUIT_THRESHOLD = 4
+_BURST_COOLDOWN_SECONDS = 30.0
+_MIN_ADAPTIVE_RATE = 0.35
 
 
 class SemanticScholarClient(AcademicAPIClient):
@@ -51,8 +62,12 @@ class SemanticScholarClient(AcademicAPIClient):
         self._timeout = self._settings.HTTP_TIMEOUT
         self._max_retries = self._settings.HTTP_MAX_RETRIES
         self._backoff_factor = self._settings.HTTP_BACKOFF_FACTOR
-        self._rate_limit = self._settings.semantic_scholar_rate
+        self._base_rate_limit = self._settings.semantic_scholar_rate
+        self._rate_limit = self._base_rate_limit
         self._last_request_time: float = 0.0
+        self._next_allowed_time: float = 0.0
+        self._cooldown_until: float = 0.0
+        self._consecutive_429: int = 0
         self._rate_lock = threading.Lock()
         self.last_error: Optional[str] = None
 
@@ -60,7 +75,12 @@ class SemanticScholarClient(AcademicAPIClient):
 
     def reconfigure(self) -> None:
         """Áp dụng lại API key / rate limit từ settings khi admin đổi cấu hình."""
-        self._rate_limit = self._settings.semantic_scholar_rate
+        with self._rate_lock:
+            self._cooldown_until = 0.0
+            self._next_allowed_time = 0.0
+            self._consecutive_429 = 0
+            self._base_rate_limit = self._settings.semantic_scholar_rate
+            self._rate_limit = self._base_rate_limit
         self._headers: Dict[str, str] = {
             "Accept": "application/json",
         }
@@ -69,12 +89,12 @@ class SemanticScholarClient(AcademicAPIClient):
         if api_key:
             self._headers["x-api-key"] = api_key
             logger.info(
-                "Semantic Scholar client initialized with API key (rate=%.1f req/s)",
+                "Semantic Scholar client initialized with API key (rate=%.2f req/s)",
                 self._rate_limit,
             )
         else:
             logger.info(
-                "Semantic Scholar client initialized without API key (rate=%.1f req/s)",
+                "Semantic Scholar client initialized without API key (rate=%.2f req/s)",
                 self._rate_limit,
             )
 
@@ -85,24 +105,49 @@ class SemanticScholarClient(AcademicAPIClient):
     # ─── Rate Limiting ────────────────────────────────────────────────
 
     def _wait_for_rate_limit(self) -> None:
-        """Tuân thủ rate limit an toàn đa luồng."""
-        if self._rate_limit <= 0:
-            return
-        min_interval = 1.0 / self._rate_limit
+        """Tuân thủ rate limit + shared backoff gate an toàn đa luồng."""
         with self._rate_lock:
-            elapsed = time.monotonic() - self._last_request_time
-            if elapsed < min_interval:
-                time.sleep(min_interval - elapsed)
-            self._last_request_time = time.monotonic()
+            now = time.monotonic()
+            target = self._next_allowed_time
+            if self._rate_limit > 0:
+                min_interval = 1.0 / self._rate_limit
+                target = max(target, self._last_request_time + min_interval)
+            wait = target - now
+            if wait > 0:
+                time.sleep(wait)
+                now = time.monotonic()
+            self._last_request_time = now
+            if self._next_allowed_time <= target:
+                self._next_allowed_time = 0.0
+
+    def _record_success(self) -> None:
+        """Reset đếm 429 liên tiếp và phục hồi dần rate limit sau phản hồi thành công."""
+        with self._rate_lock:
+            self._consecutive_429 = 0
+            if self._base_rate_limit > 0 and self._rate_limit > 0:
+                self._rate_limit = min(self._base_rate_limit, self._rate_limit * 1.1)
 
     # ─── HTTP Helper ──────────────────────────────────────────────────
 
     def _request(self, url: str, params: Optional[Dict] = None) -> Optional[Dict[str, Any]]:
-        """Gọi API với retry + exponential backoff."""
+        """Gọi API với retry, shared backoff gate, adaptive throttling và circuit breaker."""
         self.last_error = None
+        now = time.monotonic()
+        if now < self._cooldown_until:
+            remaining = self._cooldown_until - now
+            self.last_error = f"S2 HTTP 429 quota cooldown ({remaining:.0f}s remaining)"
+            return None
+
         last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
+            # Kiểm tra lại cooldown sau khi chờ lock (tránh worker khác vừa mở circuit breaker)
+            now = time.monotonic()
+            if now < self._cooldown_until:
+                remaining = self._cooldown_until - now
+                self.last_error = f"S2 HTTP 429 quota cooldown ({remaining:.0f}s remaining)"
+                return None
+
             try:
                 resp = requests.get(
                     url,
@@ -112,34 +157,79 @@ class SemanticScholarClient(AcademicAPIClient):
                 )
 
                 if resp.status_code == 200:
+                    self._record_success()
                     self.last_error = None
                     return resp.json()
 
                 if resp.status_code == 404:
+                    self._record_success()
                     logger.debug("S2 404 | url=%s", url)
                     self.last_error = None
                     return None
 
                 if resp.status_code == 429:
-                    last_err = "S2 HTTP 429 rate limited"
-                    # Kiểm tra Retry-After header hoặc dùng backoff ngắn hơn tránh kẹt lâu
-                    retry_after_hdr = resp.headers.get("Retry-After")
-                    if retry_after_hdr:
-                        try:
-                            wait = max(1.0, float(retry_after_hdr))
-                        except ValueError:
-                            wait = max(1.5, self._backoff_factor * (1.5 ** attempt))
-                    else:
-                        wait = max(1.5, min(4.0, self._backoff_factor * (1.5 ** attempt)))
+                    retry_after = parse_retry_after_seconds(resp.headers.get("Retry-After"))
+                    if retry_after is not None and retry_after > QUOTA_ABORT_THRESHOLD_SECONDS:
+                        cooldown = min(retry_after, QUOTA_COOLDOWN_SECONDS)
+                        with self._rate_lock:
+                            self._cooldown_until = time.monotonic() + cooldown
+                            self._consecutive_429 = 0
+                            self._next_allowed_time = 0.0
+                        self.last_error = (
+                            f"S2 HTTP 429 quota exhausted (Retry-After={retry_after:.0f}s)"
+                        )
+                        logger.warning(
+                            "S2 quota exhausted (Retry-After=%.0fs); failing fast and cooling down %.0fs",
+                            retry_after, cooldown,
+                        )
+                        return None
 
-                    logger.warning(
-                        "S2 rate limited (429), retrying in %.1fs (attempt %d/%d)",
-                        wait, attempt, self._max_retries,
+                    wait = (
+                        min(max(retry_after, 1.0), MAX_RETRY_AFTER_WAIT_SECONDS)
+                        if retry_after is not None
+                        else min(
+                            MAX_RETRY_AFTER_WAIT_SECONDS,
+                            max(1.2, self._backoff_factor * (1.5 ** attempt)),
+                        )
                     )
-                    time.sleep(wait)
+                    tripped = False
+                    new_rate = self._rate_limit
                     with self._rate_lock:
-                        self._last_request_time = time.monotonic()
-                    continue
+                        self._consecutive_429 += 1
+                        if self._rate_limit > 0:
+                            self._rate_limit = max(_MIN_ADAPTIVE_RATE, self._rate_limit * 0.7)
+                            new_rate = self._rate_limit
+                        if self._consecutive_429 >= _CONSECUTIVE_429_CIRCUIT_THRESHOLD:
+                            self._cooldown_until = time.monotonic() + _BURST_COOLDOWN_SECONDS
+                            self._consecutive_429 = 0
+                            self._next_allowed_time = 0.0
+                            tripped = True
+                        else:
+                            self._next_allowed_time = max(
+                                self._next_allowed_time, time.monotonic() + wait
+                            )
+
+                    if tripped:
+                        self.last_error = (
+                            f"S2 HTTP 429 consecutive rate limit cooldown "
+                            f"({_BURST_COOLDOWN_SECONDS:.0f}s)"
+                        )
+                        logger.warning(
+                            "S2 hit %d consecutive 429 responses; cooling down %.0fs (rate=%.2f req/s)",
+                            _CONSECUTIVE_429_CIRCUIT_THRESHOLD,
+                            _BURST_COOLDOWN_SECONDS,
+                            new_rate,
+                        )
+                        return None
+
+                    last_err = "S2 HTTP 429 rate limited"
+                    logger.warning(
+                        "S2 rate limited (429), backoff %.1fs (attempt %d/%d, rate=%.2f req/s)",
+                        wait, attempt, self._max_retries, new_rate,
+                    )
+                    if attempt < self._max_retries:
+                        continue
+                    break
 
                 last_err = f"S2 HTTP {resp.status_code}"
                 logger.warning(

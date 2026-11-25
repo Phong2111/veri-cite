@@ -26,7 +26,11 @@ from backend.app.modules.validator.base import (
     ExternalPaperRecord,
 )
 from backend.app.modules.validator.client_helpers import (
+    MAX_RETRY_AFTER_WAIT_SECONDS,
+    QUOTA_ABORT_THRESHOLD_SECONDS,
+    QUOTA_COOLDOWN_SECONDS,
     extract_search_surname,
+    parse_retry_after_seconds,
     quick_normalize_tokens,
     token_overlap_score,
 )
@@ -50,6 +54,7 @@ class CrossRefClient(AcademicAPIClient):
         self._max_retries = self._settings.HTTP_MAX_RETRIES
         self._rate_limit = self._settings.CROSSREF_RATE_LIMIT
         self._last_request_time: float = 0.0
+        self._cooldown_until: float = 0.0
         self._rate_lock = threading.Lock()
         self.last_error: Optional[str] = None
 
@@ -57,6 +62,8 @@ class CrossRefClient(AcademicAPIClient):
 
     def reconfigure(self) -> None:
         """Áp dụng lại mailto (polite pool) từ settings khi admin đổi cấu hình."""
+        with self._rate_lock:
+            self._cooldown_until = 0.0
         # Polite pool: thêm mailto vào User-Agent
         mailto = self._settings.CROSSREF_MAILTO
         self._headers: Dict[str, str] = {
@@ -100,6 +107,12 @@ class CrossRefClient(AcademicAPIClient):
             JSON response dict nếu thành công, None nếu thất bại.
         """
         self.last_error = None
+        now = time.monotonic()
+        if now < self._cooldown_until:
+            remaining = self._cooldown_until - now
+            self.last_error = f"CrossRef HTTP 429 quota cooldown ({remaining:.0f}s remaining)"
+            return None
+
         last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
@@ -121,20 +134,35 @@ class CrossRefClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
+                    retry_after = parse_retry_after_seconds(resp.headers.get("Retry-After"))
+                    if retry_after is not None and retry_after > QUOTA_ABORT_THRESHOLD_SECONDS:
+                        cooldown = min(retry_after, QUOTA_COOLDOWN_SECONDS)
+                        with self._rate_lock:
+                            self._cooldown_until = time.monotonic() + cooldown
+                        self.last_error = (
+                            f"CrossRef HTTP 429 quota exhausted (Retry-After={retry_after:.0f}s)"
+                        )
+                        logger.warning(
+                            "CrossRef quota exhausted (Retry-After=%.0fs); failing fast and cooling down %.0fs",
+                            retry_after, cooldown,
+                        )
+                        return None
                     last_err = "CrossRef HTTP 429 rate limited"
-                    retry_after = resp.headers.get("Retry-After")
-                    if retry_after and retry_after.strip().isdigit():
-                        wait = max(int(retry_after.strip()), 1)
-                    else:
-                        wait = 2 ** attempt
+                    wait = (
+                        min(max(retry_after, 1.0), MAX_RETRY_AFTER_WAIT_SECONDS)
+                        if retry_after is not None
+                        else min(float(2 ** attempt), MAX_RETRY_AFTER_WAIT_SECONDS)
+                    )
                     logger.warning(
-                        "CrossRef rate limited (429), retrying in %ds (attempt %d/%d)",
+                        "CrossRef rate limited (429), retrying in %.1fs (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
-                    time.sleep(wait)
-                    with self._rate_lock:
-                        self._last_request_time = time.monotonic()
-                    continue
+                    if attempt < self._max_retries:
+                        time.sleep(wait)
+                        with self._rate_lock:
+                            self._last_request_time = time.monotonic()
+                        continue
+                    break
 
                 last_err = f"CrossRef HTTP {resp.status_code}"
                 logger.warning(

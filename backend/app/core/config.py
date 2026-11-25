@@ -61,7 +61,8 @@ class Settings(BaseSettings):
 
     # ─── Rate Limiting (requests per second) ──────────────────────────
     CROSSREF_RATE_LIMIT: float = 5.0
-    SEMANTIC_SCHOLAR_RATE_LIMIT: float = 0.9
+    SEMANTIC_SCHOLAR_RATE_LIMIT: float = 0.5
+    SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT: float = 1.0
     OPENALEX_RATE_LIMIT: float = 10.0
     DOAJ_RATE_LIMIT: float = 2.0
     CORE_RATE_LIMIT: float = 1.0
@@ -153,9 +154,14 @@ class Settings(BaseSettings):
 
     @property
     def semantic_scholar_rate(self) -> float:
-        """Rate limit tự điều chỉnh: nếu có API key → 10 req/s."""
+        """Rate limit hiệu lực cho Semantic Scholar.
+
+        - Không có API key: dùng SEMANTIC_SCHOLAR_RATE_LIMIT (mặc định 0.5 req/s cho shared pool).
+        - Có API key: dùng SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT (mặc định 1.0 req/s theo gói chuẩn S2;
+          tăng giá trị này trong .env nếu được AI2 cấp hạn mức cao hơn).
+        """
         if self.SEMANTIC_SCHOLAR_API_KEY:
-            return 10.0
+            return self.SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT
         return self.SEMANTIC_SCHOLAR_RATE_LIMIT
 
 

@@ -37,6 +37,7 @@ class COREClient(RateLimitedJsonClient, AcademicAPIClient):
         self.reconfigure()
 
     def reconfigure(self) -> None:
+        self._reset_cooldown()
         self._api_key = (getattr(self._settings, "CORE_API_KEY", "") or "").strip()
         self._rate_limit = getattr(self._settings, "CORE_RATE_LIMIT", 1.0)
         self._headers = {

@@ -362,8 +362,8 @@ export const api = {
 
                 if (pollData.status === 'completed' && pollData.result) {
                   handleComplete(pollData.result);
-                } else if (pollData.status === 'failed') {
-                  handleFail(pollData.error);
+                } else if (pollData.status === 'failed' || pollData.status === 'cancelled') {
+                  handleFail(pollData.error || pollData.message || 'Analysis job cancelled');
                 }
               } catch (e) {
                 console.error('Polling error', e);
@@ -384,8 +384,8 @@ export const api = {
 
                 if (data.status === 'completed' && data.result) {
                   handleComplete(data.result);
-                } else if (data.status === 'failed') {
-                  handleFail(data.error);
+                } else if (data.status === 'failed' || data.status === 'cancelled') {
+                  handleFail(data.error || data.message || 'Analysis job cancelled');
                 }
               } catch (err) {
                 console.warn('Error parsing SSE event data:', err);

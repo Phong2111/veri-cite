@@ -27,7 +27,11 @@ from backend.app.modules.validator.base import (
     ExternalPaperRecord,
 )
 from backend.app.modules.validator.client_helpers import (
+    MAX_RETRY_AFTER_WAIT_SECONDS,
+    QUOTA_ABORT_THRESHOLD_SECONDS,
+    QUOTA_COOLDOWN_SECONDS,
     extract_search_surname,
+    parse_retry_after_seconds,
     quick_normalize_tokens,
     token_overlap_score,
 )
@@ -51,12 +55,15 @@ class OpenAlexClient(AcademicAPIClient):
         self._max_retries = self._settings.HTTP_MAX_RETRIES
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._last_request_time: float = 0.0
+        self._cooldown_until: float = 0.0
         self._rate_lock = threading.Lock()
         self.last_error: Optional[str] = None
         self.reconfigure()
 
     def reconfigure(self) -> None:
         """Áp dụng lại mailto / API key / rate limit từ settings (gọi khi admin đổi cấu hình)."""
+        with self._rate_lock:
+            self._cooldown_until = 0.0
         self._rate_limit = self._settings.OPENALEX_RATE_LIMIT
         self._mailto = self._settings.OPENALEX_MAILTO
         self._api_key = self._settings.OPENALEX_API_KEY
@@ -113,6 +120,12 @@ class OpenAlexClient(AcademicAPIClient):
             params["mailto"] = self._mailto
 
         self.last_error = None
+        now = time.monotonic()
+        if now < self._cooldown_until:
+            remaining = self._cooldown_until - now
+            self.last_error = f"OpenAlex HTTP 429 quota cooldown ({remaining:.0f}s remaining)"
+            return None
+
         last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
@@ -134,20 +147,35 @@ class OpenAlexClient(AcademicAPIClient):
                     return None
 
                 if resp.status_code == 429:
+                    retry_after = parse_retry_after_seconds(resp.headers.get("Retry-After"))
+                    if retry_after is not None and retry_after > QUOTA_ABORT_THRESHOLD_SECONDS:
+                        cooldown = min(retry_after, QUOTA_COOLDOWN_SECONDS)
+                        with self._rate_lock:
+                            self._cooldown_until = time.monotonic() + cooldown
+                        self.last_error = (
+                            f"OpenAlex HTTP 429 quota exhausted (Retry-After={retry_after:.0f}s)"
+                        )
+                        logger.warning(
+                            "OpenAlex daily quota exhausted (Retry-After=%.0fs); failing fast and cooling down %.0fs",
+                            retry_after, cooldown,
+                        )
+                        return None
                     last_err = "OpenAlex HTTP 429 rate limited"
-                    retry_after = resp.headers.get("Retry-After")
-                    if retry_after and retry_after.strip().isdigit():
-                        wait = max(int(retry_after.strip()), 1)
-                    else:
-                        wait = 2 ** attempt
+                    wait = (
+                        min(max(retry_after, 1.0), MAX_RETRY_AFTER_WAIT_SECONDS)
+                        if retry_after is not None
+                        else min(float(2 ** attempt), MAX_RETRY_AFTER_WAIT_SECONDS)
+                    )
                     logger.warning(
-                        "OpenAlex rate limited (429), retrying in %ds (attempt %d/%d)",
+                        "OpenAlex rate limited (429), retrying in %.1fs (attempt %d/%d)",
                         wait, attempt, self._max_retries,
                     )
-                    time.sleep(wait)
-                    with self._rate_lock:
-                        self._last_request_time = time.monotonic()
-                    continue
+                    if attempt < self._max_retries:
+                        time.sleep(wait)
+                        with self._rate_lock:
+                            self._last_request_time = time.monotonic()
+                        continue
+                    break
 
                 last_err = f"OpenAlex HTTP {resp.status_code}"
                 logger.warning(

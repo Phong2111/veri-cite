@@ -16,6 +16,22 @@ logger = get_logger(__name__)
 
 _T = TypeVar("_T")
 
+# Guardrails against unbounded HTTP 429 Retry-After headers (e.g. OpenAlex daily quota reset ~56,000s)
+MAX_RETRY_AFTER_WAIT_SECONDS: float = 5.0
+QUOTA_ABORT_THRESHOLD_SECONDS: float = 30.0
+QUOTA_COOLDOWN_SECONDS: float = 60.0
+
+
+def parse_retry_after_seconds(raw_value: Optional[str]) -> Optional[float]:
+    """Parse numeric HTTP Retry-After header (seconds); return None if missing/non-numeric."""
+    if not raw_value:
+        return None
+    try:
+        val = float(str(raw_value).strip())
+        return val if val >= 0 else None
+    except ValueError:
+        return None
+
 _COMMON_STOPWORDS = frozenset({
     # English
     "a", "an", "the", "of", "and", "in", "for", "to", "on", "with", "is", "at", "by",
@@ -122,8 +138,14 @@ class RateLimitedJsonClient:
         self._max_retries = max_retries
         self._backoff_factor = backoff_factor
         self._last_request_time: float = 0.0
+        self._cooldown_until: float = 0.0
         self._rate_lock = threading.Lock()
         self._headers: Dict[str, str] = {"Accept": "application/json"}
+        self.last_error: Optional[str] = None
+
+    def _reset_cooldown(self) -> None:
+        with self._rate_lock:
+            self._cooldown_until = 0.0
 
     def _wait_for_rate_limit(self) -> None:
         if self._rate_limit <= 0:
@@ -142,6 +164,14 @@ class RateLimitedJsonClient:
         params: Optional[Dict[str, Any]] = None,
         source_label: str = "API",
     ) -> Optional[Dict[str, Any]]:
+        self.last_error = None
+        now = time.monotonic()
+        if now < self._cooldown_until:
+            remaining = self._cooldown_until - now
+            self.last_error = f"{source_label} HTTP 429 quota cooldown ({remaining:.0f}s remaining)"
+            return None
+
+        last_err: Optional[str] = None
         for attempt in range(1, self._max_retries + 1):
             self._wait_for_rate_limit()
             try:
@@ -152,16 +182,46 @@ class RateLimitedJsonClient:
                     timeout=self._timeout,
                 )
                 if resp.status_code == 200:
+                    self.last_error = None
                     return resp.json()
-                if resp.status_code in (401, 403, 404):
-                    if resp.status_code in (401, 403):
-                        logger.warning("%s returned %s (%s)", source_label, resp.status_code, url[:80])
+                if resp.status_code == 404:
+                    self.last_error = None
                     return None
-                if resp.status_code == 429 or resp.status_code >= 500:
-                    wait = self._backoff_factor * (2 ** (attempt - 1))
-                    retry_after = resp.headers.get("Retry-After")
-                    if retry_after and retry_after.isdigit():
-                        wait = min(float(retry_after), 15.0)
+                if resp.status_code in (401, 403):
+                    self.last_error = f"{source_label} HTTP {resp.status_code}"
+                    logger.warning("%s returned %s (%s)", source_label, resp.status_code, url[:80])
+                    return None
+                if resp.status_code == 429:
+                    retry_after = parse_retry_after_seconds(resp.headers.get("Retry-After"))
+                    if retry_after is not None and retry_after > QUOTA_ABORT_THRESHOLD_SECONDS:
+                        cooldown = min(retry_after, QUOTA_COOLDOWN_SECONDS)
+                        with self._rate_lock:
+                            self._cooldown_until = time.monotonic() + cooldown
+                        self.last_error = (
+                            f"{source_label} HTTP 429 quota exhausted (Retry-After={retry_after:.0f}s)"
+                        )
+                        logger.warning(
+                            "%s quota exhausted (Retry-After=%.0fs); failing fast and cooling down %.0fs",
+                            source_label, retry_after, cooldown,
+                        )
+                        return None
+                    last_err = f"{source_label} HTTP 429 rate limited"
+                    wait = (
+                        min(max(retry_after, 1.0), MAX_RETRY_AFTER_WAIT_SECONDS)
+                        if retry_after is not None
+                        else min(self._backoff_factor * (2 ** (attempt - 1)), MAX_RETRY_AFTER_WAIT_SECONDS)
+                    )
+                    logger.warning(
+                        "%s status=429 attempt=%d/%d retry=%.1fs",
+                        source_label, attempt, self._max_retries, wait,
+                    )
+                    if attempt < self._max_retries:
+                        time.sleep(wait)
+                        continue
+                    break
+                if resp.status_code >= 500:
+                    last_err = f"{source_label} HTTP {resp.status_code}"
+                    wait = min(self._backoff_factor * (2 ** (attempt - 1)), MAX_RETRY_AFTER_WAIT_SECONDS)
                     logger.warning(
                         "%s status=%s attempt=%d/%d retry=%.1fs",
                         source_label, resp.status_code, attempt, self._max_retries, wait,
@@ -169,14 +229,19 @@ class RateLimitedJsonClient:
                     if attempt < self._max_retries:
                         time.sleep(wait)
                         continue
-                    return None
+                    break
+                self.last_error = f"{source_label} HTTP {resp.status_code}"
                 logger.warning("%s unexpected status=%s", source_label, resp.status_code)
                 return None
             except (requests.Timeout, requests.ConnectionError) as exc:
+                last_err = f"{source_label} request error: {exc}"
                 logger.warning("%s request error attempt=%d/%d: %s", source_label, attempt, self._max_retries, exc)
                 if attempt < self._max_retries:
-                    time.sleep(self._backoff_factor * attempt)
+                    time.sleep(min(self._backoff_factor * attempt, MAX_RETRY_AFTER_WAIT_SECONDS))
             except requests.RequestException as exc:
+                self.last_error = f"{source_label} fatal request error: {exc}"
                 logger.error("%s fatal request error: %s", source_label, exc)
                 return None
+
+        self.last_error = last_err or f"{source_label} exhausted {self._max_retries} retries"
         return None

@@ -6,7 +6,14 @@ Supports hot-reload via uvicorn --reload for Docker dev.
 """
 
 import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+if "pytest" not in sys.modules:
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware

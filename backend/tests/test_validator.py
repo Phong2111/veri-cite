@@ -1042,3 +1042,192 @@ class TestValidatorLiveFixesRegression:
         assert cache_manager.get("semantic_scholar", "doi", "10.1000/test-transient") is None
         assert any(a.error_message for a in res.lookup_details)
 
+
+class TestRetryAfterAndQuotaCircuitBreaker:
+    """Regression tests: unbounded Retry-After (e.g. OpenAlex 56692s daily reset) must never hang."""
+
+    @staticmethod
+    def _mock_429_response(retry_after: str):
+        resp = MagicMock()
+        resp.status_code = 429
+        resp.headers = {"Retry-After": retry_after}
+        return resp
+
+    def test_openalex_aborts_immediately_on_large_retry_after_and_enters_cooldown(self, test_settings):
+        from backend.app.modules.validator.openalex_client import OpenAlexClient
+
+        client = OpenAlexClient(test_settings)
+        client._rate_limit = 0  # avoid rate-limit sleep in unit test
+        mock_resp = self._mock_429_response("56692")
+
+        with (
+            patch("backend.app.modules.validator.openalex_client.requests.get", return_value=mock_resp) as mock_get,
+            patch("backend.app.modules.validator.openalex_client.time.sleep") as mock_sleep,
+        ):
+            res1 = client.search_by_doi("10.1000/daily-quota")
+            # Subsequent call during cooldown must short-circuit without hitting HTTP again
+            res2 = client.search_by_doi("10.1000/second-call")
+
+        assert res1 is None
+        assert res2 is None
+        assert mock_sleep.call_count == 0
+        assert mock_get.call_count == 1
+        assert client.last_error is not None
+        assert "429" in client.last_error
+
+        # reconfigure() clears cooldown (e.g. admin just added an API key)
+        client.reconfigure()
+        with (
+            patch("backend.app.modules.validator.openalex_client.requests.get", return_value=mock_resp) as mock_get2,
+            patch("backend.app.modules.validator.openalex_client.time.sleep") as mock_sleep2,
+        ):
+            client.search_by_doi("10.1000/after-reconfig")
+        assert mock_get2.call_count == 1
+        assert mock_sleep2.call_count == 0
+
+    def test_crossref_and_s2_cap_retry_after_and_abort_on_quota_exhaustion(self, test_settings):
+        from backend.app.modules.validator.crossref_client import CrossRefClient
+        from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+
+        cr = CrossRefClient(test_settings)
+        cr._rate_limit = 0
+        s2 = SemanticScholarClient(test_settings)
+        s2._rate_limit = 0
+
+        # 1. Huge Retry-After (daily quota) -> zero sleep, single attempt
+        huge_429 = self._mock_429_response("36000")
+        with (
+            patch("backend.app.modules.validator.crossref_client.requests.get", return_value=huge_429) as cr_get,
+            patch("backend.app.modules.validator.crossref_client.time.sleep") as cr_sleep,
+        ):
+            assert cr.search_by_doi("10.1000/cr-quota") is None
+        assert cr_get.call_count == 1
+        assert cr_sleep.call_count == 0
+        assert cr.last_error and "429" in cr.last_error
+
+        with (
+            patch("backend.app.modules.validator.semantic_scholar.requests.get", return_value=huge_429) as s2_get,
+            patch("backend.app.modules.validator.semantic_scholar.time.sleep") as s2_sleep,
+        ):
+            assert s2.search_by_doi("10.1000/s2-quota") is None
+        assert s2_get.call_count == 1
+        assert s2_sleep.call_count == 0
+        assert s2.last_error and "429" in s2.last_error
+
+        # 2. Moderate Retry-After (e.g. 20s) -> capped <= 5s and never sleeps on final attempt
+        cr.reconfigure()
+        cr._max_retries = 3
+        mod_429 = self._mock_429_response("20")
+        with (
+            patch("backend.app.modules.validator.crossref_client.requests.get", return_value=mod_429) as cr_get2,
+            patch("backend.app.modules.validator.crossref_client.time.sleep") as cr_sleep2,
+        ):
+            assert cr.search_by_doi("10.1000/cr-mod") is None
+        assert cr_get2.call_count == cr._max_retries
+        assert cr_sleep2.call_count == cr._max_retries - 1
+        for call in cr_sleep2.call_args_list:
+            assert call.args[0] <= 5.0
+
+    def test_doaj_sets_last_error_and_aborts_on_large_retry_after(self, test_settings):
+        from backend.app.modules.validator.doaj_client import DOAJClient
+
+        doaj = DOAJClient(test_settings)
+        doaj._rate_limit = 0
+        huge_429 = self._mock_429_response("86400")
+
+        with (
+            patch("backend.app.modules.validator.client_helpers.requests.get", return_value=huge_429) as mock_get,
+            patch("backend.app.modules.validator.client_helpers.time.sleep") as mock_sleep,
+        ):
+            assert doaj.search_by_doi("10.1000/doaj-quota") is None
+
+        assert mock_get.call_count == 1
+        assert mock_sleep.call_count == 0
+        assert getattr(doaj, "last_error", None) is not None
+        assert "429" in doaj.last_error
+
+    def test_doaj_sanitizes_lucene_special_chars_in_title_query(self, test_settings):
+        from backend.app.modules.validator.doaj_client import DOAJClient
+
+        doaj = DOAJClient(test_settings)
+        doaj._rate_limit = 0
+        ok_resp = MagicMock(status_code=200)
+        ok_resp.json.return_value = {"results": []}
+
+        with patch("backend.app.modules.validator.client_helpers.requests.get", return_value=ok_resp) as mock_get:
+            doaj.search_by_title_author("Do you need a blockchain? https://example.org (2024)")
+
+        called_url = mock_get.call_args_list[0].args[0]
+        assert "%3F" not in called_url  # '?' stripped
+        assert "%2F%2F" not in called_url  # '//' stripped
+
+    def test_semantic_scholar_rate_respects_configured_tiers(self):
+        from backend.app.core.config import Settings
+
+        s_no_key = Settings(SEMANTIC_SCHOLAR_API_KEY="")
+        assert s_no_key.semantic_scholar_rate == s_no_key.SEMANTIC_SCHOLAR_RATE_LIMIT
+        assert s_no_key.semantic_scholar_rate <= 1.0
+
+        s_with_key = Settings(SEMANTIC_SCHOLAR_API_KEY="k-standard-tier")
+        assert s_with_key.semantic_scholar_rate == s_with_key.SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT
+        assert s_with_key.semantic_scholar_rate == 1.0
+        assert s_with_key.semantic_scholar_rate > s_no_key.semantic_scholar_rate
+
+        s_custom = Settings(
+            SEMANTIC_SCHOLAR_API_KEY="k-partner-tier",
+            SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT=5.0,
+        )
+        assert s_custom.semantic_scholar_rate == 5.0
+
+    def test_s2_adaptive_rate_limit_and_consecutive_429_circuit_breaker(self):
+        from backend.app.core.config import Settings
+        from backend.app.modules.validator.semantic_scholar import SemanticScholarClient
+
+        s = Settings(
+            SEMANTIC_SCHOLAR_API_KEY="k-test",
+            SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT=1.0,
+            HTTP_MAX_RETRIES=3,
+        )
+        s2 = SemanticScholarClient(s)
+        initial_rate = s2._rate_limit
+        assert initial_rate == 1.0
+
+        bare_429 = MagicMock(status_code=429)
+        bare_429.headers = {}
+
+        # First call exhausts 3 retries -> rate steps down adaptively
+        with (
+            patch("backend.app.modules.validator.semantic_scholar.requests.get", return_value=bare_429) as g1,
+            patch("backend.app.modules.validator.semantic_scholar.time.sleep"),
+        ):
+            assert s2.search_by_doi("10.1000/s2-burst-1") is None
+        assert g1.call_count == 3
+        assert s2._rate_limit < initial_rate
+
+        # 4th consecutive 429 trips burst cooldown immediately; 3rd call short-circuits with 0 HTTP calls
+        with (
+            patch("backend.app.modules.validator.semantic_scholar.requests.get", return_value=bare_429) as g2,
+            patch("backend.app.modules.validator.semantic_scholar.time.sleep"),
+        ):
+            assert s2.search_by_doi("10.1000/s2-burst-2") is None
+            assert s2.search_by_doi("10.1000/s2-burst-3") is None
+        assert g2.call_count == 1
+        assert s2.last_error and "cooldown" in s2.last_error.lower()
+
+        # After reconfigure, a 200 response recovers rate and resets consecutive 429 count
+        s2.reconfigure()
+        assert s2._rate_limit == initial_rate
+        s2._rate_limit = 0.5
+        ok_resp = MagicMock(status_code=200)
+        ok_resp.json.return_value = {"paperId": "p1", "title": "Valid Paper", "authors": []}
+        with (
+            patch("backend.app.modules.validator.semantic_scholar.requests.get", return_value=ok_resp),
+            patch("backend.app.modules.validator.semantic_scholar.time.sleep"),
+        ):
+            rec = s2.search_by_doi("10.1000/s2-ok")
+        assert rec is not None
+        assert s2._rate_limit > 0.5
+
+
+
+

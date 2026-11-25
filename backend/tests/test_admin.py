@@ -564,6 +564,7 @@ def test_api_clients_reconfigure_identity():
 
     s = Settings(OPENALEX_MAILTO="old@x.org", CROSSREF_MAILTO="old@x.org", SEMANTIC_SCHOLAR_API_KEY="")
     openalex, crossref, s2 = OpenAlexClient(s), CrossRefClient(s), SemanticScholarClient(s)
+    unauth_rate = s2._rate_limit
     assert "x-api-key" not in s2._headers
 
     s.OPENALEX_MAILTO = "new@x.org"
@@ -575,7 +576,8 @@ def test_api_clients_reconfigure_identity():
     assert "new@x.org" in openalex._headers["User-Agent"]
     assert "new@x.org" in crossref._headers["User-Agent"]
     assert s2._headers["x-api-key"] == "k-12345"
-    assert s2._rate_limit == 10.0  # key raises the Semantic Scholar rate limit
+    assert s2._rate_limit == s.SEMANTIC_SCHOLAR_AUTH_RATE_LIMIT
+    assert s2._rate_limit > unauth_rate  # key raises the Semantic Scholar rate limit safely
 
 
 def test_old_seed_settings_are_migrated_but_tuned_values_kept(tmp_path, monkeypatch):
