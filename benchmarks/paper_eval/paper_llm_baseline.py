@@ -7,8 +7,8 @@ full extracted text is given to an LLM with NO tools / NO retrieval / NO example
 hallucination types of the VeriCite taxonomy. Ground truth comes from
 benchmarks/ground_truth_dataset.json.
 
-Usage:  py scratch/paper_llm_baseline.py <model> [runs]
-Gemini (Google AI Studio) replaces GPT-4. Key read from backend/.env (OPENAI_API_KEY), never printed.
+Usage:  python benchmarks/paper_eval/paper_llm_baseline.py <model> [runs]
+Key read from backend/.env (GEMINI_API_KEY), never printed.
 """
 import json
 import os
@@ -21,15 +21,16 @@ import fitz
 from dotenv import load_dotenv
 import requests
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 load_dotenv(ROOT / "backend" / ".env", override=True)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "gemini-2.5-pro"
 RUNS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 N_DOCS = 15
-OUT = ROOT / "scratch" / "paper_eval_out"
+OUT = HERE / "out"
 PDF_DIR = OUT / "pdfs"
 
-API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or os.environ["OPENAI_API_KEY"]  # Google AI Studio key
+API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or os.environ["OPENAI_API_KEY"]
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
 
 SYSTEM = "You are an expert academic-integrity auditor."
@@ -56,7 +57,6 @@ SHORT = {"TYPE_1_FABRICATED": "TYPE_1", "TYPE_2_METADATA_MISMATCH": "TYPE_2", "T
 
 raw_path = OUT / f"llm_{MODEL.replace('/', '_')}_raw.jsonl"
 raw = open(raw_path, "w", encoding="utf-8")
-# per run: type -> [strict_hits, lenient_hits, n]; plus false positives on the VERIFIED marker
 runs = []
 for run in range(RUNS):
     stat = {t: [0, 0, 0] for t in TYPES}

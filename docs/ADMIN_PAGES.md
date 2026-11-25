@@ -2,14 +2,16 @@
 
 Khu vực quản trị dành cho tài khoản có `role = admin`. Route được bọc bởi `AdminGuard` và `AdminLayout` (sidebar riêng) trong `frontend/src/App.tsx`. Phía backend dùng `get_current_admin_user` trong `backend/app/api/deps.py` và trả 403 nếu không phải admin.
 
-## Đăng nhập
+## Tài khoản mặc định (Dev / Demo)
 
-| Email | Mật khẩu |
-|---|---|
-| `admin@vericite.edu` | `admin123` |
-| `phong.vo@university.edu` | `password123` (được nâng lên admin khi khởi động) |
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| `admin` | `admin@vericite.edu` | `admin123` |
+| `admin` | `phong.vo@university.edu` | `password123` |
+| `lecturer` | `lecturer@university.edu` | `password123` |
+| `student` | `student.a@university.edu` | `password123` |
 
-Đây là mật khẩu mặc định chỉ dùng cho demo. Cần đổi trước khi triển khai thật.
+Đây là mật khẩu mặc định chỉ dùng cho môi trường phát triển/demo (`scripts/seed_users.py`). Bắt buộc đổi trước khi triển khai thực tế.
 
 ## Danh sách trang
 

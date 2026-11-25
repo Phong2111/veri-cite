@@ -5,7 +5,7 @@
 **Test Execution Time:** 62.33 seconds  
 **Overall Backend Unit & Integration Status:** **167 Passed, 0 Failed, 2 Warnings (100% Pass Rate)**  
 **Last Synchronized:** October 2, 2026  
-**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md)
+**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](./FINDINGS_REGISTER.md)
 
 ---
 
@@ -59,7 +59,7 @@ pie title Codebase Test Coverage Distribution
 ### 3. Remaining Gap: Provider Resilience & Network Fault Injection (Low Coverage)
 - Most tests in `test_validator.py` use pre-canned mocks that return clean 200 responses.
 - Missing live mock scenarios:
-  - Semantic Scholar HTTP 429 exponential backoff recovery [[FIND-02](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-02)].
+  - Semantic Scholar HTTP 429 exponential backoff recovery [[FIND-02](./FINDINGS_REGISTER.md#FIND-02)].
   - OpenAlex HTTP 503 / 504 gateway timeouts.
   - Network disconnection propagation to `UNVERIFIED` status.
 

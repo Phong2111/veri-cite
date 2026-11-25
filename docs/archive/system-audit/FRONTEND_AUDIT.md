@@ -3,7 +3,7 @@
 **Stack:** React 18, TypeScript 5.6, Vite 6, TailwindCSS 3.4, Lucide React, Geist / JetBrains Mono fonts.  
 **Auditor:** Senior Frontend Engineer & UI/UX Specialist.  
 **Status:** Audit & Architecture Documentation (Updated with Hotfix Resolutions).  
-**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md)
+**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](./FINDINGS_REGISTER.md)
 
 ---
 
@@ -11,16 +11,16 @@
 
 The VeriCite frontend exhibits a clean, modern aesthetic utilizing a dark-mode palette, glassmorphic card containers, and curated typographic hierarchy. Recent updates have addressed several of the prominent UI defects and contract mismatches:
 
-- ✅ **IntegrityRing Layout Overflow Resolved [[FIND-06](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-06)]:** Typography dynamically scales based on container `size`; the "Score" subtitle is hidden when `size < 60`, eliminating text blowout on Document card badges.
-- ✅ **API Contract Mismatch Resolved [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04)]:** Backend implemented `GET /documents/{document_id}`, making frontend `api.getDocument(id)` calls succeed.
-- ✅ **Mock State Persistence Resolved [[FIND-10](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-10)]:** `uploadAndAnalyze` mock branch now pushes newly analyzed essays to `mockDocuments` and registers them in `mockReports`.
-- ✅ **Dynamic User Session Resolved [[FIND-11](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-11)]:** Dashboard greeting and Shell navigation dynamically load user data from `api.getCurrentUser()`.
-- 🔴 **Remaining Core UX Issue [[FIND-05](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-05)]:** In real backend mode, `uploadAndAnalyze` bypasses `onStepChange`. The upload modal progress bar sits frozen at 15% for the duration of the request.
+- ✅ **IntegrityRing Layout Overflow Resolved [[FIND-06](./FINDINGS_REGISTER.md#FIND-06)]:** Typography dynamically scales based on container `size`; the "Score" subtitle is hidden when `size < 60`, eliminating text blowout on Document card badges.
+- ✅ **API Contract Mismatch Resolved [[FIND-04](./FINDINGS_REGISTER.md#FIND-04)]:** Backend implemented `GET /documents/{document_id}`, making frontend `api.getDocument(id)` calls succeed.
+- ✅ **Mock State Persistence Resolved [[FIND-10](./FINDINGS_REGISTER.md#FIND-10)]:** `uploadAndAnalyze` mock branch now pushes newly analyzed essays to `mockDocuments` and registers them in `mockReports`.
+- ✅ **Dynamic User Session Resolved [[FIND-11](./FINDINGS_REGISTER.md#FIND-11)]:** Dashboard greeting and Shell navigation dynamically load user data from `api.getCurrentUser()`.
+- 🔴 **Remaining Core UX Issue [[FIND-05](./FINDINGS_REGISTER.md#FIND-05)]:** In real backend mode, `uploadAndAnalyze` bypasses `onStepChange`. The upload modal progress bar sits frozen at 15% for the duration of the request.
 - 🔴 **Testing Gap:** 0% automated frontend test coverage (no Vitest or Playwright suites configured).
 
 ---
 
-## 2. IntegrityRing Circular Score Bug & Resolution [[FIND-06](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-06) - FIXED]
+## 2. IntegrityRing Circular Score Bug & Resolution [[FIND-06](./FINDINGS_REGISTER.md#FIND-06) - FIXED]
 
 ### Symptom & Geometric Defect in v2.0:
 When rendered at `size={44}`, `strokeWidth={4}` on Document grid cards:
@@ -28,7 +28,7 @@ When rendered at `size={44}`, `strokeWidth={4}` on Document grid cards:
 - Original unscaled content height: `text-2xl` (font 24px, line-height 32px) + `text-2xs` "Score" (14px) + margin (2px) = $48\text{px}$ (133% of inner diameter).
 - Visual Result: Score numbers and "SCORE" label bled outside the SVG arc boundary.
 
-### Implemented Resolution ([IntegrityRing.tsx:80-102](file:///c:/Project/DACNTT/veri-cite/frontend/src/components/analysis/IntegrityRing.tsx#L80-L102)):
+### Implemented Resolution ([IntegrityRing.tsx:80-102](../../../frontend/src/components/analysis/IntegrityRing.tsx#L80-L102)):
 ```tsx
 {/* Center text — scales with size prop */}
 <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ overflow: 'hidden' }}>
@@ -58,7 +58,7 @@ When rendered at `size={44}`, `strokeWidth={4}` on Document grid cards:
 
 ---
 
-## 3. Upload Progress Tracking Discrepancy [[FIND-05](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-05) - OPEN]
+## 3. Upload Progress Tracking Discrepancy [[FIND-05](./FINDINGS_REGISTER.md#FIND-05) - OPEN]
 
 In `frontend/src/services/api.ts` lines 161–225:
 
@@ -86,7 +86,7 @@ return response.json();
 
 ## 4. API Contract & Integration Audit
 
-### 1. Document Entity Contract [[FIND-04](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-04) - FIXED]
+### 1. Document Entity Contract [[FIND-04](./FINDINGS_REGISTER.md#FIND-04) - FIXED]
 - In `services/api.ts:85-93`:
   ```typescript
   async getDocument(id: string): Promise<DocumentItem | undefined> {
@@ -98,13 +98,13 @@ return response.json();
 - Backend has implemented `GET /documents/{document_id}` in `backend/app/api/v1/endpoints/analysis.py:38-51`.
 - Single document lookup in real backend mode now functions correctly.
 
-### 2. Mock State Persistence [[FIND-10](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-10) - FIXED]
+### 2. Mock State Persistence [[FIND-10](./FINDINGS_REGISTER.md#FIND-10) - FIXED]
 - In `services/api.ts:183-209`:
   - `mockDocuments.unshift({...})` inserts the newly analyzed document into the mock list.
   - `mockReports[newReport.id] = newReport` registers the report for detail view.
   - Navigating back to `/documents` preserves the newly analyzed essay.
 
-### 3. Dynamic User Profile [[FIND-11](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-11) - FIXED]
+### 3. Dynamic User Profile [[FIND-11](./FINDINGS_REGISTER.md#FIND-11) - FIXED]
 - `Dashboard.tsx:38-40, 76` and `MainLayout.tsx:24-32` now initialize active user state via `api.getCurrentUser()`.
 - Greeting displays `{currentUser ? currentUser.name.split(' ')[0] : '...'}` dynamically rather than hardcoding "Vo".
 

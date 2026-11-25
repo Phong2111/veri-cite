@@ -1,34 +1,31 @@
 """
 Paper-specific Tier-1 evaluation for the ICCIES 2027 manuscript (Table 4).
 
-Runs the *current* (Week-9 upgraded) parser on the first 15 synthetic essays
-(synthetic_essay_01..15, i.e. SEED_01..SEED_15 - the 15 annotated essays that the
-paper describes) using exactly the same scoring logic as
-benchmarks/evaluate.py::ExtractionBenchmark, but without importing the heavy
-neural modules and without touching benchmarks/reports/.
+Runs the current parser on the first 15 synthetic essays
+(synthetic_essay_01..15, i.e. SEED_01..SEED_15) using the same scoring logic as
+benchmarks/evaluate.py::ExtractionBenchmark, without touching benchmarks/reports/.
 
-Output: scratch/paper_eval_out/parser_table4.json (+ per-document CSV)
+Output: benchmarks/paper_eval/out/parser_table4.json (+ per-document CSV)
 """
 import csv
+import importlib.util
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "benchmarks" / "scripts"))
 
-import importlib.util
+from backend.app.modules.parser import CitationMapper, InTextParser, PDFExtractor, ReferenceListParser  # noqa: E402
 
-from backend.app.modules.parser import CitationMapper, InTextParser, PDFExtractor, ReferenceListParser
-
-# Reuse the exact PDF generator used to build the benchmark (no ground-truth rewrite).
 spec = importlib.util.spec_from_file_location("gen", ROOT / "benchmarks" / "scripts" / "generate_benchmark_data.py")
 gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
 
 N_DOCS = int(sys.argv[1]) if len(sys.argv) > 1 else 15
-OUT = ROOT / "scratch" / "paper_eval_out"
+OUT = HERE / "out"
 PDF_DIR = OUT / "pdfs"
 PDF_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -41,7 +38,6 @@ rows, tot = [], dict(tp_ref=0, fp_ref=0, fn_ref=0, tp_it=0, fp_it=0, fn_it=0, tp
 for idx in range(1, N_DOCS + 1):
     name = f"synthetic_essay_{idx:02d}.pdf"
     pdf = PDF_DIR / name
-    # regenerate deterministically from the seed list; verify it matches the ground-truth annotations
     entry = gen.generate_synthetic_pdf(idx, gen.SEED_PAPERS[idx - 1], pdf)
     assert entry["citations"] == gt[name]["citations"], f"ground truth drift for {name}"
     gt_cits = gt[name]["citations"]
@@ -51,7 +47,6 @@ for idx in range(1, N_DOCS + 1):
     parsed_intexts = intext_parser.parse(doc.body_text or "", style=doc.detected_style)
     mapping = mapper.map_citations(parsed_intexts, parsed_refs, style=doc.detected_style)
 
-    # --- identical matching logic to ExtractionBenchmark ---
     expected_refs = [c for c in gt_cits if c.get("raw_reference")]
     matched_gt, matched_parsed = set(), set()
     for p in parsed_refs:
@@ -68,7 +63,6 @@ for idx in range(1, N_DOCS + 1):
                 matched_gt.add(cid); matched_parsed.add(p.ref_id); break
     tp_ref = len(matched_gt); fp_ref = max(0, len(parsed_refs) - len(matched_parsed)); fn_ref = max(0, len(expected_refs) - tp_ref)
 
-    # strict check: content (DOI or title) must match, marker id alone is not enough
     s_gt = set()
     for p in parsed_refs:
         p_title = (p.title or "").strip().lower(); p_doi = (p.doi or "").strip().lower()

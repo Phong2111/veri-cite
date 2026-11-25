@@ -4,21 +4,22 @@ Per-type detection rate of VeriCite on the first 15 synthetic essays (paper Tabl
 Re-uses benchmarks/evaluate.py::EndToEndBenchmark unchanged (4-tier pipeline), capturing the
 per-citation (ground-truth vs predicted) pairs that the harness normally only aggregates.
 
-Usage: py scratch/paper_vericite_types.py replay|live
-Outputs scratch/paper_eval_out/vericite_<mode>_types.json
+Usage: python benchmarks/paper_eval/paper_vericite_types.py replay|live
+Outputs benchmarks/paper_eval/out/vericite_<mode>_types.json
 """
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "benchmarks"))
 
 import evaluate as ev  # noqa: E402
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "replay"
-OUT = ROOT / "scratch" / "paper_eval_out"
+OUT = HERE / "out"
 captured = {}
 _orig = ev.calculate_classification_metrics
 

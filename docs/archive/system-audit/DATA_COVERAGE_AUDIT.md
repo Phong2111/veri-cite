@@ -3,7 +3,7 @@
 **Objective:** Measure academic database recall, provider overlap, gap areas, and failure modes across 12 diverse scholarly reference types.  
 **Audited Providers:** CrossRef, Semantic Scholar, OpenAlex.  
 **Prospective Providers Evaluated:** arXiv, DataCite, Google Scholar.  
-**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md)
+**Evidence Ledger:** Cross-referenced against [FINDINGS_REGISTER.md](./FINDINGS_REGISTER.md)
 
 ---
 
@@ -25,7 +25,7 @@ Below is the verified retrieval matrix for the 7 references in the test PDF (`de
 - Total Real Sources: **7 / 7 (100%)**
 - CrossRef Coverage: **6 / 7 (85.7%)** — Failed on government database (CFPB).
 - OpenAlex Coverage: **7 / 7 (100.0%)** — Successfully indexed all papers, books, preprints, and government datasets.
-- Semantic Scholar Coverage: **2 / 7 (28.6%)** — 5 queries failed due to unauthenticated 429 rate-limiting [[FIND-02](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-02)].
+- Semantic Scholar Coverage: **2 / 7 (28.6%)** — 5 queries failed due to unauthenticated 429 rate-limiting [[FIND-02](./FINDINGS_REGISTER.md#FIND-02)].
 
 ---
 
@@ -36,7 +36,7 @@ To measure resilience against hallucinations, typos, edge cases, and non-traditi
 | # | Scenario Description | Test Query | CrossRef Result | Semantic Scholar Result | OpenAlex Result | Forensic Finding & Failure Mode |
 | :-: | :--- | :--- | :---: | :---: | :---: | :--- |
 | **1** | **Known Real Paper** | *Attention Is All You Need* (Vaswani, 2017) | ✅ FOUND (1.00) | ❌ 429 (0.00) | ✅ FOUND (1.00) | High agreement between CrossRef and OpenAlex. |
-| **2** | **Known Fake Paper** | *Hyper-Quantum Neural Holographic...* | ⚠️ FALSE HIT (0.51) | ✅ NOT_FOUND (0.00) | ✅ NOT_FOUND (0.00) | **CRITICAL [[FIND-13](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-13)]:** CrossRef BM25 returns unrelated paper with 0.51 score. Fuzzy threshold must remain $\ge 0.85$. |
+| **2** | **Known Fake Paper** | *Hyper-Quantum Neural Holographic...* | ⚠️ FALSE HIT (0.51) | ✅ NOT_FOUND (0.00) | ✅ NOT_FOUND (0.00) | **CRITICAL [[FIND-13](./FINDINGS_REGISTER.md#FIND-13)]:** CrossRef BM25 returns unrelated paper with 0.51 score. Fuzzy threshold must remain $\ge 0.85$. |
 | **3** | **Typo Title** | *Atention Is All You Ned* (Missing letters) | ✅ FOUND (0.96) | ❌ 429 (0.00) | ❌ NOT_FOUND (0.00) | CrossRef fuzzy search engine recovers from typos; OpenAlex exact match fails. |
 | **4** | **Missing DOI** | *Deep Residual Learning...* (Title search only) | ✅ FOUND (1.00) | ❌ 429 (0.00) | ✅ FOUND (1.00) | Title + Author query reliably locates paper without DOI. |
 | **5** | **Wrong DOI** | Real paper + Bogus DOI (`10.1145/999999999999`) | ✅ FOUND (1.00) | ✅ FOUND (1.00) | ✅ FOUND (1.00) | Fallback from DOI to Title search succeeds across all providers. |
@@ -61,12 +61,12 @@ pie title Academic Coverage by Source Type
 ```
 
 1. **CrossRef:** Authoritative for DOIs and traditional publisher journals (IEEE, ACM, Springer, Wiley). Resilient to typos. Weak on datasets, government sources, and raw preprints.
-2. **OpenAlex:** Largest catalog (>250M works); excellent coverage of datasets, institutional reports, and preprints. Requires `OPENALEX_MAILTO` to unlock polite rate limits [[FIND-03](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-03)].
-3. **Semantic Scholar:** High quality abstracts and citation graphs for CS/Bio, but severely throttled (1 req/s) under unauthenticated use [[FIND-02](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-02)].
+2. **OpenAlex:** Largest catalog (>250M works); excellent coverage of datasets, institutional reports, and preprints. Requires `OPENALEX_MAILTO` to unlock polite rate limits [[FIND-03](./FINDINGS_REGISTER.md#FIND-03)].
+3. **Semantic Scholar:** High quality abstracts and citation graphs for CS/Bio, but severely throttled (1 req/s) under unauthenticated use [[FIND-02](./FINDINGS_REGISTER.md#FIND-02)].
 
 ---
 
-## 4. Benchmark Dataset & Evaluation Reproducibility Audit [[FIND-18](file:///c:/Project/DACNTT/veri-cite/docs/system-audit/FINDINGS_REGISTER.md#FIND-18)]
+## 4. Benchmark Dataset & Evaluation Reproducibility Audit [[FIND-18](./FINDINGS_REGISTER.md#FIND-18)]
 
 An audit of the `benchmarks/` directory was conducted to verify previously documented performance metrics (such as the claims in `benchmarks/reports/evaluation_report.md` of 100% Accuracy and 100% F1 across 45 papers):
 

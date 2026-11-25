@@ -21,11 +21,11 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="scratch/shots/final/fig_dashboard.png" alt="VeriCite Analysis Report" width="100%"/>
+      <img src="docs/assets/fig_dashboard.png" alt="VeriCite Analysis Report" width="100%"/>
       <p align="center"><sub>Báo cáo điểm liêm chính (0 đến 100) và danh sách phân loại trích dẫn</sub></p>
     </td>
     <td width="50%">
-      <img src="scratch/shots/final/fig_drawer.png" alt="VeriCite XAI Diagnostic Drawer" width="100%"/>
+      <img src="docs/assets/fig_drawer.png" alt="VeriCite XAI Diagnostic Drawer" width="100%"/>
       <p align="center"><sub>Khung giải thích XAI đối chiếu phát biểu, tóm tắt nguồn và ngưỡng ngữ nghĩa</sub></p>
     </td>
   </tr>
