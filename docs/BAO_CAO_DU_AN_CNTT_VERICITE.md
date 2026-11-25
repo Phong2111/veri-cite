@@ -55,14 +55,14 @@ Trong bối cảnh các Mô hình Ngôn ngữ Lớn (Large Language Models – L
 
 Để giải quyết triệt để bài toán trên mà không phụ thuộc vào các hộp đen LLM đắt đỏ và thiếu tính giải thích, nhóm nghiên cứu thiết kế và xây dựng **Veri-Cite** theo kiến trúc **Neuro-Symbolic 4 tầng (4-Tier Pipeline)**:
 
-1. **Tầng 1 – Symbolic Parser & Citation Mapper:** Sử dụng thư viện `PyMuPDF` kết hợp hệ thống biểu thức chính quy (Regex) nâng cao và thuật toán chuẩn hóa dấu Unicode Tiếng Việt/Tiếng Anh để bóc tách cấu trúc PDF, phân tách thân bài và danh mục tài liệu tham khảo theo chuẩn **IEEE** và **APA 7**, đồng thời thực hiện ghép cặp lưỡng phân hai chiều (Bidirectional Bipartite Mapping) nhằm phát hiện tức thời lỗi *Trích dẫn ma (Forward Ghost Citations)* và *Tài liệu tham khảo mồ côi (Backward Orphan References)*.
-2. **Tầng 2 – Multi-Source Link & Existence Validator:** Thiết lập cơ chế truy vấn thác đổ (Cascading Lookup) kết hợp đa luồng (`ThreadPoolExecutor`) qua 3 cơ sở dữ liệu khoa học mở uy tín nhất thế giới (**CrossRef REST API**, **Semantic Scholar Graph API**, **OpenAlex API**) cùng bộ nhớ đệm bền vững SQLite (`api_cache` với cơ chế kiểm toán nguồn gốc và TTL) và thuật toán so khớp mờ đa chiều (`FuzzyMatcher` dùng khoảng cách Levenshtein/Jaro-Winkler và Token Jaccard) để phát hiện lỗi *Nguồn bịa đặt hoàn toàn (Type 1 Fabricated)* và *Sai lệch siêu dữ liệu (Type 2 Metadata Mismatch)*.
+1. **Tầng 1 – Symbolic Parser & Citation Mapper:** Sử dụng thư viện `PyMuPDF` kết hợp hệ thống biểu thức chính quy (Regex) nâng cao và thuật toán chuẩn hóa dấu Unicode Tiếng Việt/Tiếng Anh để bóc tách cấu trúc PDF, phân tách thân bài và danh mục tài liệu tham khảo theo nhiều chuẩn (**IEEE**, **APA 7**, **Natbib/AAAI**, **Springer LNCS**), đồng thời thực hiện ghép cặp lưỡng phân hai chiều (Bidirectional Bipartite Mapping) nhằm phát hiện tức thời lỗi *Trích dẫn ma (Forward Ghost Citations)* và *Tài liệu tham khảo mồ côi (Backward Orphan References)*.
+2. **Tầng 2 – Multi-Source Link & Existence Validator:** Thiết lập cơ chế truy vấn thác đổ định tuyến theo ngôn ngữ và DOI (*Language & DOI-Aware Cascading Lookup*) kết hợp đa luồng (`ThreadPoolExecutor`) qua **6 nguồn học thuật mở** (**CrossRef REST API**, **OpenAlex API**, **Semantic Scholar Graph API**, **DOAJ API**, **CORE API v3** và **chỉ mục cục bộ OAI-PMH FTS5 tiếng Việt `VJOL_LOCAL`** thu thập từ VJOL, CTU và HCMCOU) cùng bộ nhớ đệm bền vững SQLite (`api_cache.db` có kiểm toán nguồn gốc và TTL) và thuật toán so khớp mờ đa chiều (`FuzzyMatcher` với trọng số $w_{\text{title}}=0.55$, $w_{\text{author}}=0.30$, $w_{\text{year}}=0.15$) để phát hiện lỗi *Nguồn bịa đặt hoàn toàn (Type 1 Fabricated)* và *Sai lệch siêu dữ liệu (Type 2 Metadata Mismatch)*.
 3. **Tầng 3 – Neuro Semantic Similarity & NLI Checker:** Triển khai cơ chế nạp lười kép (*Dual-Model Lazy Loading*) kết hợp mô hình `all-MiniLM-L6-v2` (tiếng Anh) và `paraphrase-multilingual-MiniLM-L12-v2` (đa ngôn ngữ, hỗ trợ đối sánh đơn ngữ Việt – Việt và xuyên ngôn ngữ Việt – Anh) cùng mô hình suy diễn ngôn ngữ tự nhiên `cross-encoder/nli-MiniLM2-L6-H768` để đánh giá độ tương đồng ngữ nghĩa phân đoạn (*Chunked Cosine Similarity*) và quan hệ kéo theo/mâu thuẫn (*Entailment/Contradiction*) giữa câu khẳng định trong thân bài với tóm tắt (Abstract) của công trình gốc, giúp phát hiện chính xác lỗi *Bóp méo ngữ cảnh trích dẫn (Type 3 Context Mismatch)*.
-4. **Tầng 4 – Neuro-Symbolic Decision Engine & Explainable AI (XAI):** Hợp nhất toàn bộ bằng chứng định lượng và biểu tượng thông qua ma trận 8 quy tắc quyết định ưu tiên tường minh, tính toán **Điểm Liêm chính Học thuật (Academic Integrity Score: 0–100)** và tự động sinh lời giải thích XAI bằng ngôn ngữ tự nhiên kèm khuyến nghị hành động cụ thể cho từng trích dẫn.
+4. **Tầng 4 – Neuro-Symbolic Decision Engine & Explainable AI (XAI):** Hợp nhất toàn bộ bằng chứng định lượng và biểu tượng thông qua ma trận 8 quy tắc quyết định ưu tiên tường minh (`RULE_01` đến `RULE_07`, bao gồm nhánh `RULE_03B_UNVERIFIED`), tính toán **Điểm Liêm chính Học thuật (Academic Integrity Score: 0–100)** và tự động sinh lời giải thích XAI bằng ngôn ngữ tự nhiên kèm khuyến nghị hành động cụ thể cho từng trích dẫn.
 
-Về mặt công nghệ thực thi, phần **Backend** được xây dựng bằng ngôn ngữ **Python 3.11+** trên nền tảng **FastAPI**, sử dụng **SQLite (chế độ WAL)** để lưu trữ bền vững tài liệu, báo cáo, người dùng, cấu hình hệ thống và nhật ký kiểm toán, hỗ trợ truyền phát tiến độ phân tích thời gian thực qua giao thức **Server-Sent Events (SSE)** và xuất báo cáo kiểm toán định dạng PDF chuyên nghiệp. Phần **Frontend** được xây dựng bằng **ReactJS (React 19), TypeScript, Vite và Tailwind CSS** theo ngôn ngữ thiết kế *Editorial SaaS* tối giản, hỗ trợ giao diện Sáng/Tối (Light/Dark Mode), cung cấp đầy đủ phân hệ cho Người dùng (Giảng viên/Sinh viên) và bảng điều khiển Quản trị viên (Admin Panel 9 phân hệ: Dashboard KPI, Quản lý người dùng RBAC, Quản lý tài liệu, Rà soát & Ghi đè trích dẫn, Giám sát Pipeline & Jobs, Cấu hình hệ thống, Nhật ký kiểm toán Audit Logs và Phân tích thống kê).
+Về mặt công nghệ thực thi, phần **Backend** được xây dựng bằng ngôn ngữ **Python 3.11+** trên nền tảng **FastAPI**, sử dụng **3 cơ sở dữ liệu SQLite (chế độ WAL)** (`documents.db`, `api_cache.db`, và chỉ mục toàn văn FTS5 tiếng Việt `vn_index.db`) để lưu trữ bền vững tài liệu, báo cáo, người dùng, cấu hình hệ thống, nhật ký kiểm toán và chỉ mục OAI-PMH, hỗ trợ truyền phát tiến độ phân tích thời gian thực qua giao thức **Server-Sent Events (SSE)** và xuất báo cáo kiểm toán định dạng PDF Unicode bằng `PyMuPDF` (`DejaVuSans`). Phần **Frontend** được xây dựng bằng **ReactJS (React 18), TypeScript 5.6, Vite 6 và Tailwind CSS 3.4** theo ngôn ngữ thiết kế *Editorial SaaS* tối giản, hỗ trợ giao diện Sáng/Tối (Light/Dark Mode), cung cấp đầy đủ phân hệ cho Người dùng (Giảng viên/Sinh viên) và bảng điều khiển Quản trị viên (**Admin Panel 9 phân hệ**: Dashboard KPI, Phân tích thống kê Analytics, Quản lý người dùng RBAC, Hồ sơ chi tiết người dùng, Quản lý tài liệu, Rà soát & Ghi đè trích dẫn, Giám sát Pipeline & Jobs, Nhật ký kiểm toán Audit Logs và Cấu hình hệ thống thời gian thực).
 
-Hệ thống đã được đóng gói hoàn chỉnh bằng **Docker & Docker Compose**, kiểm thử tự động theo phương pháp phát triển hướng kiểm thử (TDD) với **346 hàm kiểm thử tự động (`362` ca kiểm thử thực thi trên 17 bộ kịch bản, mở rộng từ 311 tests ở giai đoạn giữa kỳ)** đạt tỷ lệ vượt qua 100%, và đánh giá thực nghiệm trên bộ dữ liệu đối chuẩn **VeriCite Ground Truth Benchmark** (nâng cấp từ 45 tài liệu ở giữa kỳ lên **76 tài liệu PDF**, 300 mẫu kiểm chứng chia theo thuật toán chống rò rỉ 11 cụm thực thể độc lập). Kết quả thực nghiệm cuối kỳ ghi nhận sự bứt phá vượt bậc so với mốc giữa kỳ: Tầng 1 nâng Recall bóc tách References từ 50.0% lên **100.0% (F1-Score đạt 100.0%)**, Tầng 4 Decision Engine đạt **100.0% Macro F1 (0.004 ms/quyết định)**, và toàn bộ Pipeline End-to-End nâng điểm F1 phát hiện sai phạm nhị phân (Binary Defect F1) từ 81.5% lên **97.9% trên tập `ALL` (`Precision: 95.8%`, `Recall: 100.0%`, `Overall Accuracy: 96.5%`, `Macro F1: 95.4%`; trên tập `Frozen Test`: `Binary Defect F1: 96.0%`, `Accuracy: 93.3%`)**, đồng thời rút ngắn thời gian xử lý trung bình mỗi tài liệu khi vận hành với bộ nhớ đệm (`e2e_replay`) xuống **`229.36 ms/tài liệu`** (Trung vị **`63.37 ms`**).
+Hệ thống đã được đóng gói hoàn chỉnh bằng **Docker & Docker Compose** kèm luồng **GitHub Actions CI**, kiểm thử tự động theo phương pháp phát triển hướng kiểm thử (TDD) với **19 bộ kịch bản (`376` hàm `def test_`, `392` ca kiểm thử thu thập: `391 passed, 1 skipped` cho ca Live API có cờ bảo vệ, `0 failed`, mở rộng từ 311 tests ở giai đoạn giữa kỳ)**, và đánh giá thực nghiệm trên bộ dữ liệu đối chuẩn **VeriCite Ground Truth Benchmark** (nâng cấp từ 45 tài liệu ở giữa kỳ lên **79 tệp PDF** gồm 40 bài luận có nhãn + 39 bài thực tế, 300 mẫu kiểm chứng chia theo thuật toán chống rò rỉ 11 cụm thực thể độc lập) kết hợp bộ đối chuẩn **tiếng Việt & song ngữ (VJOL/OAI-PMH)**. Kết quả thực nghiệm cuối kỳ ghi nhận sự bứt phá vượt bậc so với mốc giữa kỳ: Tầng 1 nâng Recall bóc tách References từ 50.0% lên **100.0% (F1-Score đạt 100.0%)**, Tầng 4 Decision Engine đạt **100.0% Macro F1 (`0.004 ms`/quyết định)**, toàn bộ Pipeline End-to-End ở chế độ **Offline Replay (`e2e_replay`)** đạt **100.0% Accuracy, 100.0% Macro F1 và 100.0% Binary Defect F1 (`200/200` trích dẫn có nhãn; trung vị độ trễ `137.22 ms/tệp`)**, ở chế độ **Live API thật (`e2e_live`, 15 bài / 75 trích dẫn)** đạt **90.7% Accuracy và 95.9% Binary Defect F1** (`Type 1: 100.0%`, `Type 2: 93.3%`, `Type 3: 80.0%`, `Type 4: 100.0%`), và trên bộ **Benchmark tiếng Việt & song ngữ** đạt **100.0% Accuracy (`12/12`, phát hiện 2/2 Ghost và 2/2 Orphan, độ trễ FTS5 trung bình `1.62 ms`)**.
 
 ---
 
@@ -76,14 +76,14 @@ With the rapid proliferation of Large Language Models (LLMs) such as ChatGPT, Ge
 
 To address this challenge with high precision, zero external claim leakage, and full explainability, our team designed and implemented **Veri-Cite** around a **4-Tier Neuro-Symbolic Pipeline**:
 
-1. **Tier 1 – Symbolic Parser & Citation Mapper:** Leverages `PyMuPDF` alongside advanced regular expressions and Unicode diacritic normalization (supporting both English and Vietnamese academic conventions) to extract document layout, segment body text from reference lists in **IEEE** and **APA 7** formats, and perform bidirectional bipartite matching between in-text markers and bibliography entries to detect *Forward Ghost Citations* and *Backward Orphan References* (Type 4 errors).
-2. **Tier 2 – Multi-Source Link & Existence Validator:** Implements a concurrent, polite-pool cascading lookup engine across three authoritative open scholarly registries (**CrossRef REST API**, **Semantic Scholar Academic Graph API**, and **OpenAlex REST API**), backed by a persistent SQLite provenance-audited cache (`api_cache` with configurable TTL) and a multi-dimensional fuzzy matcher (combining Jaro-Winkler/Levenshtein ratios, Token Jaccard similarity, author name permutation hypotheses, and ±1 year preprint tolerance) to distinguish *Completely Fabricated Sources (Type 1)* from *Metadata Discrepancies (Type 2)*.
+1. **Tier 1 – Symbolic Parser & Citation Mapper:** Leverages `PyMuPDF` alongside advanced regular expressions and Unicode diacritic normalization (supporting both English and Vietnamese academic conventions) to extract document layout, segment body text from reference lists across **IEEE**, **APA 7**, **Natbib/AAAI**, and **Springer LNCS** formats, and perform bidirectional bipartite matching between in-text markers and bibliography entries to detect *Forward Ghost Citations* and *Backward Orphan References* (Type 4 errors).
+2. **Tier 2 – Multi-Source Link & Existence Validator:** Implements a concurrent, language- and DOI-aware cascading lookup engine across **six open scholarly sources** (**CrossRef REST API**, **OpenAlex REST API**, **Semantic Scholar Academic Graph API**, **DOAJ API**, **CORE API v3**, and a local Vietnamese **OAI-PMH SQLite FTS5 index (`VJOL_LOCAL`)** harvested from VJOL, CTU, and HCMCOU), backed by a persistent SQLite provenance-audited cache (`api_cache.db` with configurable TTL) and a multi-dimensional fuzzy matcher (combining Jaro-Winkler/Levenshtein ratios, Token Jaccard similarity, weighted scoring $w_{\text{title}}=0.55$, $w_{\text{author}}=0.30$, $w_{\text{year}}=0.15$, author name permutation hypotheses, and ±1 year preprint tolerance) to distinguish *Completely Fabricated Sources (Type 1)* from *Metadata Discrepancies (Type 2)*.
 3. **Tier 3 – Neuro Semantic Similarity & NLI Checker:** Employs a dual-model lazy-loading architecture pairing `sentence-transformers/all-MiniLM-L6-v2` (monolingual English) and `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (supporting Vietnamese and cross-lingual Vietnamese–English semantic alignment), combined with a Cross-Encoder Natural Language Inference model (`cross-encoder/nli-MiniLM2-L6-H768`). By computing chunked max-pooled cosine similarity and 3-way NLI probabilities (*entailment, neutral, contradiction*) entirely on-premise, Tier 3 accurately identifies *Contextual Distortions / Out-of-Context Citations (Type 3)*.
-4. **Tier 4 – Neuro-Symbolic Decision Engine & Explainable AI (XAI):** Synthesizes symbolic and neural evidence through an 8-rule priority decision matrix, computes a quantitative **Academic Integrity Score (0–100)** with capped penalty breakdowns, and generates human-readable XAI explanations and actionable remediation guidance for every citation.
+4. **Tier 4 – Neuro-Symbolic Decision Engine & Explainable AI (XAI):** Synthesizes symbolic and neural evidence through an 8-rule priority decision matrix (`RULE_01`–`RULE_07`, including `RULE_03B_UNVERIFIED`), computes a quantitative **Academic Integrity Score (0–100)** with capped penalty breakdowns, and generates human-readable XAI explanations and actionable remediation guidance for every citation.
 
-The **Backend** is engineered in **Python 3.11+** using **FastAPI**, **Pydantic v2**, and **SQLite (WAL mode)**, featuring real-time progress streaming via **Server-Sent Events (SSE)**, JWT-based Role-Based Access Control (`admin`, `lecturer`, `student`), and automated PDF audit report generation. The **Frontend** is built with **React 19, TypeScript, Vite, and Tailwind CSS** featuring an editorial Zinc-based design system with adaptive Dark/Light themes, interactive citation drawers, and a comprehensive 9-module **Admin Panel**.
+The **Backend** is engineered in **Python 3.11+** using **FastAPI**, **Pydantic v2**, and **three SQLite (WAL mode) databases** (`documents.db`, `api_cache.db`, and `vn_index.db` with FTS5), featuring real-time progress streaming via **Server-Sent Events (SSE)**, JWT-based Role-Based Access Control (`admin`, `lecturer`, `student`), and automated UTF-8 PDF audit report generation via `PyMuPDF`. The **Frontend** is built with **React 18, TypeScript 5.6, Vite 6, and Tailwind CSS 3.4** featuring an editorial Zinc-based design system with adaptive Dark/Light themes, interactive citation drawers, and a comprehensive 9-module **Admin Panel**.
 
-The entire platform is containerized via **Docker and Docker Compose**, verified by **346 automated Pytest test functions (362 executed test cases across 17 test suites**, expanded from 311 tests at midterm), and benchmarked against the **VeriCite Ground Truth Dataset** (76 PDFs, 300 benchmark citations) using a strict 11-cluster Union-Find Anti-Leakage split. Empirical evaluations demonstrate **100.0% F1** on Tier 1 controlled extraction (improving reference extraction recall from 50.0% at midterm to 100.0%), **100.0% Macro F1** on Tier 4 symbolic decision fixtures (85 fixtures), and **96.5% overall accuracy (95.4% Multi-Class Macro F1; 97.9% Binary Defect F1 with 100.0% Defect Recall on the full `ALL` split, and 93.3% accuracy / 96.0% Binary Defect F1 on the isolated `Frozen Test` split, up from 81.5% at midterm)** across the end-to-end pipeline with an average cached replay latency of **229.36 ms/document** (median **63.37 ms**).
+The entire platform is containerized via **Docker and Docker Compose** with automated **GitHub Actions CI**, verified by **19 Pytest suites (`376` test functions / `391 passed, 1 skipped` gated live API test, `0 failed`**, expanded from 311 tests at midterm), and benchmarked against the **VeriCite Ground Truth Dataset** (`79` PDFs: `40` annotated synthetic + `39` real papers, `300` verified benchmark citations across `11` Union-Find Anti-Leakage clusters) plus a **Vietnamese & Bilingual VJOL Benchmark**. Empirical evaluations demonstrate **100.0% F1** on Tier 1 controlled extraction (improving reference extraction recall from 50.0% at midterm to 100.0%), **100.0% Macro F1** on Tier 4 symbolic decision fixtures (85 fixtures, `0.004 ms/decision`), **100.0% overall accuracy and 100.0% Binary Defect F1** across the 200-citation End-to-End offline replay benchmark (median latency `137.22 ms/document`), **90.7% accuracy / 95.9% Binary Defect F1** on the 15-essay / 75-citation **Live External API** evaluation (`Type 1: 100.0%`, `Type 2: 93.3%`, `Type 3: 80.0%`, `Type 4: 100.0%`), and **100.0% accuracy (`12/12`, `1.62 ms` mean FTS5 latency)** on the Vietnamese/bilingual scholarly benchmark.
 
 ---
 
@@ -125,10 +125,10 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
   - [2.5 Kết quả mong muốn đạt được](#25-kết-quả-mong-muốn-đạt-được)
 - [CHƯƠNG 3. TÌM HIỂU CÔNG NGHỆ THỰC HIỆN](#chương-3-tìm-hiểu-công-nghệ-thực-hiện)
   - [3.1 Công nghệ Front-end](#31-công-nghệ-front-end)
-    - [3.1.1 ReactJS (React 19) và TypeScript](#311-reactjs-react-19-và-typescript)
-    - [3.1.2 Ưu điểm và nhược điểm của ReactJS kết hợp TypeScript](#312-ưu-điểm-và-nhược-điểm-của-reactjs-kết-hợp-typescript)
-    - [3.1.3 Công cụ xây dựng Vite và Tailwind CSS](#313-công-cụ-xây-dựng-vite-và-tailwind-css)
-    - [3.1.4 Giao thức Server-Sent Events (SSE) trong theo dõi tiến độ thời gian thực](#314-giao-thức-server-sent-events-sse-trong-theo-dõi-tiến-độ-thời-gian-thực)
+    - [3.1.1 ReactJS 18 và TypeScript](#311-reactjs-18-và-typescript)
+    - [3.1.2 Ưu điểm và nhược điểm của ReactJS](#312-ưu-điểm-và-nhược-điểm-của-reactjs)
+    - [3.1.3 Công cụ đóng gói Vite và Hệ thống thiết kế Tailwind CSS](#313-công-cụ-đóng-gói-vite-và-hệ-thống-thiết-kế-tailwind-css)
+    - [3.1.4 Giao thức truyền tải sự kiện thời gian thực Server-Sent Events (SSE)](#314-giao-thức-truyền-tải-sự-kiện-thời-gian-thực-server-sent-events-sse)
   - [3.2 Công nghệ Back-end](#32-công-nghệ-back-end)
     - [3.2.1 Ngôn ngữ Python và nền tảng FastAPI](#321-ngôn-ngữ-python-và-nền-tảng-fastapi)
     - [3.2.2 Ưu điểm và nhược điểm của FastAPI](#322-ưu-điểm-và-nhược-điểm-của-fastapi)
@@ -144,8 +144,8 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
     - [3.4.1 Hệ quản trị cơ sở dữ liệu SQLite (Chế độ Write-Ahead Logging - WAL)](#341-hệ-quản-trị-cơ-sở-dữ-liệu-sqlite-chế-độ-write-ahead-logging---wal)
     - [3.4.2 Ưu điểm và nhược điểm của SQLite trong kiến trúc Veri-Cite](#342-ưu-điểm-và-nhược-điểm-của-sqlite-trong-kiến-trúc-veri-cite)
   - [3.5 Hệ sinh thái API Học thuật Mở và Công cụ Tài liệu hóa API](#35-hệ-sinh-thái-api-học-thuật-mở-và-công-cụ-tài-liệu-hóa-api)
-    - [3.5.1 CrossRef REST API, Semantic Scholar Graph API và OpenAlex REST API](#351-crossref-rest-api-semantic-scholar-graph-api-và-openalex-rest-api)
-    - [3.5.2 Google AI Studio (Gemini API) cho tự động hóa dữ liệu kiểm thử](#352-google-ai-studio-gemini-api-cho-tự-động-hóa-dữ-liệu-kiểm-thử)
+    - [3.5.1 Hệ sinh thái 6 nguồn học thuật mở (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE và VJOL OAI-PMH FTS5)](#351-hệ-sinh-thái-6-nguồn-học-thuật-mở-crossref-openalex-semantic-scholar-doaj-core-và-vjol-oai-pmh-fts5)
+    - [3.5.2 Google AI Studio (Gemini API) cho tự động hóa dữ liệu kiểm thử và đối chứng](#352-google-ai-studio-gemini-api)
     - [3.5.3 Swagger và Swagger UI (OpenAPI 3.1)](#353-swagger-và-swagger-ui-openapi-31)
     - [3.5.4 Ưu điểm và nhược điểm của Swagger và Swagger UI](#354-ưu-điểm-và-nhược-điểm-của-swagger-và-swagger-ui)
 - [CHƯƠNG 4. THIẾT KẾ HỆ THỐNG](#chương-4-thiết-kế-hệ-thống)
@@ -218,7 +218,7 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 
 - **Hình 2.1:** Sơ đồ phân loại 4 nhóm lỗi "Ảo giác trích dẫn" (Citation Hallucination Taxonomy) trong văn bản học thuật.
 - **Hình 2.2:** Sơ đồ luồng tư duy phương pháp luận Neuro-Symbolic của hệ thống Veri-Cite.
-- **Hình 3.1:** Cơ chế hoạt động của Virtual DOM và kiến trúc Component trong React 19.
+- **Hình 3.1:** Cơ chế hoạt động của Virtual DOM và kiến trúc Component trong React 18.
 - **Hình 3.2:** Mô hình truyền phát sự kiện một chiều qua giao thức Server-Sent Events (SSE).
 - **Hình 3.3:** Kiến trúc Bi-Encoder (Sentence-BERT) kết hợp định tuyến đa ngôn ngữ và Cross-Encoder (NLI) tại Tầng 3.
 - **Hình 3.4:** Giao diện tài liệu hóa tự động OpenAPI 3.1 trên Swagger UI của Veri-Cite.
@@ -278,7 +278,7 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 - **Bảng 2.4:** Bảng phân công công việc chi tiết giữa hai thành viên thực hiện dự án.
 - **Bảng 2.5:** Bảng tóm tắt yêu cầu về phần mềm và môi trường thực thi của hệ thống.
 - **Bảng 3.1:** Bảng hệ thống biến màu sắc ngữ nghĩa (Semantic Status Color Tokens) cho chế độ Dark Mode và Light Mode.
-- **Bảng 3.2:** Bảng so sánh đặc tả kỹ thuật và chính sách cấp phép của 3 nguồn CSDL học thuật mở (CrossRef, Semantic Scholar, OpenAlex).
+- **Bảng 3.2:** Bảng so sánh đặc tả kỹ thuật và vai trò của 6 nguồn học thuật mở trong Veri-Cite (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE và VJOL OAI-PMH FTS5).
 - **Bảng 4.1:** Bảng tổng hợp danh sách 26 Use Cases trong hệ thống Veri-Cite.
 - **Bảng 4.2:** Đặc tả Use Case UC01 – Đăng nhập hệ thống.
 - **Bảng 4.3:** Đặc tả Use Case UC02 – Đăng ký tài khoản mới.
@@ -294,13 +294,13 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 - **Bảng 4.13:** Đặc tả Use Case UC23 – Cấu hình tham số hệ thống thời gian thực.
 - **Bảng 4.14:** Bảng ma trận 8 quy tắc quyết định ưu tiên trong `NeuroSymbolicRuleEngine`.
 - **Bảng 4.15:** Bảng trọng số phạt và trần giới hạn khấu trừ trong `ScoreCalculator`.
-- **Bảng 4.16 – 4.24:** Bảng đặc tả cấu trúc vật lý của 9 bảng cơ sở dữ liệu (`users`, `documents`, `reports`, `jobs`, `notifications`, `citation_overrides`, `system_settings`, `audit_logs`, `api_cache`).
+- **Bảng 4.16 – 4.25:** Bảng đặc tả cấu trúc vật lý của các bảng cơ sở dữ liệu trong 3 tệp SQLite WAL (`documents.db`: 8 bảng; `api_cache.db`: 1 bảng; `vn_index.db`: 2 bảng thường + 1 bảng ảo FTS5).
 - **Bảng 5.1:** Bảng tổng hợp toàn bộ RESTful API Endpoints của hệ thống Veri-Cite.
-- **Bảng 6.1:** Ma trận truy xuất nguồn gốc yêu cầu kiểm thử (RTM) và kết quả chạy bộ Test Suite tự động.
+- **Bảng 6.1:** Kết quả thực thi 19 bộ kiểm thử tự động theo chuẩn ISO/IEC/IEEE 29119 của hệ thống Veri-Cite.
 - **Bảng 6.2:** Bảng thống kê phân phối mẫu của tập dữ liệu VeriCite Ground Truth Benchmark theo nhãn và phân tập Train/Dev/Test.
 - **Bảng 6.3:** Bảng kết quả thực nghiệm Mode 1 – Đánh giá độ chính xác và độ trễ bóc tách Tầng 1.
 - **Bảng 6.4:** Bảng kết quả thực nghiệm Mode 2 – Ma trận nhầm lẫn (Confusion Matrix) và độ chính xác của Decision Engine.
-- **Bảng 6.5:** Bảng kết quả thực nghiệm Mode 3 – Hiệu năng End-to-End Pipeline và phân rã độ trễ qua 4 tầng xử lý.
+- **Bảng 6.5a – 6.5d:** Bảng kết quả thực nghiệm Mode 3 – Hiệu năng End-to-End Pipeline (Offline Replay, 4 phân tập, Live External API và Tiếng Việt `VJOL_LOCAL`) cùng phân rã độ trễ qua 4 tầng xử lý.
 - **Bảng 6.6:** Bảng đối chiếu sự tiến hóa và bứt phá hiệu năng của hệ thống Veri-Cite từ mốc Báo cáo Giữa kỳ đến Báo cáo Cuối kỳ.
 
 ---
@@ -319,18 +319,21 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 | **BERT**  | Bidirectional Encoder Representations from Transformers | Mô hình biểu diễn mã hóa hai chiều từ kiến trúc Transformer                    |
 | **CC0**   | Creative Commons Zero (Public Domain)                   | Giấy phép hiến tặng tài sản thuộc phạm vi công cộng                            |
 | **CI/CD** | Continuous Integration / Continuous Delivery            | Tích hợp liên tục và Chuyển giao liên tục                                        |
+| **CORE**  | COnnecting REpositories                                 | Kho lưu trữ mở toàn cầu tổng hợp hàng triệu bài báo toàn văn và siêu dữ liệu |
 | **CORS**  | Cross-Origin Resource Sharing                           | Cơ chế chia sẻ tài nguyên giữa các nguồn khác nhau                              |
 | **CPU**   | Central Processing Unit                                 | Bộ xử lý trung tâm                                                                   |
 | **CRUD**  | Create, Read, Update, Delete                            | Các thao tác Tạo, Đọc, Cập nhật, Xóa dữ liệu                                   |
 | **CSDL**  | Database                                                | Cơ sở dữ liệu                                                                        |
 | **CSV**   | Comma-Separated Values                                  | Định dạng tệp văn bản phân cách bằng dấu phẩy                                 |
 | **DDL**   | Data Definition Language                                | Ngôn ngữ định nghĩa dữ liệu SQL                                                   |
+| **DOAJ**  | Directory of Open Access Journals                       | Danh mục các tạp chí khoa học truy cập mở được bình duyệt quốc tế              |
 | **DOI**   | Digital Object Identifier                               | Mã định danh đối tượng số dùng cho ấn phẩm khoa học                          |
 | **DOM**   | Document Object Model                                   | Mô hình đối tượng tài liệu trong trình duyệt web                               |
 | **DTO**   | Data Transfer Object                                    | Đối tượng truyền tải dữ liệu                                                     |
 | **E2E**   | End-to-End                                              | Kiểm thử / Xử lý xuyên suốt từ đầu đến cuối                                  |
 | **ERD**   | Entity-Relationship Diagram                             | Sơ đồ thực thể - liên kết                                                         |
 | **FE**    | Front-end                                               | Phân hệ giao diện phía người dùng                                                 |
+| **FTS5**  | Full-Text Search Version 5                              | Bộ máy tìm kiếm toàn văn tích hợp sẵn trong SQLite 3                             |
 | **GVHD**  | Academic Advisor / Supervisor                           | Giảng viên hướng dẫn                                                                |
 | **HMR**   | Hot Module Replacement                                  | Cơ chế cập nhật mô-đun nóng không cần tải lại trang                           |
 | **HTML**  | HyperText Markup Language                               | Ngôn ngữ đánh dấu siêu văn bản                                                   |
@@ -344,6 +347,7 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 | **NFD**   | Normalization Form Canonical Decomposition              | Chuẩn phân rã chính tắc Unicode (tách ký tự gốc và dấu)                       |
 | **NLI**   | Natural Language Inference                              | Bài toán Suy luận Ngôn ngữ Tự nhiên (Kéo theo / Trung lập / Mâu thuẫn)        |
 | **NLP**   | Natural Language Processing                             | Xử lý ngôn ngữ tự nhiên                                                            |
+| **OAI-PMH** | Open Archives Initiative Protocol for Metadata Harvesting | Giao thức chuẩn mở thu hoạch siêu dữ liệu từ các tạp chí/kho số học thuật (OJS/DSpace) |
 | **ORM**   | Object-Relational Mapping                               | Kỹ thuật ánh xạ đối tượng - quan hệ                                             |
 | **PDF**   | Portable Document Format                                | Định dạng tài liệu di động của Adobe                                             |
 | **RBAC**  | Role-Based Access Control                               | Cơ chế kiểm soát truy cập dựa trên vai trò                                       |
@@ -357,6 +361,7 @@ The entire platform is containerized via **Docker and Docker Compose**, verified
 | **UI/UX** | User Interface / User Experience                        | Giao diện người dùng / Trải nghiệm người dùng                                   |
 | **URL**   | Uniform Resource Locator                                | Đường dẫn định vị tài nguyên thống nhất                                       |
 | **UUID**  | Universally Unique Identifier                           | Chuẩn định danh duy nhất toàn cầu 128-bit                                          |
+| **VJOL**  | Vietnam Journals Online                                 | Hệ thống Tạp chí Khoa học Việt Nam trực tuyến                                      |
 | **WAL**   | Write-Ahead Logging                                     | Cơ chế ghi nhật ký trước giúp tăng khả năng đọc/ghi đồng thời của SQLite |
 | **XAI**   | Explainable Artificial Intelligence                     | Trí tuệ nhân tạo có khả năng giải thích                                         |
 
@@ -386,7 +391,7 @@ Từ những khoảng trống cấp thiết về cả mặt học thuật lẫn 
 
 Điểm đột phá cốt lõi của đề tài là việc áp dụng **kiến trúc lai Neuro-Symbolic AI (Trí tuệ nhân tạo Nơ-ron – Biểu tượng)** kết hợp với **Trí tuệ nhân tạo khả giải (Explainable AI – XAI)**. Thay vì dùng một mô hình ngôn ngữ lớn khác để "đoán" xem trích dẫn đúng hay sai (dẫn đến nguy cơ ảo giác chồng lên ảo giác), **Veri-Cite** kết hợp sức mạnh của:
 
-- **Tư duy Biểu tượng (Symbolic Reasoning):** Sử dụng tập luật cú pháp tường minh, biểu thức chính quy đa chuẩn (APA 7, IEEE cho cả Tiếng Anh và Tiếng Việt), thuật toán ánh xạ đồ thị hai phía và truy vấn trực tiếp các cơ sở dữ liệu khoa học mở chính thống (CrossRef, Semantic Scholar, OpenAlex) để xác lập bằng chứng tồn tại khách quan 100%.
+- **Tư duy Biểu tượng (Symbolic Reasoning):** Sử dụng tập luật cú pháp tường minh, biểu thức chính quy đa chuẩn (APA 7, IEEE, Natbib/AAAI, Springer LNCS cho cả Tiếng Anh và Tiếng Việt), thuật toán ánh xạ đồ thị hai phía và truy vấn trực tiếp các cơ sở dữ liệu khoa học mở chính thống (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE và chỉ mục cục bộ OAI-PMH tiếng Việt VJOL/CTU/HCMCOU) để xác lập bằng chứng tồn tại khách quan 100%.
 - **Tư duy Nơ-ron (Neural Semantic & Logical Inference):** Sử dụng mô hình mạng nơ-ron học sâu Sentence-BERT (hỗ trợ cả đơn ngữ Tiếng Anh và đa ngôn ngữ Tiếng Việt – Tiếng Anh) kết hợp mô hình suy luận ngôn ngữ tự nhiên Cross-Encoder NLI chạy hoàn toàn cục bộ trên máy chủ để đo lường độ tương đồng ngữ nghĩa và phát hiện mâu thuẫn logic giữa câu trích dẫn với tóm tắt bài báo gốc.
 
 Sự giao thoa giữa hai trường phái này giúp **Veri-Cite** vừa đạt độ chính xác vượt trội, vừa cung cấp **bằng chứng giải thích minh bạch tuyệt đối** (hiển thị rõ điểm khớp tiêu đề, tác giả, năm, đường link bài báo gốc, điểm Cosine Similarity, xác suất NLI và quy tắc logic đã kích hoạt), trở thành một trợ lý kiểm toán học thuật đáng tin cậy cho giảng viên và sinh viên.
@@ -403,12 +408,12 @@ Sự giao thoa giữa hai trường phái này giúp **Veri-Cite** vừa đạt 
 
 |    Mã MT    | Tên mục tiêu                                                                                           | Nội dung chi tiết cần đạt được                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | :----------: | :-------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **O1** | **Xây dựng Tầng 1 – Symbolic Parser & Citation Mapper**                                         | - Thiết kế bộ trích xuất văn bản PDF bảo toàn cấu trúc bố cục bằng `PyMuPDF`, tự động phân tách vùng thân bài (*Body text*) và vùng danh mục tài liệu tham khảo (*References section*).- Xây dựng hệ thống biểu thức chính quy (Regex) và heuristic nâng cao để bóc tách trích dẫn theo 2 chuẩn phổ biến nhất là **IEEE** và **APA 7th Edition**.- Mở rộng hỗ trợ văn bản học thuật **Tiếng Việt** (nhận diện dấu Tiếng Việt, các cụm *"và cs."*, *"và cộng sự"*, bảo vệ từ viết tắt học hàm/học vị *PGS., TS., GS., ThS.* khi tách câu).- Xây dựng thuật toán ánh xạ hai chiều (*Bipartite Mapping*) hỗ trợ đối sánh bất biến dấu (*Diacritic Folding*) để phát hiện lỗi **Type 4**: *Trích dẫn ma (Forward Ghost Citations)* và *Tài liệu mồ côi (Backward Orphan References)*.                                                                      |
-| **O2** | **Xây dựng Tầng 2 – Multi-Source Link & Existence Validator**                                   | - Tích hợp 3 API cơ sở dữ liệu học thuật mở lớn nhất thế giới: **CrossRef REST API**, **Semantic Scholar Graph API** và **OpenAlex REST API** theo cơ chế truy vấn thác đổ (*Cascading Fallback*) và xử lý song song đa luồng (`ThreadPoolExecutor`).- Xây dựng bộ so khớp mờ siêu dữ liệu (`FuzzyMatcher`) kết hợp độ đo Jaro-Winkler/Levenshtein, Token Jaccard và dung sai năm xuất bản ($\pm 1$ năm cho bản preprint) để phân biệt rạch ròi giữa **Type 1 (Nguồn bịa đặt hoàn toàn)** và **Type 2 (Sai lệch siêu dữ liệu tác giả/năm/tạp chí)**.- Thiết kế bộ nhớ đệm bền vững trên SQLite (`api_cache.db`) có thời hạn sống (TTL), tuân thủ nghiêm ngặt quy tắc *Polite Pool*, *Rate Limiting (HTTP 429 Exponential Backoff)* và chính sách *Data Provenance & Attribution*.                                                                                        |
-| **O3** | **Xây dựng Tầng 3 – Multilingual Neuro Similarity & NLI Checker**                               | - Thiết kế cơ chế nạp lười hai mô hình nhúng câu (*Dual-Model Lazy Loading TextEmbedder*): sử dụng `all-MiniLM-L6-v2` cho văn bản thuần tiếng Anh và tự động định tuyến sang `paraphrase-multilingual-MiniLM-L12-v2` khi phát hiện văn bản Tiếng Việt hoặc đối sánh xuyên ngôn ngữ (Claim Tiếng Việt ↔ Abstract Tiếng Anh).- Xây dựng thuật toán tính độ tương đồng phân đoạn (*Chunked Cosine Similarity* với *Max Pooling*) để xử lý các đoạn Abstract dài mà không làm loãng ngữ nghĩa.- Tích hợp mô hình suy diễn ngôn ngữ tự nhiên `cross-encoder/nli-MiniLM2-L6-H768` để kiểm tra quan hệ *Entailment / Neutral / Contradiction*, giúp phát hiện chính xác lỗi **Type 3 (Trích dẫn sai ngữ cảnh / Bóp méo sự thật)**.                                                                                                                                                               |
-| **O4** | **Xây dựng Tầng 4 – Neuro-Symbolic Decision Engine, XAI & Score Calculator**                    | - Thiết kế bộ luật quyết định 8 mức ưu tiên (`NeuroSymbolicRuleEngine`) kết hợp bằng chứng từ cả 3 tầng để đưa ra nhãn phân loại cuối cùng: `VERIFIED` (Xanh), `SUSPICIOUS` (Vàng), `METADATA_MISMATCH` (Cam), `HALLUCINATED` (Đỏ), và `UNVERIFIABLE` / `UNVERIFIED` (Xám).- Xây dựng mô-đun tính toán **Điểm Liêm chính Học thuật (`ScoreCalculator`)** trên thang điểm 0–100 kèm cơ chế giới hạn trần điểm phạt (*Penalty Cap*) và xếp hạng mức độ rủi ro (`EXCELLENT`, `GOOD`, `NEEDS_REVIEW`, `HIGH_RISK`).- Xây dựng bộ sinh giải thích **Explainable AI (`ExplanationGenerator`)** cung cấp lý do tường minh, bằng chứng chi tiết từng tầng và khuyến nghị khắc phục cụ thể cho người dùng.                                                                                                                                                                               |
-| **O5** | **Xây dựng Ứng dụng Web Full-Stack (FastAPI + ReactJS) và Phân hệ Quản trị (Admin Panel)** | - Phát triển Backend RESTful API bất đồng bộ với **FastAPI**, hỗ trợ theo dõi tiến độ phân tích trực tiếp qua **Server-Sent Events (SSE)**, xác thực **JWT & Bcrypt**, phân quyền RBAC (`admin`, `lecturer`, `student`) và xuất báo cáo kiểm toán ra tệp **PDF**.- Phát triển giao diện người dùng bằng **React 19 + TypeScript + Tailwind CSS** theo phong cách *Editorial SaaS* hỗ trợ chuyển đổi **Dark/Light Mode**, trực quan hóa kết quả và ngăn kéo xem bằng chứng chi tiết.- Xây dựng trọn vẹn **Admin Panel (9 phân hệ)**: Bảng điều khiển toàn cục, Quản lý người dùng, Hồ sơ chi tiết người dùng, Quản lý tài liệu, Rà soát & Ghi đè trích dẫn (*Citation Override*), Giám sát Pipeline & Background Jobs, Cấu hình hệ thống động (*Runtime Reconfiguration*), Nhật ký kiểm toán (*Audit Logs*) và Phân tích thống kê (*Analytics*). |
-| **O6** | **Đóng gói Triển khai, Kiểm thử Tự động và Đánh giá Thực nghiệm (Benchmark)**        | - Đóng gói toàn bộ hệ thống bằng **Docker & Docker Compose** với Persistent Volumes cho cơ sở dữ liệu và trọng số mô hình học sâu.- Xây dựng bộ kiểm thử tự động gồm **346 hàm kiểm thử (`362` ca kiểm thử thực thi trên 17 bộ kịch bản `TS-01` đến `TS-17`)** bằng `pytest` và thiết lập quy trình CI/CD.- Xây dựng bộ dữ liệu đối chuẩn **VeriCite Ground Truth Benchmark** (kết hợp bài báo thực tế từ arXiv/SciCite và tiểu luận kiểm soát sinh qua Google AI Studio Gemini API), áp dụng thuật toán chia tập chống rò rỉ (*Group-Level Anti-Leakage Split*) và đo lường đầy đủ Precision, Recall, F1-Score, Confusion Matrix và Latency qua cả 4 tầng.                                                                                                                                                                                                                                   |
+| **O1** | **Xây dựng Tầng 1 – Symbolic Parser & Citation Mapper**                                         | - Thiết kế bộ trích xuất văn bản PDF bảo toàn cấu trúc bố cục bằng `PyMuPDF`, tự động phân tách vùng thân bài (*Body text*) và vùng danh mục tài liệu tham khảo (*References section*).- Xây dựng hệ thống biểu thức chính quy (Regex) và heuristic nâng cao để bóc tách trích dẫn theo nhiều chuẩn học thuật phổ biến gồm **IEEE**, **APA 7th Edition**, **Natbib/AAAI** và **Springer LNCS**.- Mở rộng hỗ trợ văn bản học thuật **Tiếng Việt** (nhận diện dấu Tiếng Việt, các cụm *"và cs."*, *"và cộng sự"*, bảo vệ từ viết tắt học hàm/học vị *PGS., TS., GS., ThS.* và nhóm tiêu đề phân mục tiếng Việt).- Xây dựng thuật toán ánh xạ hai chiều (*Bipartite Mapping*) hỗ trợ đối sánh bất biến dấu (*Diacritic Folding*) để phát hiện lỗi **Type 4**: *Trích dẫn ma (Forward Ghost Citations)* và *Tài liệu mồ côi (Backward Orphan References)*. |
+| **O2** | **Xây dựng Tầng 2 – Multi-Source Link & Existence Validator**                                   | - Tích hợp **6 nguồn cơ sở dữ liệu học thuật mở**: **CrossRef REST API**, **OpenAlex REST API**, **Semantic Scholar Graph API**, **DOAJ API**, **CORE API v3** và **chỉ mục cục bộ SQLite FTS5 (`VJOL_LOCAL`)** thu hoạch qua giao thức OAI-PMH 2.0 từ các tạp chí Việt Nam (VJOL, CTU, HCMCOU), vận hành theo cơ chế truy vấn thác đổ định tuyến ngôn ngữ/DOI (*Cascading Fallback*) và xử lý song song đa luồng (`ThreadPoolExecutor`).- Xây dựng bộ so khớp mờ siêu dữ liệu (`FuzzyMatcher`) kết hợp độ đo Jaro-Winkler/Levenshtein, Token Jaccard, trọng số $w_{\text{title}}=0.55, w_{\text{author}}=0.30, w_{\text{year}}=0.15$ và dung sai năm xuất bản ($\pm 1$ năm cho bản preprint) để phân biệt rạch ròi giữa **Type 1 (Nguồn bịa đặt hoàn toàn)** và **Type 2 (Sai lệch siêu dữ liệu tác giả/năm/tạp chí)**.- Thiết kế bộ nhớ đệm bền vững trên SQLite (`api_cache.db`) có thời hạn sống (TTL), tuân thủ nghiêm ngặt quy tắc *Polite Pool*, *Rate Limiting (HTTP 429 Exponential Backoff)* và chính sách *Data Provenance & Attribution*. |
+| **O3** | **Xây dựng Tầng 3 – Multilingual Neuro Similarity & NLI Checker**                               | - Thiết kế cơ chế nạp lười hai mô hình nhúng câu (*Dual-Model Lazy Loading TextEmbedder*): sử dụng `all-MiniLM-L6-v2` cho văn bản thuần tiếng Anh và tự động định tuyến sang `paraphrase-multilingual-MiniLM-L12-v2` khi phát hiện văn bản Tiếng Việt hoặc đối sánh xuyên ngôn ngữ (Claim Tiếng Việt ↔ Abstract Tiếng Anh).- Xây dựng thuật toán tính độ tương đồng phân đoạn (*Chunked Cosine Similarity* với *Max Pooling*) để xử lý các đoạn Abstract dài mà không làm loãng ngữ nghĩa.- Tích hợp mô hình suy diễn ngôn ngữ tự nhiên `cross-encoder/nli-MiniLM2-L6-H768` để kiểm tra quan hệ *Entailment / Neutral / Contradiction*, giúp phát hiện chính xác lỗi **Type 3 (Trích dẫn sai ngữ cảnh / Bóp méo sự thật)**. |
+| **O4** | **Xây dựng Tầng 4 – Neuro-Symbolic Decision Engine, XAI & Score Calculator**                    | - Thiết kế bộ luật quyết định 8 mức ưu tiên (`NeuroSymbolicRuleEngine`) kết hợp bằng chứng từ cả 3 tầng để đưa ra nhãn phân loại cuối cùng: `VERIFIED` (Xanh), `SUSPICIOUS` (Vàng), `METADATA_MISMATCH` (Cam), `HALLUCINATED` (Đỏ), và `UNVERIFIABLE` / `UNVERIFIED` (Xám).- Xây dựng mô-đun tính toán **Điểm Liêm chính Học thuật (`ScoreCalculator`)** trên thang điểm 0–100 kèm cơ chế giới hạn trần điểm phạt (*Penalty Cap*) và xếp hạng mức độ rủi ro (`EXCELLENT`, `GOOD`, `NEEDS_REVIEW`, `HIGH_RISK`).- Xây dựng bộ sinh giải thích **Explainable AI (`ExplanationGenerator`)** cung cấp lý do tường minh, bằng chứng chi tiết từng tầng và khuyến nghị khắc phục cụ thể cho người dùng. |
+| **O5** | **Xây dựng Ứng dụng Web Full-Stack (FastAPI + ReactJS) và Phân hệ Quản trị (Admin Panel)** | - Phát triển Backend RESTful API bất đồng bộ với **FastAPI**, hỗ trợ theo dõi tiến độ phân tích trực tiếp qua **Server-Sent Events (SSE)**, xác thực **JWT & Bcrypt**, phân quyền RBAC (`admin`, `lecturer`, `student`) và xuất báo cáo kiểm toán ra tệp **PDF** Unicode qua `PyMuPDF`.- Phát triển giao diện người dùng bằng **React 18 + TypeScript + Vite 6 + Tailwind CSS** theo phong cách *Editorial SaaS* hỗ trợ chuyển đổi **Dark/Light Mode**, trực quan hóa kết quả và ngăn kéo xem bằng chứng chi tiết.- Xây dựng trọn vẹn **Admin Panel (9 phân hệ)**: Bảng điều khiển toàn cục, Phân tích thống kê (*Analytics*), Quản lý người dùng, Hồ sơ chi tiết người dùng, Quản lý tài liệu, Rà soát & Ghi đè trích dẫn (*Citation Override*), Giám sát Pipeline & Background Jobs, Nhật ký kiểm toán (*Audit Logs*) và Cấu hình hệ thống động (*Runtime Reconfiguration*). |
+| **O6** | **Đóng gói Triển khai, Kiểm thử Tự động và Đánh giá Thực nghiệm (Benchmark)**        | - Đóng gói toàn bộ hệ thống bằng **Docker & Docker Compose** với Persistent Volumes cho cơ sở dữ liệu và trọng số mô hình học sâu.- Xây dựng bộ kiểm thử tự động gồm **19 bộ kịch bản (`TS-01` đến `TS-19`, `376` hàm `def test_`, `391 passed, 1 skipped`)** bằng `pytest` và thiết lập quy trình **GitHub Actions CI**.- Xây dựng bộ dữ liệu đối chuẩn **VeriCite Ground Truth Benchmark** (79 PDF, 300 mẫu xác minh) cùng bộ đối chuẩn **Tiếng Việt & Song ngữ (VJOL/OAI-PMH)**, áp dụng thuật toán chia tập chống rò rỉ (*Group-Level Anti-Leakage Split*) và đo lường đầy đủ Precision, Recall, F1-Score, Confusion Matrix và Latency qua cả 4 tầng (Offline Replay & Live API). |
 
 ---
 
@@ -451,7 +456,7 @@ Sự giao thoa giữa hai trường phái này giúp **Veri-Cite** vừa đạt 
   - Hỗ trợ đầy đủ cả **văn bản học thuật Tiếng Anh** và **văn bản học thuật Tiếng Việt** (bao gồm bài viết Tiếng Việt trích dẫn tài liệu Tiếng Việt và bài viết Tiếng Việt trích dẫn các bài báo quốc tế Tiếng Anh thông qua cơ chế định tuyến tự động sang mô hình *Multilingual Sentence-BERT* `paraphrase-multilingual-MiniLM-L12-v2`).
 - **Phạm vi về nguồn cơ sở dữ liệu tra cứu xác thực:**
 
-  - Hệ thống tích hợp trực tiếp với 3 cơ sở dữ liệu học thuật mở quy mô toàn cầu: **CrossRef** (>150 triệu bản ghi DOI), **Semantic Scholar** (>214 triệu bài báo khoa học) và **OpenAlex** (>250 triệu công trình nghiên cứu).
+  - Hệ thống tích hợp trực tiếp với **6 nguồn cơ sở dữ liệu học thuật mở**: 5 cổng API quốc tế gồm **CrossRef** (>150 triệu bản ghi DOI), **OpenAlex** (>250 triệu công trình nghiên cứu), **Semantic Scholar** (>214 triệu bài báo khoa học), **DOAJ** (tạp chí truy cập mở bình duyệt) và **CORE v3** (kho bài báo mở toàn cầu), kết hợp với **chỉ mục cục bộ OAI-PMH SQLite FTS5 (`VJOL_LOCAL`)** thu thập siêu dữ liệu từ các tạp chí khoa học Việt Nam (VJOL, Tạp chí Khoa học ĐH Cần Thơ, Tạp chí Khoa học ĐH Mở TP.HCM).
   - Hệ thống **không** thực hiện cào dữ liệu trái phép (*web scraping*) từ Google Scholar hay các trang web nhà xuất bản đóng (như IEEE Xplore, ScienceDirect) để tuân thủ tuyệt đối điều khoản dịch vụ và pháp lý quốc tế.
   - Đối với các nguồn tài liệu đặc thù không được lập chỉ mục trên các CSDL khoa học quốc tế (như sách giáo trình nội bộ, văn bản pháp luật, báo cáo chính phủ hoặc đường link trang web tin tức thông thường), hệ thống được thiết kế theo nguyên tắc **Thận trọng Bằng chứng (Epistemic Caution)**: phân loại vào nhóm `UNVERIFIED` / `UNVERIFIABLE` (Chưa thể xác minh) thay vì quy kết oan là `HALLUCINATED` (Bịa đặt), giúp loại bỏ triệt để hiện tượng báo động giả (*False Positives*).
 - **Phạm vi về đánh giá nội dung học thuật:**
@@ -472,16 +477,16 @@ Nhóm tiến hành thu thập, tổng hợp và phân tích các tài liệu kho
 - **Lý thuyết về Hallucination trong LLM và Liêm chính học thuật:** Nghiên cứu các công trình khảo sát về hiện tượng ảo giác trong các mô hình ngôn ngữ lớn (Ji et al., 2023; Zhang et al., 2023; Walters & Wilder, 2023) để xây dựng khung phân loại chuẩn xác 4 dạng lỗi ảo giác trích dẫn (Type 1 đến Type 4).
 - **Lý thuyết Xử lý Ngôn ngữ Tự nhiên (NLP) và Biểu diễn câu (Sentence Embeddings):** Tìm hiểu kiến trúc mạng Siamese/Triplet BERT trong công trình **Sentence-BERT** (Reimers & Gurevych, 2019), kỹ thuật chưng cất tri thức đa ngôn ngữ (*Multilingual Knowledge Distillation* – Reimers & Gurevych, 2020) cho cặp ngôn ngữ Việt – Anh, và bài toán Suy luận Ngôn ngữ Tự nhiên (**Natural Language Inference – NLI**) sử dụng kiến trúc Cross-Encoder.
 - **Lý thuyết Trí tuệ nhân tạo Neuro-Symbolic và Explainable AI (XAI):** Nghiên cứu phương pháp kết hợp suy diễn dựa trên luật biểu tượng (*Symbolic Rule Engine*) với đầu ra xác suất của mạng nơ-ron nhằm khắc phục tính hộp đen của học sâu.
-- **Tài liệu kỹ thuật và Giao thức tích hợp:** Nghiên cứu tài liệu đặc tả chính thức của FastAPI, React 19, TypeScript, PyMuPDF, SQLite WAL, chuẩn OpenAPI 3.1, giao thức truyền phát thời gian thực W3C Server-Sent Events (SSE), cùng quy định cấp phép và Rate-Limit của CrossRef REST API, Semantic Scholar Graph API và OpenAlex REST API.
+- **Tài liệu kỹ thuật và Giao thức tích hợp:** Nghiên cứu tài liệu đặc tả chính thức của FastAPI, React 18, TypeScript, PyMuPDF, SQLite WAL & FTS5, chuẩn OpenAPI 3.1, giao thức truyền phát thời gian thực W3C Server-Sent Events (SSE), giao thức OAI-PMH 2.0, cùng quy định cấp phép và Rate-Limit của CrossRef, OpenAlex, Semantic Scholar, DOAJ và CORE API.
 
 ### 1.4.2 Nghiên cứu thực nghiệm
 
 Dựa trên nền tảng lý thuyết đã khảo sát, nhóm tiến hành thiết kế và hiện thực hóa hệ thống phần mềm thực nghiệm theo quy trình phát triển phần mềm lặp và tăng trưởng (*Iterative & Incremental Development*):
 
 - **Thiết kế và thực nghiệm thuật toán Tầng 1 (Symbolic Parser):** Thử nghiệm bóc tách trên hàng chục bài báo khoa học arXiv có bố cục 1 cột và 2 cột phức tạp, tinh chỉnh các mẫu Regex để xử lý hiện tượng gãy dòng (*line-wrapping*), ký tự ngoặc kép cong Unicode (`“ ”`), công thức toán học xen kẽ và họ tên tác giả Tiếng Việt có dấu.
-- **Thiết kế và thực nghiệm Tầng 2 (Existence Validator):** Xây dựng các HTTP Client hướng đối tượng kế thừa từ lớp cơ sở trừu tượng (`BaseAcademicClient`), cài đặt cơ chế giải mã cấu trúc chỉ mục ngược (`abstract_inverted_index`) của OpenAlex, cơ chế tự động thử lại theo cấp số nhân (*Exponential Backoff*) khi gặp mã lỗi HTTP 429, và lưu trữ đệm SQLite có kiểm toán nguồn gốc.
+- **Thiết kế và thực nghiệm Tầng 2 (Existence Validator):** Xây dựng các HTTP Client hướng đối tượng kế thừa từ lớp cơ sở trừu tượng (`AcademicAPIClient`), cài đặt cơ chế giải mã cấu trúc chỉ mục ngược (`abstract_inverted_index`) của OpenAlex, cơ chế tự động thử lại theo cấp số nhân (*Exponential Backoff*) khi gặp mã lỗi HTTP 429, bổ sung chỉ mục cục bộ OAI-PMH FTS5 (`vn_index.db`) cùng nguồn mở DOAJ/CORE, và lưu trữ đệm SQLite có kiểm toán nguồn gốc.
 - **Thiết kế và thực nghiệm Tầng 3 (Neuro Checker):** Thực nghiệm so sánh hiệu năng giữa việc tính Cosine Similarity trên toàn bộ Abstract so với phương pháp chia nhỏ Abstract thành các cụm câu (*Chunked Similarity*) và lấy giá trị cực đại (*Max Pooling*). Tích hợp cơ chế tự động nhận diện dấu Tiếng Việt để chuyển đổi mượt mà giữa mô hình đơn ngữ và mô hình đa ngôn ngữ mà không làm tăng bộ nhớ khởi động nhờ cơ chế *Lazy Loading*.
-- **Xây dựng ứng dụng Web và Admin Panel hoàn chỉnh:** Hiện thực hóa toàn bộ các RESTful API, cơ chế truyền thông điệp qua `EventBus` và `JobManager`, giao diện người dùng tương tác, chức năng xuất báo cáo kiểm toán PDF bằng `ReportLab` / `FPDF2` với phông chữ Unicode `DejaVuSans` hỗ trợ hoàn hảo Tiếng Việt, và đóng gói toàn bộ hệ thống trên nền tảng Docker.
+- **Xây dựng ứng dụng Web và Admin Panel hoàn chỉnh:** Hiện thực hóa toàn bộ 37 RESTful API endpoints (cùng `GET /health`), cơ chế truyền thông điệp qua `EventBus` và `JobManager`, giao diện người dùng tương tác, chức năng xuất báo cáo kiểm toán PDF bằng **`PyMuPDF`** với bộ phông chữ TrueType Unicode `DejaVuSans*.ttf` hỗ trợ hoàn hảo Tiếng Việt, và đóng gói toàn bộ hệ thống trên nền tảng Docker.
 
 ### 1.4.3 Phương pháp đánh giá
 
@@ -489,11 +494,11 @@ Nhằm đảm bảo tính khách quan, minh bạch và chuẩn mực khoa học 
 
 1. **Kiểm thử phần mềm theo chuẩn ISO/IEC/IEEE 29119:**
    - Xây dựng ma trận truy xuất nguồn gốc yêu cầu (**RTM – Requirements Traceability Matrix**) ánh xạ từ mục tiêu đề tài đến từng bộ kiểm thử.
-   - Thực thi **346 hàm kiểm thử tự động (`362` ca kiểm thử Unit & Integration Tests trên 17 bộ kịch bản, mở rộng từ 311 tests ở giai đoạn giữa kỳ)** bằng `pytest`, cô lập hoàn toàn các dịch vụ mạng bên ngoài bằng `unittest.mock` để kiểm tra mọi trường hợp biên (*Edge Cases*), đồng thời kiểm thử phân quyền bảo mật RBAC và chống rò rỉ dữ liệu.
+   - Thực thi **376 hàm kiểm thử tự động (`391 passed, 1 skipped` trên 19 bộ kịch bản `pytest`, mở rộng từ 311 tests ở giai đoạn giữa kỳ)**, cô lập hoàn toàn các dịch vụ mạng bên ngoài bằng `unittest.mock` để kiểm tra mọi trường hợp biên (*Edge Cases*), đồng thời kiểm thử phân quyền bảo mật RBAC, thu hoạch OAI-PMH/FTS5 và chống rò rỉ dữ liệu.
 2. **Đánh giá định lượng trên bộ dữ liệu đối chuẩn (Quantitative Benchmark Evaluation):**
-   - Xây dựng bộ dữ liệu **VeriCite Ground Truth Benchmark** gồm **76 tài liệu PDF** (40 bài tiểu luận tổng hợp có gán nhãn kiểm soát chặt chẽ + 36 bài báo nghiên cứu thực tế từ arXiv) với **300 mẫu trích dẫn** thuộc đầy đủ 6 phân lớp (`valid_citation`, `fabricated_source`, `metadata_mismatch`, `context_mismatch`, `ghost_in_text`, `orphan_reference`).
+   - Xây dựng bộ dữ liệu **VeriCite Ground Truth Benchmark** gồm **79 tài liệu PDF** (40 bài tiểu luận tổng hợp có gán nhãn kiểm soát chặt chẽ + 39 tài liệu thực tế gồm 36 bài báo arXiv, 2 mẫu tiếng Việt/song ngữ và 1 tệp thực tế sinh viên) với **300 mẫu trích dẫn** thuộc đầy đủ 6 phân lớp (`valid_citation`, `fabricated_source`, `metadata_mismatch`, `context_mismatch`, `ghost_in_text`, `orphan_reference`), kèm bộ kiểm chứng tiếng Việt/song ngữ (`vn_benchmark_ground_truth.json`).
    - Áp dụng thuật toán **Phân chia tập dữ liệu chống rò rỉ cấp độ cụm (Group-Level Anti-Leakage Split)** dựa trên cấu trúc dữ liệu *Disjoint-Set / Union-Find* theo tỷ lệ 70% Train / 15% Dev / 15% Test (đóng băng hoàn toàn tập Test) để đảm bảo không có bất kỳ tài liệu hay bài báo gốc nào xuất hiện đồng thời ở cả hai tập.
-   - Đo lường độc lập qua 3 chế độ thực nghiệm (**Mode 1: Extraction Benchmark**, **Mode 2: Decision Engine Benchmark**, **Mode 3: End-to-End Pipeline Benchmark**) với các chỉ số chuẩn: **Precision, Recall, Multi-class Macro F1-Score, Weighted F1-Score, Binary Defect Detection F1-Score, Confusion Matrix** và **Thời gian phản hồi trung bình / Trung vị / Phân vị P95 (Latency Breakdown)**.
+   - Đo lường độc lập qua 3 chế độ thực nghiệm (**Mode 1: Extraction Benchmark**, **Mode 2: Decision Engine Benchmark**, **Mode 3: End-to-End Pipeline Benchmark** gồm cả Offline Replay, Live External API và Tiếng Việt `VJOL_LOCAL`) với các chỉ số chuẩn: **Precision, Recall, Multi-class Macro F1-Score, Weighted F1-Score, Binary Defect Detection F1-Score, Confusion Matrix** và **Thời gian phản hồi trung bình / Trung vị / Phân vị P95 (Latency Breakdown)**.
 
 ---
 
@@ -503,14 +508,14 @@ Nhằm đảm bảo tính khách quan, minh bạch và chuẩn mực khoa học 
 
 - **Ý nghĩa khoa học và công nghệ:**
 
-  1. **Minh chứng thực nghiệm cho kiến trúc Neuro-Symbolic AI trong lĩnh vực Giáo dục (EdTech):** Đề tài chứng minh rằng việc kết hợp các quy tắc biểu tượng tường minh với các mô hình ngôn ngữ nhỏ chuyên biệt (*Small Specialized Language Models* như MiniLM ~80MB) và truy xuất dữ liệu mở có thể giải quyết bài toán kiểm chứng ảo giác trích dẫn với độ chính xác rất cao (**96.5% End-to-End Accuracy**), chi phí vận hành bằng không (100% chạy cục bộ trên CPU kết hợp API miễn phí) và không gặp rủi ro "ảo giác chồng ảo giác" như khi dùng LLM thương mại.
-  2. **Đóng góp giải pháp kiểm chứng trích dẫn xuyên ngôn ngữ Việt – Anh:** Việc tích hợp cơ chế chuẩn hóa bất biến dấu Tiếng Việt tại Tầng 1 và định tuyến tự động sang không gian nhúng đa ngôn ngữ tại Tầng 3 mở ra hướng giải quyết hiệu quả cho đặc thù của sinh viên và học giả Việt Nam — những người thường viết tiểu luận bằng Tiếng Việt nhưng trích dẫn tài liệu tham khảo quốc tế bằng Tiếng Anh.
+  1. **Minh chứng thực nghiệm cho kiến trúc Neuro-Symbolic AI trong lĩnh vực Giáo dục (EdTech):** Đề tài chứng minh rằng việc kết hợp các quy tắc biểu tượng tường minh với các mô hình ngôn ngữ nhỏ chuyên biệt (*Small Specialized Language Models* như MiniLM ~80MB) và truy xuất dữ liệu mở có thể giải quyết bài toán kiểm chứng ảo giác trích dẫn với độ chính xác rất cao (**100.0% End-to-End Replay Accuracy**, **90.7% Live API Accuracy** với **95.9% Binary Defect F1** và **100.0% trên tập tiếng Việt/song ngữ**), chi phí vận hành bằng không (100% chạy cục bộ trên CPU kết hợp API miễn phí) và không gặp rủi ro "ảo giác chồng ảo giác" như khi dùng LLM thương mại.
+  2. **Đóng góp giải pháp kiểm chứng trích dẫn xuyên ngôn ngữ Việt – Anh:** Việc tích hợp cơ chế chuẩn hóa bất biến dấu Tiếng Việt tại Tầng 1, chỉ mục cục bộ OAI-PMH FTS5 (`vn_index.db`) tại Tầng 2 và định tuyến tự động sang không gian nhúng đa ngôn ngữ tại Tầng 3 mở ra hướng giải quyết hiệu quả cho đặc thù của sinh viên và học giả Việt Nam — những người thường viết tiểu luận bằng Tiếng Việt nhưng trích dẫn tài liệu tham khảo quốc tế bằng Tiếng Anh.
   3. **Xây dựng bộ dữ liệu và quy trình đánh giá chống rò rỉ chuẩn mực:** Quy trình xây dựng bộ dữ liệu *VeriCite Ground Truth Benchmark* kèm kiểm toán nguồn gốc (*Provenance Audit*) và thuật toán chia cụm chống rò rỉ có giá trị tham khảo tốt cho các nghiên cứu tiếp theo về phát hiện gian lận học thuật.
 - **Ý nghĩa thực tiễn:**
 
   1. **Đối với Giảng viên và Nhà trường:** Cung cấp một công cụ rà soát tự động, trực quan và có tính giải thích cao (XAI), giúp rút ngắn thời gian kiểm tra danh mục tài liệu tham khảo của một bài tiểu luận từ 30–45 phút xuống chỉ còn vài giây, đồng thời cung cấp báo cáo PDF kiểm toán chi tiết làm căn cứ khách quan khi đánh giá điểm liêm chính học thuật.
   2. **Đối với Sinh viên và Nhà nghiên cứu:** Đóng vai trò như một công cụ tự rà soát (*Self-Audit Tool*) trước khi nộp bài, giúp sinh viên kịp thời phát hiện các lỗi quên liệt kê tài liệu tham khảo (Ghost Citation), thừa tài liệu không trích dẫn (Orphan Reference), sai năm xuất bản hoặc diễn giải lệch ý tác giả gốc, từ đó nâng cao ý thức và kỹ năng viết học thuật chuẩn mực.
-  3. **Đối với Nhóm thực hiện dự án:** Giúp hai sinh viên thực hiện rèn luyện toàn diện kỹ năng làm việc nhóm, phân tích thiết kế hệ thống hướng đối tượng, làm chủ quy trình phát triển phần mềm Full-Stack hiện đại (FastAPI, React 19, TypeScript, SQLite WAL, Docker), tích hợp mô hình học sâu NLP vào môi trường sản phẩm thực tế và phương pháp viết báo cáo khoa học nghiêm túc.
+  3. **Đối với Nhóm thực hiện dự án:** Giúp hai sinh viên thực hiện rèn luyện toàn diện kỹ năng làm việc nhóm, phân tích thiết kế hệ thống hướng đối tượng, làm chủ quy trình phát triển phần mềm Full-Stack hiện đại (FastAPI, React 18, TypeScript, SQLite WAL & FTS5, Docker), tích hợp mô hình học sâu NLP vào môi trường sản phẩm thực tế và phương pháp viết báo cáo khoa học nghiêm túc.
 
 ---
 
@@ -520,10 +525,10 @@ Ngoài phần Mở đầu, Mục lục, Danh mục hình vẽ, Danh mục bảng
 
 - **Chương 1 – Mở đầu:** Trình bày bối cảnh thực tiễn và lý do chọn đề tài, xác định 6 mục tiêu nghiên cứu cụ thể, đối tượng và phạm vi nghiên cứu, phương pháp nghiên cứu (lý thuyết, thực nghiệm, đánh giá), ý nghĩa khoa học – thực tiễn và bố cục của báo cáo.
 - **Chương 2 – Tổng quan:** Khảo sát thực trạng kiểm tra trích dẫn học thuật trong kỷ nguyên AI tạo sinh, xây dựng khung phân loại 4 dạng "Ảo giác trích dẫn" (Type 1–4), so sánh với các công cụ hiện có, đề xuất giải pháp kiến trúc Neuro-Symbolic Veri-Cite, trình bày kế hoạch thực hiện dự án, phân tích chi tiết chức năng nghiệp vụ của từng nhóm người dùng (User & Admin), yêu cầu phi chức năng và lựa chọn công nghệ.
-- **Chương 3 – Tìm hiểu công nghệ thực hiện:** Nghiên cứu chuyên sâu cơ sở lý thuyết, kiến trúc hoạt động cùng ưu – nhược điểm của toàn bộ các công nghệ được áp dụng trong dự án, bao gồm: Công nghệ Front-end (React 19, TypeScript, Vite, Tailwind CSS, SSE), Công nghệ Back-end (Python, FastAPI, Pydantic v2, JWT, Bcrypt), Công nghệ lõi NLP & Neuro-Symbolic (PyMuPDF, Regex Unicode, Fuzzy Matching, Sentence-BERT đơn ngữ & đa ngôn ngữ, Cross-Encoder NLI, XAI), Cơ sở dữ liệu (SQLite WAL) và các API học thuật mở (CrossRef, Semantic Scholar, OpenAlex, Gemini API, Swagger OpenAPI).
-- **Chương 4 – Thiết kế hệ thống:** Trình bày cấu trúc tổng thể của hệ thống Veri-Cite, sơ đồ kiến trúc và luồng dữ liệu 4 tầng, mô tả chi tiết các tác nhân (Admin, Lecturer, Student) và quy trình nghiệp vụ cốt lõi; xác định danh sách 26 Use Cases, vẽ sơ đồ Use Case tổng quát và phân rã; đặc tả chi tiết 12 Use Cases trọng tâm kèm theo đầy đủ **Bảng đặc tả, Sequence Diagram và Activity Diagram**; thiết kế chi tiết các thuật toán lõi ở cả 4 tầng và thiết kế cơ sở dữ liệu (ERD cùng bảng mô tả vật lý cho 9 bảng dữ liệu).
-- **Chương 5 – Thực thi hệ thống:** Trình bày chi tiết kết quả hiện thực hóa phần mềm ở cả hai phía: Phần giao diện người dùng và quản trị viên (Frontend ReactJS với hệ thống Design Token Sáng/Tối) và Phần hệ thống xử lý phía máy chủ (Backend FastAPI, các dịch vụ thuộc 4 tầng Core Engine, trình xuất báo cáo PDF, cùng đặc tả chi tiết các RESTful API kèm cấu trúc JSON Request/Response và luồng xử lý thực tế).
-- **Chương 6 – Triển khai và Kiểm thử hệ thống:** Trình bày quy trình đóng gói và triển khai hệ thống trên Docker & Docker Compose, cấu hình đường hầm Ngrok và kết nối Frontend – Backend API, thiết lập CI/CD GitHub Actions, báo cáo kết quả thực thi **346 hàm kiểm thử tự động (`362` ca kiểm thử trên 17 bộ kịch bản)** và phân tích chuyên sâu số liệu thực nghiệm trên bộ dữ liệu **VeriCite Ground Truth Benchmark** (Mode 1, Mode 2, Mode 3 trên các phân tập `ALL`, `TRAIN`, `DEV` và `FROZEN TEST`).
+- **Chương 3 – Tìm hiểu công nghệ thực hiện:** Nghiên cứu chuyên sâu cơ sở lý thuyết, kiến trúc hoạt động cùng ưu – nhược điểm của toàn bộ các công nghệ được áp dụng trong dự án, bao gồm: Công nghệ Front-end (React 18, TypeScript 5.6, Vite 6, Tailwind CSS 3.4, SSE), Công nghệ Back-end (Python 3.11+, FastAPI, Pydantic v2, JWT, Bcrypt), Công nghệ lõi NLP & Neuro-Symbolic (PyMuPDF, Regex Unicode, Fuzzy Matching, Sentence-BERT đơn ngữ & đa ngôn ngữ, Cross-Encoder NLI, XAI), Cơ sở dữ liệu (SQLite WAL & FTS5) và hệ sinh thái 6 nguồn học thuật mở (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE, VJOL OAI-PMH), Gemini API (công cụ Benchmark ngoại tuyến) cùng Swagger OpenAPI.
+- **Chương 4 – Thiết kế hệ thống:** Trình bày cấu trúc tổng thể của hệ thống Veri-Cite, sơ đồ kiến trúc và luồng dữ liệu 4 tầng, mô tả chi tiết các tác nhân (Admin, Lecturer, Student) và quy trình nghiệp vụ cốt lõi; xác định danh sách Use Cases, vẽ sơ đồ Use Case tổng quát và phân rã; đặc tả chi tiết 12 Use Cases trọng tâm kèm theo đầy đủ **Bảng đặc tả, Sequence Diagram và Activity Diagram**; thiết kế chi tiết các thuật toán lõi ở cả 4 tầng và thiết kế cơ sở dữ liệu (ERD cùng bảng mô tả vật lý cho 3 CSDL SQLite: `documents.db`, `api_cache.db` và `vn_index.db`).
+- **Chương 5 – Thực thi hệ thống:** Trình bày chi tiết kết quả hiện thực hóa phần mềm ở cả hai phía: Phần giao diện người dùng và quản trị viên (Frontend ReactJS 18 với hệ thống Design Token Sáng/Tối) và Phần hệ thống xử lý phía máy chủ (Backend FastAPI gồm 37 API endpoints trên 6 router, các dịch vụ thuộc 4 tầng Core Engine, trình xuất báo cáo PDF bằng PyMuPDF, cùng đặc tả chi tiết các RESTful API kèm cấu trúc JSON Request/Response và luồng xử lý thực tế).
+- **Chương 6 – Triển khai và Kiểm thử hệ thống:** Trình bày quy trình đóng gói và triển khai hệ thống trên Docker & Docker Compose, hướng dẫn mở cổng thử nghiệm tùy chọn qua Ngrok, thiết lập GitHub Actions CI (`.github/workflows/ci.yml`), báo cáo kết quả thực thi **19 bộ kiểm thử tự động (`376` hàm `def test_` / `391 passed, 1 skipped`)** và phân tích chuyên sâu số liệu thực nghiệm trên bộ dữ liệu **VeriCite Ground Truth Benchmark** (79 PDFs, Mode 1–3 trên các phân tập `ALL`, `TRAIN`, `DEV`, `FROZEN TEST`, kết quả Live API thật và Benchmark tiếng Việt/song ngữ).
 - **Chương 7 – Kết luận:** Tổng kết những kết quả đã đạt được của dự án so với mục tiêu đề ra, phân tích thẳng thắn những hạn chế còn tồn tại, đúc kết những thuận lợi và khó khăn trong quá trình phát triển, đồng thời đề xuất các hướng nghiên cứu mở rộng hệ thống trong tương lai.
 
 ---
@@ -540,7 +545,7 @@ Ngoài phần Mở đầu, Mục lục, Danh mục hình vẽ, Danh mục bảng
    - *Vấn đề nảy sinh trong thực nghiệm:* Google Scholar không cung cấp API công khai miễn phí và áp dụng cơ chế tường lửa chống bot tự động (Cloudflare / reCAPTCHA) cực kỳ nghiêm ngặt. Chỉ sau khi chạy thử nghiệm kiểm tra khoảng 15 bài báo liên tiếp, địa chỉ IP của máy chủ phát triển lập tức bị chặn hoàn toàn với mã lỗi `HTTP 403 Forbidden` / `HTTP 429 Too Many Requests`. Hướng tiếp cận này vi phạm điều khoản dịch vụ và hoàn toàn không khả thi cho một hệ thống phần mềm hoạt động ổn định lâu dài.
 3. **Giai đoạn 3 – Hội tụ về Kiến trúc Lai Neuro-Symbolic dựa trên Hệ sinh thái CSDL Học thuật Mở và Bứt phá Đa ngôn ngữ Cuối kỳ:**
    - *Giải pháp kiến trúc cốt lõi (Mốc Giữa kỳ):* Nhóm chuyển hướng sang kết hợp hài hòa giữa **3 Cổng API Học thuật Mở chính thống** (**CrossRef REST API**, **Semantic Scholar Graph API**, **OpenAlex API** kết hợp bộ nhớ đệm bền vững SQLite), **Các quy tắc biểu tượng tất định (Symbolic Rules)** để bóc tách cấu trúc PDF và suy luận phán quyết không ảo giác, cùng **Mạng nơ-ron học sâu chuyên biệt (Sentence-BERT & Cross-Encoder NLI)** chỉ tập trung vào mắt xích đối sánh ngữ nghĩa giữa câu khẳng định và Abstract bài báo gốc.
-   - *Nâng cấp hoàn thiện (Mốc Cuối kỳ):* Từ nền tảng vững chắc của giai đoạn giữa kỳ, nhóm tiếp tục giải quyết triệt để hai bài toán lớn trong nửa sau học kỳ: (a) Nâng cấp bộ phân tích Tầng 1 (`ReferenceListParser` & `InTextParser`) để xử lý các cấu trúc ngắt dòng dị thường trong PDF, đưa chỉ số Recall bóc tách tài liệu tham khảo từ `50.0%` ở giữa kỳ lên tuyệt đối **`100.0%`**; và (b) Tích hợp cơ chế định tuyến tự động sang mô hình đa ngôn ngữ `paraphrase-multilingual-MiniLM-L12-v2` cùng bộ chuẩn hóa tiếng Việt (`và cs.`, `và cộng sự`, học hàm `PGS., TS.`), giúp hệ thống thẩm định chính xác cả các tiểu luận viết bằng tiếng Việt trích dẫn tài liệu quốc tế.
+   - *Nâng cấp hoàn thiện (Mốc Cuối kỳ):* Từ nền tảng vững chắc của giai đoạn giữa kỳ, nhóm tiếp tục giải quyết triệt để ba bài toán lớn trong nửa sau học kỳ: (a) Nâng cấp bộ phân tích Tầng 1 (`ReferenceListParser` & `InTextParser`) để xử lý các cấu trúc ngắt dòng dị thường trong PDF và mở rộng hỗ trợ chuẩn Springer LNCS/Natbib, đưa chỉ số Recall bóc tách tài liệu tham khảo từ `50.0%` ở giữa kỳ lên tuyệt đối **`100.0%`**; (b) Mở rộng Tầng 2 từ 3 nguồn lên **6 nguồn học thuật** (bổ sung DOAJ, CORE v3 và chỉ mục cục bộ SQLite FTS5 `vn_index.db` thu hoạch qua giao thức OAI-PMH 2.0 từ các tạp chí Việt Nam như VJOL, CTU, HCMCOU); và (c) Tích hợp cơ chế định tuyến tự động sang mô hình đa ngôn ngữ `paraphrase-multilingual-MiniLM-L12-v2` cùng bộ chuẩn hóa tiếng Việt (`và cs.`, `và cộng sự`, học hàm `PGS., TS.`), giúp hệ thống thẩm định chính xác cả các tiểu luận viết bằng tiếng Việt trích dẫn tài liệu trong nước lẫn quốc tế.
 
 ---
 
@@ -610,7 +615,7 @@ flowchart TD
    - *Cơ chế hoạt động:* Đo lường độ ngạc nhiên (*Perplexity*) và biến thiên độ dài câu (*Burstiness*) của văn bản để dự đoán xác suất văn bản được viết bởi AI.
    - *Hạn chế:* Hoạt động như một hộp đen dự đoán phong cách viết, tỷ lệ dương tính giả (*False Positive*) cao đối với người viết không phải bản xứ (*non-native English speakers*), không có khả năng bóc tách cấu trúc APA/IEEE hay kiểm chứng sự thật của nguồn trích dẫn.
 3. **Scite.ai (Smart Citations & Scite Assistant):**
-   - *Cơ chế hoạt động:* Phân loại các trích dẫn giữa các bài báo đã xuất bản thành ba nhóm: *Supporting* (Ủng hộ), *Mentioning* (Đề cập) và *Contrasting* (Phản박).
+   - *Cơ chế hoạt động:* Phân loại các trích dẫn giữa các bài báo đã xuất bản thành ba nhóm: *Supporting* (Ủng hộ), *Mentioning* (Đề cập) và *Contrasting* (Phản bác).
    - *Hạn chế:* Là nền tảng thương mại thu phí thuê bao đắt đỏ, tập trung vào việc tra cứu mạng lưới giữa các bài báo đã xuất bản hơn là công cụ chấm điểm tiểu luận PDF đầu-cuối hỗ trợ phát hiện đồng thời 4 loại lỗi (Type 1–4) và hỗ trợ văn bản Tiếng Việt cho các trường đại học tại Việt Nam.
 4. **Tra cứu thủ công qua Google Scholar / CrossRef Web UI:**
    - *Hạn chế:* Đòi hỏi giảng viên phải cắt dán thủ công từng tiêu đề và tự đọc hiểu từng Abstract, hoàn toàn không tự động hóa được cho cả tệp PDF hàng chục trang.
@@ -622,7 +627,7 @@ Bảng 2.2 dưới đây tổng hợp kết quả so sánh đối chiếu giữa
 | Tiêu chí so sánh                                                        |          Turnitin          |           GPTZero           |          Scite.ai          | Tra cứu thủ công (Google Scholar) |          Hệ thống **Veri-Cite** (Đề xuất)          |
 | :------------------------------------------------------------------------- | :-------------------------: | :--------------------------: | :-------------------------: | :----------------------------------: | :------------------------------------------------------------: |
 | **Tự động bóc tách PDF tiểu luận (Body & References)**        |             Có             | Không (chỉ văn bản thô) |          Hạn chế          |                Không                |            **Có (PyMuPDF + Regex APA/IEEE)**            |
-| **Phát hiện nguồn bịa đặt hoàn toàn (Type 1)**               |           Không           |            Không            |      Có (Một phần)      |           Có (Thủ công)           |           **Có (Tự động qua 3 CSDL mở)**           |
+| **Phát hiện nguồn bịa đặt hoàn toàn (Type 1)**               |           Không           |            Không            |      Có (Một phần)      |           Có (Thủ công)           |           **Có (Tự động qua 6 nguồn mở)**           |
 | **Phát hiện sai lệch Tác giả / Năm / Tạp chí (Type 2)**      |           Không           |            Không            |          Hạn chế          |           Có (Thủ công)           |          **Có (`FuzzyMatcher` đa chiều)**          |
 | **Phát hiện trích dẫn sai ngữ cảnh với Abstract (Type 3)**    |           Không           |            Không            |    Có (Chỉ Tiếng Anh)    |        Có (Đọc thủ công)        |           **Có (SBERT + Cross-Encoder NLI)**           |
 | **Phát hiện Trích dẫn ma & Tài liệu mồ côi (Type 4)**        |           Không           |            Không            |           Không           |           Rất tốn công           |         **Có (`CitationMapper` hai chiều)**         |
@@ -659,7 +664,7 @@ flowchart TD
 
     subgraph Tier2 ["TẦNG 2: MULTI-SOURCE EXISTENCE VALIDATOR (Truy xuất Tri thức Mở)"]
         T2_1["2.1. SQLite Provenance Cache (api_cache.db)<br/>Kiểm tra Cache Hit theo SHA-256 Key & TTL 30 ngày"]
-        T2_2["2.2. Cascading API Lookup (ThreadPoolExecutor)<br/>CrossRef API ➔ Semantic Scholar API ➔ OpenAlex API"]
+        T2_2["2.2. Cascading API & Local FTS5 Lookup (ThreadPoolExecutor)<br/>VJOL_LOCAL (FTS5) ➔ CrossRef ➔ OpenAlex ➔ DOAJ ➔ CORE ➔ Semantic Scholar"]
         T2_3["2.3. FuzzyMatcher (Levenshtein + Jaccard + Year ±1)<br/>Đối sánh Tiêu đề, Tác giả, Năm xuất bản<br/>➜ Phân định Lỗi Type 1 (Bịa đặt) & Type 2 (Sai Metadata)"]
         T2_1 --> T2_2 --> T2_3
     end
@@ -691,7 +696,7 @@ flowchart TD
 Những ưu điểm cốt lõi trong giải pháp đề xuất của nhóm bao gồm:
 
 1. **Giải quyết triệt để bài toán đa cột và Tiếng Việt ở Tầng 1:** Sử dụng `PyMuPDF` kết hợp bộ lọc khoảng trắng, nối từ gạch ngang cuối dòng và mở rộng toàn bộ biểu thức chính quy sang bảng mã Unicode Tiếng Việt (`\u00C0-\u024F\u1E00-\u1EFF`), kết hợp hàm khử dấu `_fold_diacritics()` theo chuẩn NFD giúp ánh xạ chính xác tuyệt đối cả trong trường hợp tên tác giả trong bài viết có dấu nhưng danh mục tài liệu tham khảo viết không dấu.
-2. **Tối ưu tốc độ và khả năng chịu lỗi ở Tầng 2:** Áp dụng kiến trúc truy vấn thác đổ (*Cascading Query*) qua 3 nguồn độc lập (CrossRef $\rightarrow$ Semantic Scholar $\rightarrow$ OpenAlex) chạy song song trên `ThreadPoolExecutor` (mặc định 4 luồng đồng thời) kết hợp bộ nhớ đệm SQLite bền vững. Ngay khi nguồn đứng trước tìm thấy đầy đủ cả siêu dữ liệu chuẩn và đoạn Abstract, hệ thống dừng ngay việc gọi các nguồn tiếp theo để tiết kiệm băng thông; nếu nguồn đầu thiếu Abstract, hệ thống tự động gọi bổ sung (*Abstract Enrichment*) từ nguồn kế tiếp.
+2. **Tối ưu tốc độ và khả năng chịu lỗi ở Tầng 2:** Áp dụng kiến trúc truy vấn thác đổ định tuyến theo ngôn ngữ và DOI (*Language & DOI-Aware Cascading Query*) qua **6 nguồn độc lập** (`VJOL_LOCAL` FTS5, CrossRef, OpenAlex, DOAJ, CORE v3 và Semantic Scholar) chạy song song trên `ThreadPoolExecutor` (mặc định `MAX_CONCURRENT_API_CALLS = 3`, cấu hình linh hoạt qua `.env`) kết hợp bộ nhớ đệm SQLite bền vững. Ngay khi nguồn đứng trước tìm thấy đầy đủ cả siêu dữ liệu chuẩn và đoạn Abstract, hệ thống dừng ngay việc gọi các nguồn tiếp theo để tiết kiệm băng thông; nếu nguồn đầu thiếu Abstract, hệ thống tự động gọi bổ sung (*Abstract Enrichment*) từ nguồn kế tiếp.
 3. **Định tuyến ngữ nghĩa đa ngôn ngữ thông minh ở Tầng 3:** Thay vì dùng một mô hình duy nhất, `TextEmbedder` được thiết kế theo mẫu *Singleton Dual-Model Lazy Loading*: mặc định dùng `all-MiniLM-L6-v2` siêu nhẹ cho tiếng Anh, và tự động nạp `paraphrase-multilingual-MiniLM-L12-v2` ngay khi phát hiện ký tự Tiếng Việt trong câu khẳng định hoặc Abstract. Đoạn Abstract dài được chia thành các phân đoạn câu chồng lấp (*Sentence Chunking*) để tính điểm tương đồng cực đại (*Max Chunk Similarity*), sau đó đưa phân đoạn khớp nhất vào mô hình Cross-Encoder NLI để kiểm tra mâu thuẫn logic.
 4. **Tính minh bạch và tôn trọng bằng chứng ở Tầng 4:** Bộ luật quyết định `NeuroSymbolicRuleEngine` không bao giờ quy kết oan một tài liệu là bịa đặt (`HALLUCINATED`) nếu nguyên nhân không tìm thấy là do lỗi mạng hoặc tài liệu không có thông tin tra cứu (khi đó được gán nhãn `UNVERIFIED` / `UNVERIFIABLE`). Đồng thời, mọi phán quyết của AI đều có thể được Quản trị viên rà soát và ghi đè có kiểm toán (*Audited Citation Override*) mà vẫn bảo toàn nguyên vẹn dữ liệu gốc.
 
@@ -699,7 +704,7 @@ Những ưu điểm cốt lõi trong giải pháp đề xuất của nhóm bao g
 
 ## 2.3 Quy trình lập kế hoạch thực hiện dự án
 
-Dự án được thực hiện bởi nhóm 2 sinh viên **Lê Văn Triều An (52300002)** và **Võ Thanh Phong (52300050)** dưới sự hướng dẫn trực tiếp của giảng viên **ThS. Võ Thị Kim Anh** trong thời gian 15 tuần, chia thành 8 giai đoạn chuẩn mực theo quy trình kỹ thuật phần mềm. Bảng tóm tắt quy trình lập kế hoạch thực hiện dự án được trình bày tại **Bảng 2.3** và phân công nhiệm vụ chi tiết giữa các thành viên được trình bày tại **Bảng 2.4**.
+Dự án được thực hiện bởi nhóm 2 sinh viên **Lê Văn Triều An (52300002)** và **Võ Thanh Phong (52300050)** dưới sự hướng dẫn trực tiếp của giảng viên **ThS. Võ Thị Kim Anh** trong thời gian **14 tuần** (từ 22/08/2026 đến 25/11/2026), chia thành 8 giai đoạn chuẩn mực theo quy trình kỹ thuật phần mềm. Bảng tóm tắt quy trình lập kế hoạch thực hiện dự án được trình bày tại **Bảng 2.3** và phân công nhiệm vụ chi tiết giữa các thành viên được trình bày tại **Bảng 2.4**.
 
 *Bảng 2.3: Bảng tóm tắt quy trình lập kế hoạch thực hiện dự án Veri-Cite*
 
@@ -710,25 +715,25 @@ Dự án được thực hiện bởi nhóm 2 sinh viên **Lê Văn Triều An (
 | **2. Lập kế hoạch dự án** *(Tuần 2 – Tuần 3)*                         | 2.1 Tổ chức nhóm dự án và công cụ làm việc                    | - Phân công vai trò cụ thể cho 2 thành viên trong nhóm.- Thiết lập kho lưu trữ mã nguồn trên GitHub, quy ước nhánh (Git Flow) và quy chuẩn commit.- Thiết lập kênh giao tiếp nhóm và lịch báo cáo tiến độ định kỳ hàng tuần với GVHD.                                                                                                                                                                                                                                                                                                                                                   |
 |                                                                                       | 2.2 Lập kế hoạch thời gian thực hiện                              | - Chia nhỏ khối lượng công việc thành các mốc bàn giao (Milestones) theo từng tầng của kiến trúc Neuro-Symbolic.- Xác định các chỉ số KPI đánh giá chất lượng phần mềm và mô hình AI.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **3. Thiết kế kiến trúc hệ thống** *(Tuần 3 – Tuần 5)*               | 3.1 Thiết kế kiến trúc tổng thể và Pipeline 4 tầng              | - Thiết kế kiến trúc phân tầng kết hợp RESTful API, Background Job Manager, SSE Event Bus và 4-Tier Core Engine.- Thiết kế sơ đồ Use Case, đặc tả chi tiết Use Case, vẽ Sequence Diagram và Activity Diagram cho từng chức năng.- Thiết kế ma trận 8 quy tắc quyết định (`NeuroSymbolicRuleEngine`) và công thức tính điểm `ScoreCalculator`.                                                                                                                                                                                                                                         |
-|                                                                                       | 3.2 Thiết kế cơ sở dữ liệu                                        | - Thiết kế sơ đồ thực thể liên kết (ERD) và cấu trúc vật lý cho 2 cơ sở dữ liệu SQLite (`documents.db` gồm 8 bảng nghiệp vụ và `api_cache.db` lưu bộ nhớ đệm học thuật).- Thiết kế các chỉ mục (Indexes) tối ưu hóa truy vấn phân trang, lọc và kiểm toán.                                                                                                                                                                                                                                                                                                                    |
-|                                                                                       | 3.3 Thiết kế giao diện người dùng (UI/UX)                         | - Xây dựng hệ thống Design System theo phong cách *Editorial SaaS* (phông chữ DM Sans & JetBrains Mono, bảng màu Zinc, hỗ trợ Dark/Light Mode).- Thiết kế cấu trúc màn hình cho phân hệ Người dùng và 9 màn hình của phân hệ Quản trị viên (`ADMIN_DESIGN.md`, `ui_documentation.md`).                                                                                                                                                                                                                                                                                                   |
-| **4. Phát triển hệ thống (Implementation)** *(Tuần 5 – Tuần 11)*       | 4.1 Thiết lập môi trường phát triển                              | - Cài đặt môi trường ảo Python 3.11+, FastAPI, PyMuPDF, Sentence-Transformers, PyTorch (CPU) cho Backend.- Khởi tạo dự án Frontend với Vite, React 19, TypeScript và Tailwind CSS.                                                                                                                                                                                                                                                                                                                                                                                                                               |
-|                                                                                       | 4.2 Phát triển Core Engine & Backend API                              | - Xây dựng Tầng 1 (`PDFExtractor`, `ReferenceListParser`, `InTextParser`, `CitationMapper` hỗ trợ cả Tiếng Anh & Tiếng Việt).- Xây dựng Tầng 2 (`CrossRefClient`, `SemanticScholarClient`, `OpenAlexClient`, `FuzzyMatcher`, `VerificationService`, `CacheManager`).- Xây dựng Tầng 3 (`TextEmbedder` Dual-Model Lazy Loading, `SimilarityChecker`, `NLIChecker`).- Xây dựng Tầng 4 (`NeuroSymbolicRuleEngine`, `ExplanationGenerator`, `ScoreCalculator`, `PDFReportGenerator`).- Xây dựng hệ thống RESTful API, xác thực JWT, SSE Streaming và Admin Panel APIs. |
-|                                                                                       | 4.3 Phát triển Frontend Web App                                       | - Xây dựng bộ UI Components dùng chung (`Button`, `Input`, `Card`, `Badge`, `Modal`, `StatCard`, `ProgressBar`).- Xây dựng các thành phần chuyên biệt (`IntegrityRing`, `FileUpload`, `AnalysisProgressModal`, `CitationTable`, `CitationDetailDrawer`).- Tích hợp toàn bộ các trang người dùng và 9 trang quản trị viên kết nối với Backend API.                                                                                                                                                                                                                           |
-| **5. Kiểm thử và Đánh giá thực nghiệm** *(Tuần 11 – Tuần 13)*      | 5.1 Kiểm thử đơn vị (Unit Testing)                                 | - Viết và thực thi **346 hàm kiểm thử tự động (`362` test cases trên 17 bộ kịch bản)** bằng `pytest` cho từng module (`test_parser.py`, `test_intext_mapper.py`, `test_multilingual_vietnamese.py`, `test_validator.py`, `test_neuro.py`, `test_decision_engine.py`, v.v.).                                                                                                                                                                                                                                                                                                              |
-|                                                                                       | 5.2 Kiểm thử tích hợp và hệ thống (Integration & System Testing) | - Kiểm thử luồng khép kín End-to-End (`test_pipeline.py`), kiểm thử bảo mật phân quyền Admin/User và kiểm thử giao diện qua Swagger UI & trình duyệt.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-|                                                                                       | 5.3 Xây dựng Benchmark & Đánh giá mô hình                        | - Xây dựng công cụ sinh dữ liệu đối sánh với Google AI Studio Gemini API (`make_ground_truth.py`) và thu thập bài báo thực tế từ arXiv.- Thiết kế thuật toán chia tập chống rò rỉ (`split_benchmark.py`) và chạy script đánh giá `evaluate.py` đo Precision, Recall, F1, Latency.                                                                                                                                                                                                                                                                                                        |
-| **6. Triển khai và Vận hành** *(Tuần 13 – Tuần 14)*                    | 6.1 Đóng gói và triển khai hệ thống                              | - Viết `Dockerfile` cho Backend và Frontend, cấu hình `docker-compose.yml` với Persistent Volumes và Healthcheck.- Thiết lập đường hầm Ngrok phục vụ demo trực tuyến và cấu hình GitHub Actions CI.                                                                                                                                                                                                                                                                                                                                                                                                    |
-|                                                                                       | 6.2 Giám sát và tối ưu hiệu năng                                 | - Kiểm tra trạng thái sức khỏe từng mô-đun qua `/api/v1/health/pipeline` và giao diện Pipeline Monitor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **7. Bảo trì và Nâng cấp** *(Tuần 14)*                                  | 7.1 Tinh chỉnh và mở rộng tính năng                               | - Khắc phục các lỗi biên phát hiện qua kiểm toán hệ thống (`docs/system-audit`).- Nâng cấp hỗ trợ toàn diện văn bản Tiếng Việt và định tuyến đa ngôn ngữ Việt – Anh.                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **8. Quản lý dự án và Viết báo cáo** *(Tuần 14 – Tuần 15)*         | 8.1 Tổng hợp tài liệu và viết báo cáo                           | - Hoàn thiện toàn bộ tài liệu kỹ thuật, đặc tả kiểm thử và viết cuốn Báo cáo Dự án Công nghệ thông tin hoàn chỉnh.- Chuẩn bị slide thuyết trình và kịch bản demo bảo vệ trước Hội đồng.                                                                                                                                                                                                                                                                                                                                                                                                |
+|                                                                                       | 3.2 Thiết kế cơ sở dữ liệu                                        | - Thiết kế sơ đồ thực thể liên kết (ERD) và cấu trúc vật lý cho 3 cơ sở dữ liệu SQLite WAL (`documents.db` gồm 8 bảng nghiệp vụ, `api_cache.db` lưu bộ nhớ đệm học thuật và `vn_index.db` lưu chỉ mục FTS5 tiếng Việt OAI-PMH).- Thiết kế các chỉ mục (Indexes) tối ưu hóa truy vấn phân trang, lọc và kiểm toán. |
+|                                                                                       | 3.3 Thiết kế giao diện người dùng (UI/UX)                         | - Xây dựng hệ thống Design System theo phong cách *Editorial SaaS* (phông chữ DM Sans & JetBrains Mono, bảng màu Zinc, hỗ trợ Dark/Light Mode).- Thiết kế cấu trúc màn hình cho phân hệ Người dùng và 9 màn hình của phân hệ Quản trị viên (`ADMIN_DESIGN.md`, `ADMIN_PAGES.md`, `ui_documentation.md`). |
+| **4. Phát triển hệ thống (Implementation)** *(Tuần 5 – Tuần 11)*       | 4.1 Thiết lập môi trường phát triển                              | - Cài đặt môi trường ảo Python 3.11+, FastAPI, PyMuPDF, Sentence-Transformers, PyTorch (CPU) cho Backend.- Khởi tạo dự án Frontend với Vite 6, React 18, TypeScript 5.6 và Tailwind CSS 3.4. |
+|                                                                                       | 4.2 Phát triển Core Engine & Backend API                              | - Xây dựng Tầng 1 (`PDFExtractor`, `ReferenceListParser`, `InTextParser`, `CitationMapper` hỗ trợ IEEE, APA 7, Natbib/AAAI, Springer LNCS cho Tiếng Anh & Tiếng Việt).- Xây dựng Tầng 2 (`CrossRefClient`, `OpenAlexClient`, `SemanticScholarClient`, `DOAJClient`, `COREClient`, `VNLocalClient` + `OaiPmhHarvester`, `FuzzyMatcher`, `VerificationService`, `CacheManager`).- Xây dựng Tầng 3 (`TextEmbedder` Dual-Model Lazy Loading, `SimilarityChecker`, `NLIChecker`).- Xây dựng Tầng 4 (`NeuroSymbolicRuleEngine`, `ExplanationGenerator`, `ScoreCalculator`) và `PDFReportGenerator` (PyMuPDF).- Xây dựng hệ thống 37 RESTful API endpoints trên 6 router, xác thực JWT, SSE Streaming và Admin Panel APIs. |
+|                                                                                       | 4.3 Phát triển Frontend Web App                                       | - Xây dựng bộ UI Components dùng chung (`Button`, `Input`, `Modal`, `ProgressBar`, `EmptyState`, `RefreshControl`).- Xây dựng các thành phần chuyên biệt (`IntegrityRing`, `FileUpload`, `AnalysisProgressModal`, `CitationTable`, `CitationDetailDrawer`).- Tích hợp toàn bộ các trang người dùng và 9 trang quản trị viên kết nối với Backend API & Admin SSE. |
+| **5. Kiểm thử và Đánh giá thực nghiệm** *(Tuần 11 – Tuần 13)*      | 5.1 Kiểm thử đơn vị (Unit Testing)                                 | - Viết và thực thi **19 bộ kịch bản (`376` hàm `def test_` / `391 passed, 1 skipped`)** bằng `pytest` cho từng module (`test_parser.py`, `test_intext_mapper.py`, `test_multilingual_vietnamese.py`, `test_validator.py`, `test_vn_harvest_and_index.py`, `test_vn_routing_and_clients.py`, `test_neuro.py`, `test_decision_engine.py`, v.v.). |
+|                                                                                       | 5.2 Kiểm thử tích hợp và hệ thống (Integration & System Testing) | - Kiểm thử luồng khép kín End-to-End (`test_pipeline.py`), kiểm thử bảo mật phân quyền Admin/User (`test_api.py`, `test_admin.py`) và kiểm thử thực tế trên trình duyệt Chrome + Swagger UI. |
+|                                                                                       | 5.3 Xây dựng Benchmark & Đánh giá mô hình                        | - Xây dựng công cụ sinh dữ liệu đối sánh với Google AI Studio Gemini API (`benchmarks/scripts/make_ground_truth.py`), thu thập bài báo thực tế từ arXiv và thu hoạch OAI-PMH tạp chí Việt Nam (`harvest_vn_sources.py`).- Thiết kế thuật toán chia tập chống rò rỉ (`split_benchmark.py`) và chạy `evaluate.py` + `evaluate_vn_benchmark.py` đo Precision, Recall, F1, Latency. |
+| **6. Triển khai và Vận hành** *(Tuần 12 – Tuần 13)*                    | 6.1 Đóng gói và triển khai hệ thống                              | - Viết và tối ưu `Dockerfile` cho Backend (CPU-only PyTorch) và Frontend, cấu hình `docker-compose.yml` với Persistent Volumes và Healthcheck.- Thiết lập luồng **GitHub Actions CI** (`.github/workflows/ci.yml`) kiểm thử tự động Backend & đóng gói Frontend. |
+|                                                                                       | 6.2 Giám sát và tối ưu hiệu năng                                 | - Kiểm tra trạng thái sức khỏe từng mô-đun qua `/api/v1/health/pipeline` và giao diện Pipeline Monitor (`/admin/pipeline`). |
+| **7. Bảo trì, Tối ưu & Dọn dẹp Repo** *(Tuần 13 – Tuần 14)*          | 7.1 Tinh chỉnh, mở rộng Tiếng Việt và dọn dẹp kho mã nguồn       | - Khắc phục các lỗi biên phát hiện qua kiểm toán hệ thống (`docs/archive/system-audit`) và kiểm thử thực tế E2E.- Mở rộng luồng tiếng Việt với OAI-PMH FTS5 (`vn_index.db`), DOAJ, CORE v3 và dọn dẹp dead code / dữ liệu thừa (giảm dung lượng tracked từ ~191 MB xuống 11.7 MB). |
+| **8. Quản lý dự án và Viết báo cáo** *(Tuần 14)*                      | 8.1 Tổng hợp tài liệu và viết báo cáo                           | - Hoàn thiện `README.md`, giấy phép MIT, bộ tài liệu kỹ thuật và cuốn Báo cáo Dự án Công nghệ thông tin hoàn chỉnh.- Chuẩn bị slide thuyết trình và kịch bản demo bảo vệ trước Hội đồng. |
 
 *Bảng 2.4: Bảng phân công nhiệm vụ chi tiết giữa hai thành viên thực hiện dự án*
 
 | Họ và tên sinh viên      | Mã số sinh viên | Vai trò chính                                                                                                          | Các hạng mục công việc phụ trách chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | :--------------------------- | :----------------: | :----------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lê Văn Triều An** | **52300002** | **Co-Lead Developer***(Symbolic Parser, Frontend Architecture, UI/UX Redesign, Admin Panel UI & System Testing)* | - Nghiên cứu và xây dựng Tầng 1 – Symbolic Parser (`pdf_extractor.py`, `intext_parser.py`, `ref_list_parser.py`, `citation_mapper.py`).- Thiết kế và hiện thực hóa toàn bộ hệ thống giao diện Frontend React 19 + TypeScript + Tailwind CSS (`ThemeContext`, Design System Dark/Light Mode, `Dashboard`, `AnalysisReport`, `CitationDetailDrawer`).- Xây dựng giao diện cho 9 phân hệ Quản trị viên (Admin Panel UI) và kết nối RESTful API / SSE.- Viết bộ Unit Test cho Tầng 1 (`test_parser.py`, `test_intext_mapper.py`) và thực hiện kiểm thử giao diện người dùng (UAT).- Biên soạn tài liệu thiết kế giao diện (`ui_documentation.md`) và các chương Thiết kế, Thực thi giao diện trong báo cáo.                                                                                                                                                                            |
-| **Võ Thanh Phong**    | **52300050** | **Co-Lead Developer***(Validator, Neuro-Symbolic Engine, Backend FastAPI, Benchmark Evaluation & DevOps)*        | - Nghiên cứu và xây dựng Tầng 2 – Existence Validator (`crossref_client.py`, `semantic_scholar.py`, `openalex_client.py`, `fuzzy_matcher.py`, `verification_service.py`) và bộ đệm SQLite `api_cache.db`.- Nghiên cứu và xây dựng Tầng 3 – Neuro Checker (`embedder.py` Dual-Model Tiếng Anh & Tiếng Việt, `similarity.py`, `nli_checker.py`) và Tầng 4 – Decision Engine (`rules.py`, `explainability.py`, `score_calculator.py`).- Phát triển hệ thống Backend FastAPI, SQLite `DocumentStore`, xác thực JWT, `JobManager` SSE, `PDFReportGenerator` và các Admin Endpoints.- Xây dựng bộ dữ liệu **VeriCite Ground Truth Benchmark**, tích hợp Gemini API (`make_ground_truth.py`), thiết kế Docker Compose và viết bộ kiểm thử Backend/Benchmark.- Biên soạn tài liệu kiểm thử (`test_documentation.md`), chính sách dữ liệu và đồng biên soạn báo cáo. |
+| **Lê Văn Triều An** | **52300002** | **Co-Lead Developer***(Symbolic Parser, Frontend Architecture, UI/UX Redesign, Admin Panel UI & System Testing)* | - Nghiên cứu và xây dựng Tầng 1 – Symbolic Parser (`pdf_extractor.py`, `intext_parser.py`, `ref_list_parser.py`, `citation_mapper.py`).- Thiết kế và hiện thực hóa toàn bộ hệ thống giao diện Frontend React 18 + TypeScript + Tailwind CSS (`ThemeContext`, Design System Dark/Light Mode, `Dashboard`, `AnalysisReport`, `CitationDetailDrawer`).- Xây dựng giao diện cho 9 phân hệ Quản trị viên (Admin Panel UI) và kết nối RESTful API / SSE.- Viết bộ Unit Test cho Tầng 1 (`test_parser.py`, `test_intext_mapper.py`, `test_arxiv_corpus_lib.py`) và thực hiện kiểm thử giao diện người dùng (UAT).- Biên soạn tài liệu thiết kế giao diện (`ui_documentation.md`, `ADMIN_PAGES.md`) và các chương Thiết kế, Thực thi giao diện trong báo cáo. |
+| **Võ Thanh Phong**    | **52300050** | **Co-Lead Developer***(Validator, Neuro-Symbolic Engine, Backend FastAPI, Benchmark Evaluation & DevOps)*        | - Nghiên cứu và xây dựng Tầng 2 – Existence Validator (`crossref_client.py`, `openalex_client.py`, `semantic_scholar.py`, `doaj_client.py`, `core_client.py`, `vn_local_client.py`, `oai_pmh_harvester.py`, `fuzzy_matcher.py`, `verification_service.py`), bộ đệm SQLite `api_cache.db` và chỉ mục FTS5 `vn_index.db`.- Nghiên cứu và xây dựng Tầng 3 – Neuro Checker (`embedder.py` Dual-Model Tiếng Anh & Tiếng Việt, `similarity.py`, `nli_checker.py`) và Tầng 4 – Decision Engine (`rules.py`, `explainability.py`, `score_calculator.py`).- Phát triển hệ thống Backend FastAPI, SQLite `DocumentStore`, xác thực JWT, `JobManager` SSE, `PDFReportGenerator` (PyMuPDF) và các Admin Endpoints.- Xây dựng bộ dữ liệu **VeriCite Ground Truth Benchmark** & **Vietnamese Benchmark**, tích hợp Gemini API ngoại tuyến (`make_ground_truth.py`), thiết kế Docker Compose, GitHub Actions CI và viết bộ kiểm thử Backend/Benchmark.- Biên soạn tài liệu kiểm thử (`test_documentation.md`), chính sách dữ liệu và đồng biên soạn báo cáo. |
 
 ---
 
@@ -763,10 +768,10 @@ Người quản trị hệ thống là người dùng có vai trò `admin`. Bên
 2. **Quản lý người dùng (User Management – `/admin/users`):** Xem danh sách toàn bộ tài khoản với bộ lọc theo vai trò (`admin`, `lecturer`, `student`) và trạng thái (`active`, `locked`); tạo tài khoản mới; cập nhật thông tin khoa/bộ môn và phân quyền; khóa hoặc mở khóa tài khoản vi phạm; cấp lại mật khẩu tạm (*Reset Password*); xóa tài khoản kèm tùy chọn xóa vĩnh viễn tài liệu hoặc **chuyển giao quyền sở hữu tài liệu (*Transfer Ownership*)** sang giảng viên khác. Hệ thống áp dụng ràng buộc an toàn cứng: Admin không thể tự khóa hoặc tự hạ quyền của chính mình.
 3. **Xem hồ sơ chi tiết người dùng (User Profile Detail – `/admin/users/:id`):** Kiểm tra thống kê riêng biệt của một cá nhân, danh sách toàn bộ tài liệu người đó đã tải lên và lịch sử thao tác trích xuất từ Nhật ký kiểm toán.
 4. **Quản lý tài liệu toàn hệ thống (Document Management – `/admin/documents`):** Quản lý tập trung tất cả tài liệu không phân biệt chủ sở hữu; lọc theo người tải lên, trạng thái, khoảng điểm liêm chính; gán lại chủ sở hữu cho các tài liệu mồ côi (`user_id IS NULL`); thực hiện thao tác hàng loạt (*Bulk Delete / Bulk Export PDF*).
-5. **Giám sát và Ghi đè kết quả trích dẫn (Citation Reports & Override – `/admin/reports`):** Rà soát tập trung toàn bộ các trích dẫn bị gắn nhãn `SUSPICIOUS` hoặc `HALLUCINATED` trên toàn hệ thống. Trong trường hợp phát hiện cảnh báo giả (*False Positive* do tài liệu chuyên ngành hiếm), Admin có quyền thực hiện **Ghi đè phán quyết (`Citation Override`)**, nhập lý do chuyên môn để chuyển trạng thái trích dẫn mà không làm hỏng dữ liệu JSON gốc của AI (lưu tách biệt trong bảng `citation_overrides` và tự động tính toán lại điểm số hiển thị).
-6. **Giám sát Pipeline & Tác vụ nền (Pipeline Monitor – `/admin/pipeline`):** Theo dõi trực tiếp danh sách các Background Jobs đang chạy, hoàn tất hoặc gặp lỗi; chủ động hủy (*Cancel*) các tác vụ bị treo; kiểm tra trạng thái sức khỏe (`Operational / Degraded`) của 4 mô-đun lõi (`PyMuPDF`, `SQLite Cache`, `Sentence-BERT Embedder`, `Cross-Encoder NLI`), trạng thái kết nối tới 3 nguồn ngoại (CrossRef, Semantic Scholar, OpenAlex) và dung lượng bộ đệm `api_cache` (hỗ trợ nút xóa sạch bộ đệm quá hạn).
-7. **Cấu hình hệ thống thời gian thực (System Settings – `/admin/settings`):** Thiết lập chính sách tải lên (dung lượng tối đa MB, định dạng cho phép), ngưỡng tương đồng mặc định, bật/tắt đăng ký tài khoản tự do, cấu hình thời gian sống của JWT Token và cập nhật API Keys / Email định danh Polite Pool cho các nguồn học thuật (tự động che khuất chuỗi khóa nhạy cảm và áp dụng ngay lập tức thông qua cơ chế `pipeline.reconfigure()` mà không cần khởi động lại máy chủ).
-8. **Nhật ký kiểm toán bảo mật (Audit Logs – `/admin/audit-logs`):** Ghi vết bất biến mọi sự kiện quan trọng (`LOGIN_SUCCESS`, `LOGIN_FAIL`, `REGISTER`, `UPLOAD_DOCUMENT`, `DELETE_DOCUMENT`, `CREATE_USER`, `LOCK_USER`, `CHANGE_ROLE`, `OVERRIDE_CITATION`, `UPDATE_SETTINGS`) kèm địa chỉ IP, thời gian và đối tượng tác động; hỗ trợ bộ lọc đa tiêu chí và xuất báo cáo kiểm toán ra tệp **CSV**.
+5. **Giám sát và Ghi đè kết quả trích dẫn (Citation Reports & Override – `/admin/reports`):** Rà soát tập trung toàn bộ các trích dẫn bị gắn nhãn `SUSPICIOUS` hoặc `HALLUCINATED` trên toàn hệ thống. Trong trường hợp phát hiện cảnh báo giả (*False Positive* do tài liệu chuyên ngành hiếm), Admin có quyền thực hiện **Ghi đè phán quyết (`Citation Override`)**, nhập lý do chuyên môn để lưu trạng thái thẩm định tách biệt trong bảng `citation_overrides` nhằm **bảo toàn nguyên vẹn dữ liệu JSON gốc của AI** phục vụ kiểm toán hậu kiểm.
+6. **Giám sát Pipeline & Tác vụ nền (Pipeline Monitor – `/admin/pipeline`):** Theo dõi trực tiếp danh sách các Background Jobs đang chạy, hoàn tất hoặc gặp lỗi; chủ động hủy (*Cancel*) các tác vụ bị treo; kiểm tra trạng thái sức khỏe (`Operational / Degraded`) của các mô-đun lõi (`PyMuPDF`, `SQLite Cache`, `Sentence-BERT Embedder`, `Cross-Encoder NLI`), độ trễ kết nối thực tế tới các nguồn học thuật (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE và chỉ mục cục bộ `VJOL_LOCAL`).
+7. **Cấu hình hệ thống thời gian thực (System Settings – `/admin/settings`):** Thiết lập 5 nhóm tham số vận hành (`uploadPolicy`, `analysisDefaults`, `notifications`, `security`, `integrations`), bao gồm ngưỡng tương đồng SBERT tiếng Anh và đa ngôn ngữ, bật/tắt NLI đa ngôn ngữ, bật/tắt `VJOL_LOCAL`/`DOAJ`, thời gian sống của JWT Token và cập nhật API Keys (`semanticScholarApiKey`, `coreApiKey`) / Email định danh Polite Pool (tự động che mặt nạ chuỗi khóa nhạy cảm và áp dụng ngay qua `runtime_config.apply_runtime_settings()` mà không cần khởi động lại máy chủ).
+8. **Nhật ký kiểm toán bảo mật (Audit Logs – `/admin/audit-logs`):** Ghi vết bất biến mọi sự kiện quan trọng (`LOGIN_SUCCESS`, `LOGIN_FAIL`, `REGISTER`, `CREATE_USER`, `UPDATE_USER`, `LOCK_USER`, `UNLOCK_USER`, `CHANGE_ROLE`, `DELETE_USER`, `RESET_PASSWORD`, `DELETE_DOCUMENT`, `ASSIGN_OWNER`, `CITATION_OVERRIDE`, `CHANGE_SETTINGS`) kèm địa chỉ IP, thời gian và đối tượng tác động; hỗ trợ bộ lọc đa tiêu chí và xuất báo cáo kiểm toán ra tệp **CSV**.
 9. **Phân tích thống kê chuyên sâu (System Analytics – `/admin/analytics`):** Cung cấp biểu đồ xu hướng tỷ lệ ảo giác theo thời gian, thống kê theo từng Khoa/Bộ môn, bảng xếp hạng người dùng tích cực nhất (*Top Users*) và biểu đồ phân phối điểm số liêm chính toàn trường.
 
 ### 2.4.3 Yêu cầu hệ thống
@@ -795,15 +800,15 @@ Toàn bộ các thành phần phần mềm, thư viện và công cụ sử dụ
 | :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
 | **Hệ điều hành máy chủ**            | Linux (Ubuntu 22.04/24.04 LTS, Debian) hoặc Windows Server / Docker Desktop (WSL2)                                   | Môi trường lưu trữ và vận hành các Docker containers                                                                 |
 | **Hệ điều hành máy trạm**           | Windows 10/11, macOS hoặc Linux                                                                                      | Môi trường phát triển và truy cập giao diện Web                                                                       |
-| **Ngôn ngữ & Framework Backend**        | **Python 3.11+ / 3.14** & **FastAPI** (`>= 0.110.0`)                                                    | Xây dựng RESTful API bất đồng bộ, quản lý Background Jobs và SSE                                                     |
-| **ASGI Web Server**                       | **Uvicorn** (`uvicorn[standard]`)                                                                             | Máy chủ thực thi ứng dụng FastAPI hiệu năng cao                                                                        |
-| **Xử lý PDF & Xuất báo cáo**         | **PyMuPDF (`fitz`)**, **FPDF2 / ReportLab**, Font **DejaVuSans Unicode**                          | Bóc tách bố cục PDF đầu vào và kết xuất báo cáo kiểm toán PDF Tiếng Việt                                      |
-| **Mô hình Học sâu & NLP (Tầng 3)**   | **PyTorch** (CPU/CUDA), **Sentence-Transformers** (`>= 2.6.0`), **Transformers**, **NumPy** | Thực thi mô hình `all-MiniLM-L6-v2`, `paraphrase-multilingual-MiniLM-L12-v2` và `cross-encoder/nli-MiniLM2-L6-H768` |
-| **Cơ sở dữ liệu & Bộ nhớ đệm**    | **SQLite 3** (Chế độ `PRAGMA journal_mode=WAL`)                                                            | Lưu trữ bền vững `documents.db` (8 bảng nghiệp vụ) và `api_cache.db` (Cache API có TTL)                          |
-| **Bảo mật & Xác thực**                | **PyJWT**, **Passlib / Bcrypt**, **Pydantic v2**                                                    | Mã hóa mật khẩu một chiều, cấp phát/xác thực JWT Bearer Token và kiểm tra kiểu dữ liệu                         |
-| **Công nghệ Frontend**                  | **React 19**, **TypeScript 5.x**, **Vite 6.x**, **Tailwind CSS 3.4**, **Lucide React**  | Xây dựng giao diện người dùng SPA hiện đại, hỗ trợ Dark/Light Mode                                                 |
-| **Công cụ Kiểm thử & Tài liệu API** | **Pytest**, **Unittest.mock**, **Swagger UI / OpenAPI 3.1**                                         | Kiểm thử tự động 346 hàm test (362 test cases trên 17 bộ kịch bản) và tài liệu hóa API tương tác             |
-| **Đóng gói & Triển khai**             | **Docker Engine**, **Docker Compose v2**, **Ngrok**                                                 | Container hóa ứng dụng và xuất bản đường hầm truy cập công khai                                                   |
+| **Ngôn ngữ & Framework Backend**        | **Python 3.11+** & **FastAPI** (`>= 0.110.0`)                                                    | Xây dựng RESTful API bất đồng bộ, quản lý Background Jobs và SSE                                                     |
+| **ASGI Web Server**                       | **Uvicorn** (`>= 0.28.0`)                                                                             | Máy chủ thực thi ứng dụng FastAPI hiệu năng cao                                                                        |
+| **Xử lý PDF & Xuất báo cáo**         | **PyMuPDF (`>= 1.24.0`)**, Font **DejaVuSans Unicode** (`DejaVuSans.ttf`, `-Bold`, `-Oblique`) | Bóc tách bố cục PDF đầu vào và kết xuất trực tiếp báo cáo kiểm toán PDF Tiếng Việt                                      |
+| **Mô hình Học sâu & NLP (Tầng 3)**   | **PyTorch** (CPU-only wheel trong Docker), **Sentence-Transformers** (`>= 3.0.0`), **NumPy** (`>= 1.24.0`), **RapidFuzz** (`>= 3.6.0`) | Thực thi mô hình `all-MiniLM-L6-v2`, `paraphrase-multilingual-MiniLM-L12-v2`, `cross-encoder/nli-MiniLM2-L6-H768` và so khớp mờ |
+| **Cơ sở dữ liệu & Bộ nhớ đệm**    | **SQLite 3** (Chế độ `PRAGMA journal_mode=WAL` & phần mở rộng **FTS5**) | Lưu trữ bền vững `documents.db` (8 bảng nghiệp vụ), `api_cache.db` (Cache API có TTL) và `vn_index.db` (chỉ mục FTS5 OAI-PMH tiếng Việt) |
+| **Bảo mật & Xác thực**                | **PyJWT** (`>= 2.8.0`), **Bcrypt** (`>= 4.0.0`), **Pydantic v2** (`>= 2.6.0`) | Mã hóa mật khẩu một chiều, cấp phát/xác thực JWT Bearer Token và kiểm tra kiểu dữ liệu                         |
+| **Công nghệ Frontend**                  | **React 18** (`^18.3.1`), **TypeScript** (`^5.6.3`), **Vite** (`^6.0.1`), **Tailwind CSS** (`^3.4.16`), **React Router** (`^6.28.0`), **Recharts** (`^3.10.1`), **Lucide React** (`^1.16.0`) | Xây dựng giao diện người dùng SPA hiện đại, biểu đồ thống kê và chế độ Dark/Light Mode |
+| **Công cụ Kiểm thử & Tài liệu API** | **Pytest** (`>= 8.0.0`), **pytest-asyncio**, **httpx**, **unittest.mock**, **Swagger UI / OpenAPI 3.1** | Kiểm thử tự động **19 bộ kịch bản (`376` hàm `def test_`, `391 passed, 1 skipped`)** và tài liệu hóa API tương tác |
+| **Đóng gói, CI & Triển khai**             | **Docker Engine**, **Docker Compose v2**, **GitHub Actions CI** *(Ngrok tùy chọn khi demo từ xa)* | Container hóa ứng dụng, chạy kiểm thử/build tự động trên CI |
 
 #### 2.4.3.3 Yêu cầu về kết nối và tuân thủ API học thuật
 
@@ -835,9 +840,9 @@ Từ các yêu cầu chức năng và phi chức năng khắt khe nêu trên, nh
 - **Kiến trúc tổng thể:** Kiến trúc Modular Monolith kết hợp **4-Tier Neuro-Symbolic Pipeline** và xử lý tác vụ bất đồng bộ qua Event-Driven SSE.
 - **Ngôn ngữ & Nền tảng Backend:** **Python 3.11+** kết hợp **FastAPI** và **Pydantic v2** — tận dụng tối đa hệ sinh thái Trí tuệ Nhân tạo / NLP hàng đầu của Python đồng thời đạt hiệu suất xử lý I/O bất đồng bộ ngang ngửa NodeJS và Go.
 - **Công nghệ AI & Xử lý ngôn ngữ tự nhiên:** Thư viện **PyMuPDF** để bóc tách PDF tốc độ cao (viết bằng C); bộ đôi mô hình **Sentence-BERT** (`all-MiniLM-L6-v2` & `paraphrase-multilingual-MiniLM-L12-v2`) cho đối sánh ngữ nghĩa đơn ngữ & đa ngôn ngữ Việt – Anh; và mô hình **Cross-Encoder NLI** (`nli-MiniLM2-L6-H768`) cho suy diễn logic.
-- **Công nghệ Frontend:** **React 19**, **TypeScript**, **Vite** và **Tailwind CSS** với hệ thống biến CSS ngữ nghĩa hỗ trợ giao diện Sáng/Tối chuyên nghiệp.
-- **Lưu trữ dữ liệu:** **SQLite (chế độ WAL)** cho cả cơ sở dữ liệu ứng dụng (`documents.db`) và cơ sở dữ liệu bộ nhớ đệm (`api_cache.db`), giúp hệ thống gọn nhẹ, không tốn tài nguyên vận hành máy chủ DB rời nhưng vẫn đảm bảo đầy đủ tính chất ACID và đọc/ghi đồng thời tốc độ cao.
-- **Đóng gói và triển khai:** **Docker** và **Docker Compose** kết hợp **Ngrok** và **Swagger UI (OpenAPI 3.1)**.
+- **Công nghệ Frontend:** **React 18**, **TypeScript 5.6**, **Vite 6** và **Tailwind CSS 3.4** với hệ thống biến CSS ngữ nghĩa hỗ trợ giao diện Sáng/Tối chuyên nghiệp.
+- **Lưu trữ dữ liệu:** **SQLite 3 (chế độ WAL & FTS5)** cho cả 3 kho lưu trữ của hệ thống (`documents.db`, `api_cache.db` và `vn_index.db`), giúp hệ thống gọn nhẹ, không tốn tài nguyên vận hành máy chủ DB rời nhưng vẫn đảm bảo đầy đủ tính chất ACID, tìm kiếm toàn văn tiếng Việt dưới `2 ms` và đọc/ghi đồng thời tốc độ cao.
+- **Đóng gói và triển khai:** **Docker**, **Docker Compose**, **GitHub Actions CI** và **Swagger UI (OpenAPI 3.1)**.
 
 ---
 
@@ -848,7 +853,7 @@ Việc nghiên cứu, thiết kế và xây dựng hệ thống **Veri-Cite** th
 1. **Hoàn thiện sản phẩm phần mềm Web App Full-Stack ổn định và thẩm mỹ cao:** Cho phép giảng viên và sinh viên tải lên các bài tiểu luận PDF thực tế (bằng cả Tiếng Anh và Tiếng Việt), theo dõi tiến trình phân tích trực tiếp theo thời gian thực và nhận báo cáo kiểm chứng đầy đủ với các nhãn màu trực quan (**Xanh – Verified**, **Vàng – Suspicious**, **Cam – Metadata Mismatch**, **Đỏ – Hallucinated**, **Xám – Unverifiable**) cùng khả năng xuất báo cáo kiểm toán PDF chuyên nghiệp.
 2. **Đạt độ chính xác phát hiện ảo giác vượt trội kèm khả năng giải thích tường minh (Explainable AI):** Phát hiện chính xác cả 4 loại lỗi ảo giác trích dẫn (Type 1, Type 2, Type 3, Type 4), đạt điểm F1-Score tổng thể trên tập dữ liệu đối chuẩn **vượt mốc 95%**, đồng thời cung cấp lời giải thích rõ ràng vì sao một trích dẫn bị gắn cờ kèm theo đường dẫn đối chứng tới bài báo thật.
 3. **Xây dựng hoàn chỉnh hệ thống Quản trị viên (Admin Panel) cấp độ doanh nghiệp/trường đại học:** Đáp ứng trọn vẹn nhu cầu quản lý người dùng đa vai trò, quản lý kho tài liệu, rà soát và ghi đè kết quả AI có kiểm toán, giám sát sức khỏe Pipeline, điều chỉnh cấu hình hệ thống động và tra cứu nhật ký bảo mật Audit Logs.
-4. **Đóng gói tự động hóa và sẵn sàng mở rộng:** Toàn bộ hệ thống được container hóa bằng Docker Compose, đi kèm bộ kiểm thử tự động gồm 346 hàm kiểm thử (`362` test cases trên 17 bộ kịch bản) và bộ dữ liệu chuẩn **VeriCite Ground Truth Benchmark** có tính tái lập khoa học cao, tạo tiền đề vững chắc để triển khai thực tế tại Khoa Công nghệ Thông tin – Trường Đại học Tôn Đức Thắng cũng như mở rộng trong tương lai.
+4. **Đóng gói tự động hóa và sẵn sàng mở rộng:** Toàn bộ hệ thống được container hóa bằng Docker Compose kèm GitHub Actions CI, đi kèm bộ kiểm thử tự động gồm **19 bộ kịch bản (`376` hàm `def test_` / `391 passed, 1 skipped`)** và bộ dữ liệu chuẩn **VeriCite Ground Truth Benchmark** (cùng bộ đối chuẩn tiếng Việt/song ngữ) có tính tái lập khoa học cao, tạo tiền đề vững chắc để triển khai thực tế tại Khoa Công nghệ Thông tin – Trường Đại học Tôn Đức Thắng cũng như mở rộng trong tương lai.
 
 ---
 
@@ -860,14 +865,14 @@ Chương này trình bày chi tiết cơ sở lý thuyết, kiến trúc kỹ th
 
 ## 3.1 Công nghệ Front-end
 
-### 3.1.1 ReactJS 19 và TypeScript
+### 3.1.1 ReactJS 18 và TypeScript
 
-**ReactJS** (phiên bản 19.2) là một thư viện JavaScript mã nguồn mở do Meta (trước đây là Facebook) phát triển và duy trì, chuyên dùng để xây dựng các giao diện người dùng (User Interface – UI) có tính tương tác cao theo mô hình **Ứng dụng trang đơn (Single Page Application – SPA)**. Trong dự án Veri-Cite, toàn bộ tầng giao diện (`frontend/src/`) được phát triển trên nền tảng ReactJS kết hợp chặt chẽ với **TypeScript** (phiên bản 5.x) nhằm đảm bảo an toàn kiểu dữ liệu tĩnh (Static Type Safety) trong suốt quá trình biên dịch.
+**ReactJS** (phiên bản `18.3.1`) là một thư viện JavaScript mã nguồn mở do Meta (trước đây là Facebook) phát triển và duy trì, chuyên dùng để xây dựng các giao diện người dùng (User Interface – UI) có tính tương tác cao theo mô hình **Ứng dụng trang đơn (Single Page Application – SPA)**. Trong dự án Veri-Cite, toàn bộ tầng giao diện (`frontend/src/`) được phát triển trên nền tảng ReactJS 18 kết hợp chặt chẽ với **TypeScript** (phiên bản `5.6.3`) nhằm đảm bảo an toàn kiểu dữ liệu tĩnh (Static Type Safety) trong suốt quá trình biên dịch (`tsc && vite build`).
 
 Cơ chế hoạt động cốt lõi của ReactJS dựa trên hai nguyên lý kiến trúc quan trọng:
 
-1. **Kiến trúc hướng thành phần (Component-Based Architecture):** Giao diện phức tạp của Veri-Cite được phân rã thành các thành phần độc lập, có khả năng tái sử dụng cao và tự quản lý trạng thái riêng biệt. Ví dụ: thành phần vòng tròn điểm số liêm chính học thuật (`IntegrityRing.tsx`), bảng danh sách trích dẫn có tích hợp bộ lọc đa chiều (`CitationsTable.tsx`), ngăn kéo giải thích chi tiết từng trích dẫn (`CitationDetailDrawer.tsx`), hay hộp thoại theo dõi tiến trình phân tích thời gian thực (`AnalysisProgressModal.tsx`). Mỗi Component nhận dữ liệu đầu vào thông qua đối tượng `props` (được định kiểu chặt chẽ bằng `interface` của TypeScript) và quản lý trạng thái nội tại thông qua các React Hooks (`useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`).
-2. **Cơ chế DOM Ảo (Virtual DOM) và Thuật toán đối sánh (Reconciliation):** Khi người dùng thực hiện các thao tác lọc danh sách hàng trăm trích dẫn theo trạng thái (`VERIFIED`, `SUSPICIOUS`, `HALLUCINATED`, `UNVERIFIABLE`) hoặc khi luồng dữ liệu tiến trình từ máy chủ gửi về liên tục, việc thao tác trực tiếp lên cây DOM thật (Real DOM) của trình duyệt sẽ gây tốn kém tài nguyên và làm giật khung hình. ReactJS giải quyết bài toán này bằng cách duy trì một bản sao nhẹ của DOM trong bộ nhớ gọi là **Virtual DOM**. Mỗi khi trạng thái (`state`) thay đổi, React tạo ra một cây Virtual DOM mới, sử dụng thuật toán *Diffing* để so sánh sự khác biệt giữa cây mới và cây cũ, sau đó chỉ cập nhật (patch) đúng những nút DOM thật có sự thay đổi.
+1. **Kiến trúc hướng thành phần (Component-Based Architecture):** Giao diện phức tạp của Veri-Cite được phân rã thành các thành phần độc lập, có khả năng tái sử dụng cao và tự quản lý trạng thái riêng biệt. Ví dụ: thành phần vòng tròn điểm số liêm chính học thuật (`components/analysis/IntegrityRing.tsx`), bảng danh sách trích dẫn có tích hợp bộ lọc đa chiều (`components/citations/CitationTable.tsx`), ngăn kéo giải thích chi tiết từng trích dẫn (`components/citations/CitationDetailDrawer.tsx`), hay hộp thoại theo dõi tiến trình phân tích thời gian thực (`components/analysis/AnalysisProgressModal.tsx`). Mỗi Component nhận dữ liệu đầu vào thông qua đối tượng `props` (được định kiểu chặt chẽ bằng `interface` của TypeScript) và quản lý trạng thái nội tại thông qua các React Hooks (`useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`).
+2. **Cơ chế DOM Ảo (Virtual DOM) và Thuật toán đối sánh (Reconciliation):** Khi người dùng thực hiện các thao tác lọc danh sách hàng trăm trích dẫn theo trạng thái (`VERIFIED`, `SUSPICIOUS`, `HALLUCINATED`, `METADATA_MISMATCH`, `UNVERIFIABLE`) hoặc khi luồng dữ liệu tiến trình từ máy chủ gửi về liên tục, việc thao tác trực tiếp lên cây DOM thật (Real DOM) của trình duyệt sẽ gây tốn kém tài nguyên và làm giật khung hình. ReactJS giải quyết bài toán này bằng cách duy trì một bản sao nhẹ của DOM trong bộ nhớ gọi là **Virtual DOM**. Mỗi khi trạng thái (`state`) thay đổi, React tạo ra một cây Virtual DOM mới, sử dụng thuật toán *Diffing* để so sánh sự khác biệt giữa cây mới và cây cũ, sau đó chỉ cập nhật (patch) đúng những nút DOM thật có sự thay đổi.
 
 ```mermaid
 flowchart LR
@@ -877,48 +882,49 @@ flowchart LR
     MinimalPatch --> RealDOM["Cập nhật Real DOM<br/>(Vẽ lại giao diện mượt mà)"]
 ```
 
-*Hình 3.1: Cơ chế hoạt động của Virtual DOM trong ReactJS*
+*Hình 3.1: Cơ chế hoạt động của Virtual DOM trong ReactJS 18*
 
-Việc tích hợp **TypeScript** đóng vai trò đặc biệt quan trọng đối với Veri-Cite do cấu trúc dữ liệu trả về từ bộ máy kiểm chứng 4 tầng rất phức tạp. Thông qua tệp định nghĩa kiểu `frontend/src/types/citation.ts` và `frontend/src/services/api.ts`, mọi phản hồi JSON từ Back-end (chứa thông tin văn cảnh câu trích dẫn, siêu dữ liệu CrossRef/OpenAlex, điểm tương đồng ngữ nghĩa SBERT, xác suất NLI và mảng chuỗi lý luận giải thích XAI) đều được kiểm tra kiểu nghiêm ngặt ngay tại thời điểm viết mã, loại bỏ hoàn toàn các lỗi truy cập thuộc tính `undefined` tại thời điểm chạy (Runtime Errors).
+Việc tích hợp **TypeScript** đóng vai trò đặc biệt quan trọng đối với Veri-Cite do cấu trúc dữ liệu trả về từ bộ máy kiểm chứng 4 tầng rất phức tạp. Thông qua hai tệp định nghĩa kiểu `frontend/src/types/index.ts` và `frontend/src/types/admin.ts` cùng tầng dịch vụ `services/api.ts` và `services/adminApi.ts`, mọi phản hồi JSON từ Back-end (chứa thông tin văn cảnh câu trích dẫn, siêu dữ liệu học thuật, điểm tương đồng ngữ nghĩa SBERT, xác suất NLI và lời giải thích XAI) đều được kiểm tra kiểu nghiêm ngặt ngay tại thời điểm biên dịch, loại bỏ các lỗi truy cập thuộc tính `undefined` tại thời điểm chạy (Runtime Errors).
 
 ### 3.1.2 Ưu điểm và nhược điểm của ReactJS
 
 **Ưu điểm:**
 
 - **Hiệu năng hiển thị vượt trội:** Nhờ cơ chế Virtual DOM và khả năng tối ưu hóa kết xuất thông qua `useMemo` / `useCallback`, giao diện Veri-Cite có thể hiển thị và lọc tức thời báo cáo của các bài báo khoa học dài có chứa từ 50 đến trên 150 mục trích dẫn mà không xảy ra độ trễ.
-- **Tính mô-đun hóa và khả năng bảo trì cao:** Việc tách biệt rõ ràng giữa các trang nghiệp vụ người dùng (`DashboardPage`, `AnalysisReport`, `DocumentsPage`, `HistoryPage`, `SettingsPage`) và 9 phân hệ quản trị (`AdminOverview`, `AdminUsers`, `AdminDocuments`, `AdminCitations`, `AdminJobs`, `AdminCache`, `AdminAIModels`, `AdminSettings`, `AdminAuditLog`) giúp hai thành viên trong nhóm phát triển có thể làm việc song song trên các nhánh tính năng độc lập mà không gây xung đột mã nguồn.
-- **Hệ sinh thái phong phú:** Dễ dàng tích hợp với bộ định tuyến `react-router-dom` (v7), bộ biểu tượng vector chuyên nghiệp `lucide-react` và các tiện ích quản lý giao diện Sáng/Tối (Dark/Light Mode).
+- **Tính mô-đun hóa và khả năng bảo trì cao:** Việc tách biệt rõ ràng giữa các trang nghiệp vụ người dùng (`Dashboard.tsx`, `AnalysisReport.tsx`, `Documents.tsx`, `History.tsx`, `Settings.tsx`) và 9 phân hệ quản trị (`AdminDashboard`, `AdminAnalytics`, `AdminUsers`, `AdminUserDetail`, `AdminDocuments`, `AdminReports`, `AdminPipeline`, `AdminAuditLogs`, `AdminSettings`) giúp hai thành viên trong nhóm phát triển có thể làm việc song song trên các nhánh tính năng độc lập mà không gây xung đột mã nguồn.
+- **Hệ sinh thái phong phú:** Dễ dàng tích hợp với bộ định tuyến `react-router-dom` (v6 — `6.28.0`), thư viện biểu đồ `recharts` (`3.10.1`), bộ biểu tượng vector chuyên nghiệp `lucide-react` (`1.16.0`) và ngữ cảnh quản lý giao diện Sáng/Tối (`ThemeContext.tsx`).
 
 **Nhược điểm:**
 
-- **Độ phức tạp trong quản lý trạng thái bất đồng bộ:** Khi kết hợp nhiều luồng sự kiện như tải tệp tin, lắng nghe luồng Server-Sent Events (SSE) và tự động chuyển hướng khi hoàn tất, lập trình viên phải kiểm soát cẩn thận vòng đời của Component (`useEffect` cleanup) để tránh rò rỉ bộ nhớ (Memory Leaks).
-- **Chỉ đảm nhiệm tầng View:** ReactJS không cung cấp sẵn cấu trúc định tuyến hay gọi mạng chuẩn hóa; nhóm phát triển phải tự thiết kế tầng dịch vụ kết nối API (`api.ts`) và quản lý trạng thái xác thực người dùng (`AuthContext.tsx`).
+- **Độ phức tạp trong quản lý trạng thái bất đồng bộ:** Khi kết hợp nhiều luồng sự kiện như tải tệp tin, lắng nghe luồng Server-Sent Events (SSE) kèm cơ chế tự động chuyển về Polling dự phòng và đồng bộ dữ liệu trang quản trị qua hook `useLiveData.ts`, lập trình viên phải kiểm soát cẩn thận vòng đời của Component (`useEffect` cleanup / `AbortController`) để tránh rò rỉ bộ nhớ (Memory Leaks).
+- **Chỉ đảm nhiệm tầng View:** ReactJS không cung cấp sẵn cấu trúc định tuyến hay gọi mạng chuẩn hóa; nhóm phát triển phải tự thiết kế tầng dịch vụ kết nối API (`api.ts`, `adminApi.ts`), luồng SSE quản trị (`adminEvents.ts`) và bộ bảo vệ định tuyến quản trị (`AdminGuard` trong `AdminLayout.tsx`).
 
 ### 3.1.3 Công cụ đóng gói Vite và Hệ thống thiết kế Tailwind CSS
 
-Để khắc phục tình trạng khởi động chậm của các công cụ đóng gói truyền thống dựa trên Webpack, dự án sử dụng **Vite** (phiên bản 7.x) làm công cụ xây dựng (Build Tool) và máy chủ phát triển (Dev Server). Vite tận dụng cơ chế **Native ES Modules (ESM)** sẵn có trên các trình duyệt hiện đại kết hợp với trình biên dịch `esbuild` (được viết bằng ngôn ngữ Go), giúp thời gian khởi chạy máy chủ phát triển ở cổng `5173` giảm xuống dưới 500 mili-giây và hỗ trợ cập nhật mô-đun nóng (**Hot Module Replacement – HMR**) gần như tức thời.
+Để khắc phục tình trạng khởi động chậm của các công cụ đóng gói truyền thống dựa trên Webpack, dự án sử dụng **Vite** (phiên bản `6.0.1`) làm công cụ xây dựng (Build Tool) và máy chủ phát triển (Dev Server). Vite tận dụng cơ chế **Native ES Modules (ESM)** sẵn có trên các trình duyệt hiện đại kết hợp với trình biên dịch `esbuild` (được viết bằng ngôn ngữ Go), giúp thời gian khởi chạy máy chủ phát triển ở cổng `5173` giảm xuống dưới 500 mili-giây và hỗ trợ cập nhật mô-đun nóng (**Hot Module Replacement – HMR**) gần như tức thời.
 
-Về mặt thẩm mỹ giao diện, Veri-Cite áp dụng triết lý thiết kế **"Editorial Academic Precision"** (Sự chính xác học thuật mang phong cách biên tập xuất bản), lấy cảm hứng từ các công cụ năng suất hiện đại như *Linear*, *Vercel* và *Semantic Scholar*. Hệ thống sử dụng **Tailwind CSS** kết hợp với hệ thống biến CSS tùy chỉnh (`CSS Custom Properties`) để hỗ trợ chuyển đổi mượt mà giữa hai chế độ **Dark Mode (Mặc định – Nền tảng Zinc `#09090B`)** và **Light Mode (Nền giấy sáng `#FAFAFA`)**. Các phông chữ được tuyển chọn kỹ lưỡng gồm:
+Về mặt thẩm mỹ giao diện, Veri-Cite áp dụng triết lý thiết kế **"Editorial Academic Precision"** (Sự chính xác học thuật mang phong cách biên tập xuất bản), lấy cảm hứng từ các công cụ năng suất hiện đại như *Linear* và *Vercel*. Hệ thống sử dụng **Tailwind CSS** (`3.4.16`) kết hợp với hệ thống biến CSS tùy chỉnh (`CSS Custom Properties` trong `frontend/src/index.css`) để hỗ trợ chuyển đổi mượt mà giữa hai chế độ **Dark Mode (Mặc định – nền đơn sắc Zinc `--bg-base: #09090B`, bề mặt `--bg-surface: #111113`)** và **Light Mode (nền trắng ấm `--bg-base: #FFFFFF`, bề mặt `--bg-surface: #FAFAFA`)**. Các phông chữ được tải qua Google Fonts gồm:
 
 - **DM Sans:** Phông chữ không chân (Sans-serif) hiện đại, rõ nét cho toàn bộ tiêu đề và văn bản giao diện.
 - **JetBrains Mono:** Phông chữ đơn cách (Monospace) chuyên dụng để hiển thị mã định danh DOI, arXiv ID, số thứ tự trích dẫn `[1]`, điểm số tương đồng ngữ nghĩa (`0.842`), thời gian xử lý (`ms`) và nhật ký hệ thống.
 
-Đặc biệt, để giúp người dùng nhận diện nhanh mức độ tin cậy của từng trích dẫn, hệ thống định nghĩa bộ **Mã màu Trạng thái Ngữ nghĩa (Semantic Status Color Tokens)** nhất quán trên toàn bộ ứng dụng như trình bày tại **Bảng 3.1**.
+Đặc biệt, để giúp người dùng nhận diện nhanh mức độ tin cậy của từng trích dẫn, hệ thống định nghĩa bộ **Mã màu Trạng thái Ngữ nghĩa (Semantic Status Color Tokens)** nhất quán trên toàn bộ ứng dụng (`frontend/src/index.css`) như trình bày tại **Bảng 3.1**.
 
-**Bảng 3.1: Hệ thống mã màu trạng thái ngữ nghĩa (Semantic Status Color Tokens) trên giao diện Veri-Cite**
+**Bảng 3.1: Hệ thống mã màu trạng thái ngữ nghĩa (Semantic Status Color Tokens) trên giao diện Veri-Cite (`index.css`)**
 
-| Trạng thái trích dẫn   | Nhãn hiển thị       | Màu chữ / Biểu tượng (Foreground) | Màu nền huy hiệu (Background) | Màu viền (Border)           | Ý nghĩa học thuật                                                                                                                                                                                        |
-| :------------------------- | :--------------------- | :------------------------------------- | :------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`VERIFIED`**     | Đã xác thực        | `#10B981` (Emerald 500)              | `rgba(16, 185, 129, 0.12)`     | `rgba(16, 185, 129, 0.30)`  | Trích dẫn tồn tại thật, siêu dữ liệu khớp và ngữ cảnh trích dẫn tương đồng cao với Abstract gốc.                                                                                         |
-| **`SUSPICIOUS`**   | Đáng ngờ            | `#F59E0B` (Amber 500)                | `rgba(245, 158, 11, 0.12)`     | `rgba(245, 158, 11, 0.30)`  | Bài báo gốc có tồn tại nhưng sai lệch năm/tác giả, hoặc ngữ cảnh trích dẫn không khớp với nội dung gốc (Cross-context / NLI Contradiction), hoặc là tài liệu mồ côi (`Orphan`). |
-| **`HALLUCINATED`** | Ảo giác / Bịa đặt | `#F43F5E` (Rose 500)                 | `rgba(244, 63, 94, 0.12)`      | `rgba(244, 63, 94, 0.30)`   | Trích dẫn hoàn toàn không tồn tại trên mọi cơ sở dữ liệu học thuật (`Fabricated`) hoặc trích dẫn bóng ma (`Ghost Citation`) trong bài không có ở mục Tài liệu tham khảo.      |
-| **`UNVERIFIABLE`** | Không đủ dữ liệu  | `#71717A` (Zinc 500)                 | `rgba(113, 113, 122, 0.12)`    | `rgba(113, 113, 122, 0.30)` | Nguồn tài liệu là trang web chung (URL), sách in cũ, báo cáo kỹ thuật nội bộ hoặc API học thuật không cung cấp bản tóm tắt (Abstract) để đối chiếu ngữ nghĩa.                     |
+| Trạng thái trích dẫn | Nhãn hiển thị | Màu chữ Dark / Light (`--status-*`) | Màu nền huy hiệu (`Background`) | Màu viền (`Border`) | Ý nghĩa học thuật |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`VERIFIED`** | Đã xác thực | `#4ADE80` / `#16A34A` | `rgba(34, 197, 94, 0.08)` | `rgba(34, 197, 94, 0.18)` | Trích dẫn tồn tại thật, siêu dữ liệu khớp và ngữ cảnh trích dẫn tương đồng đạt ngưỡng với Abstract gốc. |
+| **`SUSPICIOUS`** | Đáng ngờ | `#FBBF24` / `#D97706` | `rgba(245, 158, 11, 0.08)` | `rgba(245, 158, 11, 0.18)` | Bài báo có thật nhưng ngữ cảnh trích dẫn không khớp / mâu thuẫn NLI (Type 3), hoặc là tài liệu mồ côi (`Orphan`). |
+| **`METADATA_MISMATCH`** | Lệch siêu dữ liệu | `#FB923C` / `#EA580C` | `rgba(249, 115, 22, 0.08)` | `rgba(249, 115, 22, 0.18)` | Bài báo gốc tồn tại nhưng sai lệch đáng kể về năm xuất bản, tên tác giả hoặc tiêu đề (Type 2). |
+| **`HALLUCINATED`** | Ảo giác / Bịa đặt | `#F87171` / `#DC2626` | `rgba(239, 68, 68, 0.08)` | `rgba(239, 68, 68, 0.18)` | Trích dẫn bịa đặt (Type 1) hoặc trích dẫn bóng ma (`Ghost Citation`, Type 4) trong thân bài không có ở mục Tài liệu tham khảo. |
+| **`UNVERIFIABLE` / `UNVERIFIED`** | Không khả kiểm / Chưa xác minh | `#71717A` / `#94A3B8` | `rgba(113, 113, 122, 0.08)` | `rgba(113, 113, 122, 0.18)` | Thiếu dữ liệu tra cứu tối thiểu, nguồn ngoài chỉ mục mở hoặc gián đoạn API ngoài. |
 
 ### 3.1.4 Giao thức truyền tải sự kiện thời gian thực Server-Sent Events (SSE)
 
-Quá trình phân tích một bài báo khoa học trải qua 4 tầng xử lý tuần tự (bóc tách PDF, truy vấn các cổng API học thuật bên ngoài, nhúng vector ngữ nghĩa bằng mô hình học sâu và suy diễn luật). Tùy thuộc vào độ dài tài liệu và độ trễ mạng khi gọi CrossRef/Semantic Scholar/OpenAlex, một tác vụ phân tích có thể kéo dài từ vài giây đến vài chục giây. Nếu sử dụng mô hình HTTP Request-Response đồng bộ truyền thống, kết nối dễ bị ngắt do quá thời gian chờ (Timeout) và người dùng chỉ nhìn thấy một biểu tượng xoay vô định mà không biết hệ thống đang thực hiện ở bước nào.
+Quá trình phân tích một bài báo khoa học trải qua 4 tầng xử lý tuần tự (bóc tách PDF, truy vấn các nguồn học thuật, nhúng vector ngữ nghĩa bằng mô hình học sâu và suy diễn luật). Tùy thuộc vào độ dài tài liệu và độ trễ mạng khi gọi các cổng API bên ngoài, một tác vụ phân tích có thể kéo dài từ vài giây đến vài chục giây. Nếu chỉ sử dụng mô hình HTTP Request-Response đồng bộ truyền thống, kết nối dễ bị ngắt do quá thời gian chờ (Timeout) và người dùng không biết hệ thống đang xử lý đến bước nào.
 
-Để giải quyết triệt để vấn đề này, Veri-Cite sử dụng giao thức **Server-Sent Events (SSE)** thông qua chuẩn `text/event-stream` của HTML5 kết hợp với `fetch` API đọc luồng nhị phân (`ReadableStreamDefaultReader`) tại phía trình duyệt. Khác với cơ chế **Short Polling** (trình duyệt phải gửi request hỏi thăm máy chủ liên tục mỗi 1–2 giây gây lãng phí băng thông) hay **WebSockets** (đòi hỏi bắt tay hai chiều phức tạp và khó cấu hình qua các tầng Proxy), SSE thiết lập một kênh truyền HTTP một chiều (Unidirectional) bền vững từ máy chủ xuống trình duyệt.
+Để giải quyết triệt để vấn đề này, Veri-Cite sử dụng giao thức **Server-Sent Events (SSE)** theo chuẩn `text/event-stream` của W3C thông qua `EventSource` phía trình duyệt (kèm xác thực `?token=<jwt>` vì `EventSource` không hỗ trợ header tùy chỉnh, và cơ chế tự động chuyển sang Polling `GET /api/v1/jobs/{job_id}` mỗi `500 ms` khi kết nối SSE bị gián đoạn). Ngoài luồng tiến độ phân tích PDF (`/api/v1/jobs/{job_id}/events`), hệ thống còn vận hành một luồng SSE riêng cho trang Quản trị viên (`/api/v1/admin/events`, `services/adminEvents.ts`) để đẩy sự kiện đồng bộ thời gian thực theo từng chủ đề (`documents`, `users`, `pipeline`, `audit`).
 
 ```mermaid
 sequenceDiagram
@@ -928,30 +934,30 @@ sequenceDiagram
     participant BE as FastAPI Back-end<br/>(JobManager & SSE Endpoint)
     participant Worker as ThreadPool Worker<br/>(4-Tier Pipeline)
 
-    User->>FE: Chọn tệp PDF & Nhấn "Start Verification"
-    FE->>BE: POST /api/v1/upload (Multipart PDF + Citation Style)
-    BE->>BE: Tạo bản ghi Job (job_id, status="pending")
-    BE->>Worker: Đưa tác vụ phân tích vào hàng đợi bất đồng bộ
-    BE-->>FE: Trả về ngay HTTP 200 OK { "job_id": "uuid-..." }
-  
-    FE->>BE: Mở kết nối GET /api/v1/jobs/{job_id}/stream (Accept: text/event-stream)
+    User->>FE: Chọn tệp PDF & Nhấn phân tích
+    FE->>BE: POST /api/v1/documents/upload-async (Multipart PDF + JWT)
+    BE->>BE: Xác thực %PDF- & dung lượng, tạo Job (status="pending")
+    BE->>Worker: Đưa tác vụ phân tích vào ThreadPoolExecutor
+    BE-->>FE: Trả về ngay HTTP 202 Accepted { "job_id", "stream_url", "poll_url" }
+
+    FE->>BE: Mở EventSource GET /api/v1/jobs/{job_id}/events?token=<jwt>
     activate BE
-    Worker->>BE: Cập nhật tiến độ Tầng 1 (20% - Đang bóc tách PDF & Regex)
-    BE-->>FE: SSE Event: data: {"status": "running", "progress": 20, "stage": "tier1_extraction"}
-    FE-->>User: Hiển thị thanh tiến trình 20% & Hoạt ảnh Tầng 1
-  
-    Worker->>BE: Cập nhật tiến độ Tầng 2 (50% - Đang truy vấn CrossRef/OpenAlex)
-    BE-->>FE: SSE Event: data: {"status": "running", "progress": 50, "stage": "tier2_validation"}
-    FE-->>User: Hiển thị thanh tiến trình 50% & Hoạt ảnh Tầng 2
-  
-    Worker->>BE: Cập nhật tiến độ Tầng 3 (80% - Đang chạy Sentence-BERT & NLI)
-    BE-->>FE: SSE Event: data: {"status": "running", "progress": 80, "stage": "tier3_neuro"}
-    FE-->>User: Hiển thị thanh tiến trình 80% & Hoạt ảnh Tầng 3
-  
-    Worker->>BE: Hoàn tất Tầng 4 (100% - Lưu báo cáo vào SQLite)
-    BE-->>FE: SSE Event: data: {"status": "completed", "progress": 100, "doc_id": "doc-..."}
+    Worker->>BE: Bước 1: extract (5% -> 25% — PyMuPDF, Regex & CitationMapper)
+    BE-->>FE: SSE Event: data: {"status": "processing", "step": "extract", "progress": 25}
+    FE-->>User: Hiển thị tiến độ 25% & trạng thái bước Extract
+
+    Worker->>BE: Bước 2: verify (25% -> 60% — Tra cứu 6 nguồn & FuzzyMatcher)
+    BE-->>FE: SSE Event: data: {"status": "processing", "step": "verify", "progress": 60}
+    FE-->>User: Hiển thị tiến độ 60% & trạng thái bước Verify
+
+    Worker->>BE: Bước 3: compare (60% -> 85% — Sentence-BERT & Cross-Encoder NLI)
+    BE-->>FE: SSE Event: data: {"status": "processing", "step": "compare", "progress": 85}
+    FE-->>User: Hiển thị tiến độ 85% & trạng thái bước Compare
+
+    Worker->>BE: Bước 4: report (88% -> 100% — Decision Engine & Lưu SQLite)
+    BE-->>FE: SSE Event: data: {"status": "completed", "step": "report", "progress": 100, "result": {...}}
     deactivate BE
-    FE-->>User: Đóng kết nối SSE & Tự động chuyển sang trang Báo cáo chi tiết
+    FE-->>User: Đóng kết nối SSE & Chuyển sang trang Báo cáo (/reports/:id)
 ```
 
 *Hình 3.2: Cơ chế truyền tải tiến trình phân tích thời gian thực qua giao thức Server-Sent Events (SSE)*
@@ -962,7 +968,7 @@ sequenceDiagram
 
 ### 3.2.1 Ngôn ngữ Python và Framework FastAPI
 
-Toàn bộ hệ thống máy chủ và bộ máy kiểm chứng lõi của Veri-Cite (`backend/app/`) được phát triển bằng ngôn ngữ **Python** (phiên bản 3.10+) trên nền tảng **FastAPI** (phiên bản 0.115.6).
+Toàn bộ hệ thống máy chủ và bộ máy kiểm chứng lõi của Veri-Cite (`backend/main.py` và `backend/app/`) được phát triển bằng ngôn ngữ **Python** (phiên bản `3.11+`) trên nền tảng **FastAPI** (`>= 0.110.0`).
 
 Lý do cốt lõi để nhóm thực hiện lựa chọn Python thay vì Node.js, Java hay C# là vì Python nắm giữ vị thế độc tôn trong hệ sinh thái Khoa học dữ liệu, Xử lý ngôn ngữ tự nhiên (NLP) và Trí tuệ nhân tạo. Việc sử dụng Python cho phép tầng Web API giao tiếp trực tiếp trong cùng một không gian bộ nhớ (In-process) với các thư viện bóc tách tài liệu (`PyMuPDF`) và các mô hình mạng nơ-ron học sâu (`PyTorch`, `sentence-transformers`, `huggingface-hub`) mà không cần phải xây dựng thêm các cầu nối liên tiến trình (IPC) phức tạp.
 
@@ -973,10 +979,10 @@ Lý do cốt lõi để nhóm thực hiện lựa chọn Python thay vì Node.js
 
 Trong Veri-Cite, kiến trúc Back-end được tổ chức phân tầng rõ ràng theo nguyên lý **Separation of Concerns (Phân tách mối quan tâm)**:
 
-- **Tầng Giao diện API (`backend/app/api/v1/endpoints/`):** Chứa các bộ định tuyến (`upload.py`, `reports.py`, `analysis.py`, `jobs.py`, `admin.py`, `auth.py`) chịu trách nhiệm tiếp nhận HTTP Request, kiểm tra quyền truy cập (RBAC) và trả về HTTP Response chuẩn hóa.
-- **Tầng Dịch vụ Điều phối (`backend/app/services/`):** Chứa `DocumentPipelineService` (`pipeline_service.py`) và `JobManager` (`job_manager.py`), đóng vai trò nhạc trưởng điều phối luồng dữ liệu đi qua 4 tầng kiểm chứng và quản lý vòng đời các tác vụ chạy ngầm trên `ThreadPoolExecutor`.
+- **Tầng Giao diện API (`backend/app/api/v1/endpoints/`):** Chứa **6 bộ định tuyến** (`upload.py`, `jobs.py`, `notifications.py`, `reports.py`, `analysis.py`, `admin.py` — trong đó các endpoint xác thực `/auth/*` nằm trong `analysis.py`) chịu trách nhiệm tiếp nhận HTTP Request, kiểm tra quyền truy cập (RBAC) và trả về HTTP Response chuẩn hóa.
+- **Tầng Dịch vụ Điều phối (`backend/app/services/`):** Chứa `DocumentPipelineService` (`pipeline_service.py`), `JobManager` (`job_manager.py`), `pdf_report_generator.py`, `pipeline_health.py`, `runtime_config.py`, `event_bus.py` và `notification_service.py`, đóng vai trò điều phối luồng dữ liệu qua 4 tầng kiểm chứng, quản lý tác vụ nền, kết xuất PDF và cấu hình nóng.
 - **Tầng Mô-đun Nghiệp vụ Lõi (`backend/app/modules/`):** Chứa 4 mô-đun độc lập tương ứng với 4 tầng của kiến trúc Neuro-Symbolic: `parser/`, `validator/`, `neuro_checker/` và `decision_engine/`.
-- **Tầng Lưu trữ Dữ liệu (`backend/app/db/`):** Chứa `DocumentStore` (`document_store.py`) quản lý toàn bộ truy vấn SQL an toàn xuống cơ sở dữ liệu SQLite.
+- **Tầng Lưu trữ Dữ liệu (`backend/app/db/`):** Chứa `DocumentStore` (`document_store.py`), `CacheManager` (`session.py`, `base.py`) và `VNIndexStore` (`vn_index_store.py`) quản lý toàn bộ truy vấn SQL an toàn xuống 3 cơ sở dữ liệu SQLite WAL.
 
 ### 3.2.2 Ưu điểm và nhược điểm của FastAPI
 
@@ -984,7 +990,7 @@ Trong Veri-Cite, kiến trúc Back-end được tổ chức phân tầng rõ rà
 
 - **Hiệu năng tiệm cận NodeJS và Go:** Nhờ kiến trúc bất đồng bộ ASGI, FastAPI xử lý hàng trăm yêu cầu truy vấn báo cáo, lọc danh sách và luồng SSE đồng thời với mức tiêu thụ tài nguyên CPU và RAM rất thấp.
 - **Tự động sinh tài liệu đặc tả OpenAPI:** Mọi đường dẫn API, tham số truy vấn (`Query`), thân yêu cầu (`Body`) và mô hình phản hồi (`response_model`) đều được FastAPI tự động tổng hợp thành giao diện tài liệu tương tác **Swagger UI** (`/docs`) và **ReDoc** (`/redoc`), giúp đồng bộ hóa tuyệt đối giữa quá trình phát triển Back-end và Front-end.
-- **Giảm thiểu lỗi lập trình:** Hệ thống Dependency Injection (`Depends`) tích hợp sẵn của FastAPI giúp việc kiểm tra mã thông báo JWT (`get_current_user`, `require_admin`) trở nên ngắn gọn, nhất quán và tái sử dụng dễ dàng trên hơn 40 endpoints.
+- **Giảm thiểu lỗi lập trình:** Hệ thống Dependency Injection (`Depends`) tích hợp sẵn của FastAPI giúp việc kiểm tra mã thông báo JWT (`get_current_user`, `get_current_admin_user` trong `backend/app/api/deps.py`) trở nên ngắn gọn, nhất quán và tái sử dụng dễ dàng trên toàn bộ 37 endpoints của API v1.
 
 **Nhược điểm:**
 
@@ -992,16 +998,16 @@ Trong Veri-Cite, kiến trúc Back-end được tổ chức phân tầng rõ rà
 
 ### 3.2.3 Pydantic v2 và Máy chủ Uvicorn ASGI
 
-Trong toàn bộ dự án Veri-Cite, các cấu trúc dữ liệu trao đổi giữa các tầng — từ một mục tài liệu tham khảo thô (`ReferenceEntry`), một câu trích dẫn trong bài (`InTextCitation`), kết quả đối sánh siêu dữ liệu (`ValidationResult`), kết quả kiểm tra ngữ nghĩa (`SimilarityResult`), cho đến phán quyết cuối cùng (`CitationDecision`) — đều được định nghĩa bằng các lớp kế thừa từ `pydantic.BaseModel` (trong tệp `backend/app/models/schemas.py`). Khi dữ liệu di chuyển từ Tầng 1 đến Tầng 4 và cuối cùng được lưu trữ dưới dạng chuỗi JSON vào cột `report_json` của cơ sở dữ liệu, Pydantic đảm bảo tính toàn vẹn cấu trúc tuyệt đối.
+Trong toàn bộ dự án Veri-Cite, các cấu trúc dữ liệu trao đổi giữa các tầng — từ một mục tài liệu tham khảo thô (`ReferenceEntry`), một câu trích dẫn trong bài (`InTextCitation`), kết quả đối sánh siêu dữ liệu (`VerificationResult`), kết quả kiểm tra ngữ nghĩa (`SimilarityResult`), cho đến phán quyết cuối cùng (`RuleDecision`, `DocumentVerificationReport`) và DTO phản hồi API (`AnalysisReportResponse`, `AdminUser`, `SystemSettingsResponse`) — đều được định nghĩa bằng các lớp kế thừa từ `pydantic.BaseModel` trong gói `backend/app/schemas/` (`citation.py`, `document.py`, `report.py`, `api_response.py`, `admin.py`). Khi dữ liệu di chuyển từ Tầng 1 đến Tầng 4 và cuối cùng được lưu trữ dưới dạng chuỗi JSON vào cột `report_json` của bảng `reports`, Pydantic đảm bảo tính toàn vẹn cấu trúc tuyệt đối.
 
 Để vận hành ứng dụng FastAPI, hệ thống sử dụng **Uvicorn** làm máy chủ ứng dụng ASGI. Uvicorn đóng vai trò lắng nghe các kết nối TCP/HTTP tại cổng `8000`, chuyển đổi các gói tin HTTP thô thành các thông điệp theo chuẩn giao thức ASGI để chuyển giao cho FastAPI xử lý, đồng thời hỗ trợ cơ chế tự động tải lại mã nguồn (`--reload`) trong môi trường phát triển.
 
 ### 3.2.4 Cơ chế xác thực JWT và Mã hóa mật khẩu Bcrypt
 
-Để bảo vệ tài nguyên hệ thống và phân권 rõ ràng giữa người dùng thông thường (`student`, `lecturer`) với quản trị viên hệ thống (`admin`), Veri-Cite triển khai cơ chế xác thực không trạng thái (**Stateless Authentication**) dựa trên chuẩn **JSON Web Token (JWT – RFC 7519)** kết hợp với thuật toán băm mật khẩu một chiều **Bcrypt**:
+Để bảo vệ tài nguyên hệ thống và phân quyền rõ ràng giữa người dùng thông thường (`student`, `lecturer`) với quản trị viên hệ thống (`admin`), Veri-Cite triển khai cơ chế xác thực không trạng thái (**Stateless Authentication**) dựa trên chuẩn **JSON Web Token (JWT – RFC 7519)** kết hợp với thuật toán băm mật khẩu một chiều **Bcrypt**:
 
-1. **Bảo mật mật khẩu với Bcrypt:** Hệ thống tuyệt đối không lưu trữ mật khẩu dưới dạng văn bản thuần (Plaintext). Khi người dùng đăng ký tài khoản hoặc khi Quản trị viên đặt lại mật khẩu, mật khẩu được đưa qua hàm băm `bcrypt` có kèm chuỗi muối ngẫu nhiên (Random Salt) trước khi lưu vào cột `password_hash` của bảng `users`. Nhờ tính chất tiêu tốn chi phí tính toán có chủ đích (Key Stretching) của Bcrypt, kẻ tấn công không thể sử dụng bảng cầu vồng (Rainbow Tables) hay vét cạn tốc độ cao ngay cả khi tiếp cận được tệp cơ sở dữ liệu.
-2. **Cấp phát và xác thực JWT:** Khi đăng nhập thành công tại endpoint `POST /api/v1/auth/login`, máy chủ tạo ra một chuỗi mã thông báo JWT được ký số bằng thuật toán **HMAC-SHA256 (`HS256`)** với khóa bí mật của máy chủ (`JWT_SECRET_KEY`). Phần tải dữ liệu (`Payload`) của JWT chứa định danh người dùng (`sub: user_id`), địa chỉ email, vai trò (`role`) và thời điểm hết hạn (`exp`). Trong các yêu cầu tiếp theo, trình duyệt đính kèm chuỗi này vào tiêu đề HTTP `Authorization: Bearer <token>`. Middleware bảo mật của FastAPI sẽ giải mã, kiểm tra chữ ký số, kiểm tra thời hạn hiệu lực và đối chiếu trạng thái hoạt động (`is_active = 1`) của tài khoản trong cơ sở dữ liệu trước khi cho phép thực thi nghiệp vụ.
+1. **Bảo mật mật khẩu với Bcrypt:** Hệ thống tuyệt đối không lưu trữ mật khẩu dưới dạng văn bản thuần (Plaintext). Khi người dùng đăng ký tài khoản hoặc khi Quản trị viên đặt lại mật khẩu, mật khẩu được đưa qua hàm băm `bcrypt` có kèm chuỗi muối ngẫu nhiên (Random Salt) trước khi lưu vào cột `hashed_password` của bảng `users`. Nhờ tính chất tiêu tốn chi phí tính toán có chủ đích (Key Stretching) của Bcrypt, kẻ tấn công không thể sử dụng bảng cầu vồng (Rainbow Tables) hay vét cạn tốc độ cao ngay cả khi tiếp cận được tệp cơ sở dữ liệu.
+2. **Cấp phát và xác thực JWT:** Khi đăng nhập thành công tại endpoint `POST /api/v1/auth/login`, máy chủ tạo ra một chuỗi mã thông báo JWT được ký số bằng thuật toán **HMAC-SHA256 (`HS256`)** với khóa bí mật của máy chủ (`JWT_SECRET_KEY`) và thời hạn hiệu lực đọc từ `system_settings.security.jwtExpireMinutes` (mặc định `1440` phút = 24 giờ). Phần tải dữ liệu (`Payload`) của JWT chứa định danh người dùng (`sub: user_id`), địa chỉ email, vai trò (`role`) và thời điểm hết hạn (`exp`). Trong các yêu cầu tiếp theo, trình duyệt đính kèm chuỗi này vào tiêu đề HTTP `Authorization: Bearer <token>` (hoặc tham số `?token=` riêng cho luồng `EventSource` SSE). Dependency bảo mật của FastAPI sẽ giải mã, kiểm tra chữ ký số, kiểm tra thời hạn hiệu lực và đối chiếu trạng thái hoạt động (`status != 'locked'`) của tài khoản trong cơ sở dữ liệu trước khi cho phép thực thi nghiệp vụ. Khi khởi động với `DEBUG=False`, `backend/main.py` còn tự động ghi cảnh báo nếu máy chủ vẫn sử dụng khóa phát triển mặc định.
 
 ---
 
@@ -1047,13 +1053,13 @@ $$
 S_{\text{token}}(T_A, T_B) = \frac{|T_A \cap T_B|}{|T_A \cup T_B|}
 $$
 
-- **Điểm khớp tổng hợp có trọng số ($S_{\text{meta}}$):** Kết hợp độ tương đồng tiêu đề, độ khớp họ tác giả đầu tiên ($S_{\text{author}} \in [0, 1]$) và độ khớp năm xuất bản ($S_{\text{year}} \in \{0, 0.5, 1.0\}$ với dung sai $\pm 1$ năm để tính đến sự chênh lệch giữa bản Preprint/Online First và bản Journal chính thức):
+- **Điểm khớp tổng hợp có trọng số ($S_{\text{meta}}$):** Kết hợp độ tương đồng tiêu đề, độ khớp danh sách tác giả ($S_{\text{author}} \in [0, 1]$) và độ khớp năm xuất bản ($S_{\text{year}} \in \{0.0, 0.8, 1.0\}$ với dung sai $\pm 1$ năm cho bản Preprint/Online First; gán giá trị trung tính `0.5` khi thiếu năm):
 
 $$
-S_{\text{meta}} = w_{\text{title}} \cdot \max\left(S_{\text{edit}}, S_{\text{token}}\right) + w_{\text{author}} \cdot S_{\text{author}} + w_{\text{year}} \cdot S_{\text{year}}
+S_{\text{meta}} = w_{\text{title}} \cdot S_{\text{title}} + w_{\text{author}} \cdot S_{\text{author}} + w_{\text{year}} \cdot S_{\text{year}}
 $$
 
-Trong đó bộ trọng số chuẩn của hệ thống được thiết lập là $w_{\text{title}} = 0.65$, $w_{\text{author}} = 0.20$ và $w_{\text{year}} = 0.15$.
+Trong đó bộ trọng số chuẩn cài đặt trong `FuzzyMatcher.compare_metadata()` là $w_{\text{title}} = 0.55$, $w_{\text{author}} = 0.30$ và $w_{\text{year}} = 0.15$.
 
 ### 3.3.3 Mô hình ngôn ngữ Sentence-BERT (Đơn ngữ & Đa ngôn ngữ)
 
@@ -1135,10 +1141,11 @@ Mỗi khi một luật biểu tượng được kích hoạt, mô-đun `Explanat
 
 ### 3.4.1 Hệ quản trị cơ sở dữ liệu nhúng SQLite với chế độ WAL
 
-Thay vì sử dụng các hệ quản trị cơ sở dữ liệu khách – chủ (Client-Server RDBMS) cồng kềnh đòi hỏi phải cài đặt và vận hành một tiến trình dịch vụ riêng biệt như MySQL hay PostgreSQL, Veri-Cite lựa chọn **SQLite 3** làm hệ quản trị cơ sở dữ liệu quan hệ cho cả hai kho lưu trữ của hệ thống:
+Thay vì sử dụng các hệ quản trị cơ sở dữ liệu khách – chủ (Client-Server RDBMS) cồng kềnh đòi hỏi phải cài đặt và vận hành một tiến trình dịch vụ riêng biệt như MySQL hay PostgreSQL, Veri-Cite lựa chọn **SQLite 3** làm hệ quản trị cơ sở dữ liệu quan hệ cho cả **3 kho lưu trữ** của hệ thống trong thư mục `backend/data/`:
 
 1. **`documents.db` (`backend/data/documents.db`):** Lưu trữ 8 bảng dữ liệu nghiệp vụ chính của ứng dụng (`users`, `documents`, `reports`, `jobs`, `citation_overrides`, `system_settings`, `audit_logs`, `notifications`).
-2. **`api_cache.db` (`backend/data/api_cache.db`):** Lưu trữ bảng bộ nhớ đệm `api_cache` phục vụ Tầng 2, lưu lại kết quả truy vấn siêu dữ liệu từ CrossRef, Semantic Scholar và OpenAlex theo khóa băm SHA-256 với thời gian sống mặc định `CACHE_TTL_DAYS = 30`.
+2. **`api_cache.db` (`backend/data/api_cache.db`):** Lưu trữ bảng bộ nhớ đệm `api_cache` phục vụ Tầng 2, lưu lại kết quả truy vấn siêu dữ liệu từ các nguồn API quốc tế theo khóa băm SHA-256 với thời gian sống mặc định `CACHE_TTL_DAYS = 30`.
+3. **`vn_index.db` (`backend/data/vn_index.db`):** Lưu trữ chỉ mục cục bộ siêu dữ liệu học thuật tiếng Việt (`VNIndexStore`) thu hoạch qua giao thức **OAI-PMH 2.0** từ VJOL, Tạp chí Khoa học ĐH Cần Thơ (`ctu_js`) và Tạp chí Khoa học ĐH Mở TP.HCM (`ou_js`), gồm 2 bảng thường (`vn_papers`, `harvest_state`) và 1 bảng ảo **SQLite FTS5 (`vn_papers_fts`, bộ tách từ `unicode61`)** đạt tốc độ tìm kiếm toàn văn không dấu trung bình dưới `2 ms`.
 
 Để khắc phục hạn chế khóa toàn bộ tệp cơ sở dữ liệu khi ghi (Database Locked) của SQLite truyền thống trong môi trường đa luồng (khi các luồng `ThreadPoolExecutor` ghi tiến độ Job đồng thời với việc người dùng truy vấn báo cáo), Veri-Cite kích hoạt chế độ **Write-Ahead Logging (`PRAGMA journal_mode=WAL;`)** cùng với bộ đếm thời gian chờ bận (`PRAGMA busy_timeout=5000;`). Trong chế độ WAL, các thao tác ghi dữ liệu mới được nối trực tiếp vào một tệp nhật ký riêng (`-wal`), cho phép **nhiều luồng đọc (Readers) và luồng ghi (Writer) hoạt động song song** mà không chặn lẫn nhau.
 
@@ -1158,32 +1165,34 @@ Thay vì sử dụng các hệ quản trị cơ sở dữ liệu khách – ch�
 
 ## 3.5 Hệ sinh thái API Học thuật Mở và Công cụ Tài liệu hóa API
 
-### 3.5.1 CrossRef REST API, Semantic Scholar Graph API và OpenAlex API
+### 3.5.1 Hệ sinh thái 6 nguồn học thuật mở (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE và VJOL OAI-PMH FTS5)
 
-Để xác thực tính tồn tại thực tế của các tài liệu tham khảo mà không phụ thuộc vào các cơ sở dữ liệu thương mại đóng phí đắt đỏ (như Scopus hay Web of Science API), Tầng 2 của Veri-Cite tích hợp **3 cổng dữ liệu học thuật mở lớn nhất thế giới** theo cơ chế **Tra cứu Thác nước (Cascading Fallback Lookup)**. Đặc điểm kỹ thuật của 3 nguồn dữ liệu này được tổng hợp tại **Bảng 3.2**.
+Để xác thực tính tồn tại thực tế của các tài liệu tham khảo (cả tiếng Anh lẫn tiếng Việt) mà không phụ thuộc vào các cơ sở dữ liệu thương mại đóng phí đắt đỏ (như Scopus hay Web of Science API), Tầng 2 của Veri-Cite tích hợp **6 nguồn học thuật mở** theo cơ chế **Tra cứu Thác nước Định tuyến theo Ngôn ngữ và DOI (*Language & DOI-Aware Cascading Lookup*)**. Đặc điểm kỹ thuật của 6 nguồn dữ liệu này được tổng hợp tại **Bảng 3.2**.
 
-**Bảng 3.2: So sánh đặc điểm kỹ thuật và vai trò của 3 cổng API học thuật mở trong Veri-Cite**
+**Bảng 3.2: So sánh đặc điểm kỹ thuật và vai trò của 6 nguồn học thuật mở trong Veri-Cite**
 
-| Tiêu chí                                        | CrossRef REST API (Ưu tiên 1)                                                                                                                  | Semantic Scholar Graph API (Ưu tiên 2)                                                                                             | OpenAlex API (Ưu tiên 3)                                                                                                                                                      |
-| :------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Đơn vị vận hành**                    | Tổ chức đăng ký DOI quốc tế CrossRef                                                                                                      | Viện Trí tuệ Nhân tạo Allen (AI2)                                                                                               | Tổ chức phi lợi nhuận OurResearch                                                                                                                                           |
-| **Quy mô dữ liệu**                       | Hơn 150 triệu bản ghi siêu dữ liệu có gắn mã định danh DOI chính thức.                                                              | Hơn 214 triệu bài báo khoa học, cực mạnh về Khoa học Máy tính, AI và Y sinh.                                             | Hơn 250 triệu công trình khoa học đa ngành (kế thừa Microsoft Academic Graph).                                                                                         |
-| **Điểm mạnh cốt lõi trong Veri-Cite**  | Nguồn chân lý (Ground Truth) chuẩn xác nhất để xác thực mã DOI, tên tạp chí, nhà xuất bản và năm ấn hành.                   | Cung cấp văn bản tóm tắt (**Abstract**) đầy đủ và sạch nhất cho các bài báo arXiv, IEEE, ACM phục vụ Tầng 3. | Độ phủ đa ngành rộng; lưu trữ Abstract dưới dạng **Chỉ mục đảo (`abstract_inverted_index`)** giúp khôi phục tóm tắt khi 2 nguồn đầu bị khuyết. |
-| **Cơ chế tối ưu hóa trong hệ thống** | Sử dụng **Polite Pool** (đính kèm tham số `mailto` trong Header `User-Agent`) để được phân luồng máy chủ tốc độ cao. | Truy vấn chính xác các trường `title,authors,year,abstract,externalIds` để giảm kích thước gói tin phản hồi.        | Thuật toán tái tạo văn bản tuần tự từ cấu trúc từ điển `{word: [positions]}` của `abstract_inverted_index`.                                                  |
+| Nguồn dữ liệu | Loại / Đơn vị vận hành | Quy mô & Điểm mạnh cốt lõi trong Veri-Cite | Cơ chế tối ưu hóa & Thứ tự định tuyến |
+| :--- | :--- | :--- | :--- |
+| **1. `VJOL_LOCAL` (`vn_index.db`)** | Chỉ mục cục bộ SQLite FTS5 (OAI-PMH 2.0: VJOL, CTU, HCMCOU) | Tra cứu siêu dữ liệu tạp chí khoa học Việt Nam hoàn toàn cục bộ, độ trễ `< 2 ms`, không phụ thuộc mạng ngoài. | Ưu tiên **số 1** khi nguồn có DOI hoặc phát hiện văn bản Tiếng Việt; bỏ qua `api_cache` để luôn đọc trực tiếp index mới nhất. |
+| **2. CrossRef REST API** | Tổ chức đăng ký DOI quốc tế CrossRef | Hơn 150 triệu bản ghi DOI chính thức; chuẩn xác nhất để xác thực DOI, tên tạp chí, nhà xuất bản và năm ấn hành. | Ưu tiên **số 1** cho tiếng Anh / **số 2** cho DOI; sử dụng **Polite Pool** (`mailto`) để nâng hạn mức (`5 req/s`). |
+| **3. OpenAlex API** | Tổ chức phi lợi nhuận OurResearch | Hơn 250 triệu công trình đa ngành (kế thừa Microsoft Academic Graph); cung cấp Abstract qua chỉ mục đảo `abstract_inverted_index`. | Ưu tiên **số 2** cho tiếng Anh & tiếng Việt (sau `VJOL_LOCAL`), tốc độ cao (`10 req/s`), tái tạo Abstract làm nguồn bổ sung quan trọng. |
+| **4. Semantic Scholar Graph API** | Viện Trí tuệ Nhân tạo Allen (AI2) | Hơn 214 triệu bài báo khoa học, rất mạnh về Khoa học Máy tính/AI và cung cấp Abstract sạch cho arXiv/IEEE/ACM. | Làm nguồn kiểm chứng & bổ sung Abstract (`Abstract Enrichment`) khi CrossRef/OpenAlex khuyết tóm tắt (`0.9 req/s` công khai, `10 req/s` khi có API key). |
+| **5. DOAJ Open Access API** | Directory of Open Access Journals | Danh mục các tạp chí truy cập mở bình duyệt quốc tế và khu vực (bao gồm nhiều tạp chí Việt Nam đăng ký truy cập mở). | Bật mặc định (`ENABLE_DOAJ=true`, `2 req/s`), tăng độ phủ cho các bài báo mở ngoài nhóm nhà xuất bản lớn. |
+| **6. CORE API v3** | Open University & Jisc (UK) | Tổng hợp hàng trăm triệu bài báo truy cập mở từ các kho số đại học trên toàn cầu. | Tự động kích hoạt khi cấu hình `CORE_API_KEY` (`ENABLE_CORE=true`, `1 req/s`), hỗ trợ làm giàu Abstract. |
 
 ### 3.5.2 Google AI Studio Gemini API
 
-Bên cạnh các mô hình chạy cục bộ trên CPU (`Sentence-BERT` và `Cross-Encoder NLI`), hệ thống Veri-Cite còn tích hợp khả năng kết nối mở rộng với dịch vụ **Google Gemini API** (thông qua khóa cấu hình `GEMINI_API_KEY` trong tệp `.env` hoặc bảng điều khiển Admin). Việc chuyển đổi sang kiến trúc hỗ trợ Gemini API giúp hệ thống có thêm tùy chọn suy luận ngữ nghĩa nâng cao cho các ngữ cảnh học thuật phức tạp hoặc đa ngôn ngữ dài, đồng thời quản trị viên có thể giám sát trạng thái kết nối và cấu hình khóa API trực tiếp trên giao diện `AdminSettings` mà không cần khởi động lại máy chủ.
+Để tuân thủ tuyệt đối nguyên tắc **Zero Claim Leakage** (không bao giờ gửi câu văn bài tiểu luận của sinh viên ra LLM đám mây trong lúc chấm bài), mô hình **Google Gemini API** (cấu hình qua `GEMINI_API_KEY` và `GEMINI_MODEL=gemini-2.5-flash` trong `backend/.env`) **không được gọi trong luồng kiểm chứng trực tuyến (runtime pipeline)**. Thay vào đó, Gemini API được sử dụng chuyên biệt trong **hạ tầng nghiên cứu và đánh giá ngoại tuyến** gồm: (1) công cụ hỗ trợ tổng hợp và kiểm tra tập dữ liệu đối chuẩn (`benchmarks/scripts/make_ground_truth.py`); và (2) kịch bản đánh giá đường cơ sở Zero-Shot LLM (`benchmarks/paper_eval/paper_llm_baseline.py`) nhằm đối chứng định lượng năng lực phát hiện ảo giác trích dẫn giữa mô hình ngôn ngữ lớn thuần túy với kiến trúc Neuro-Symbolic 4 tầng của Veri-Cite.
 
 ### 3.5.3 Swagger và Giao diện tài liệu tương tác Swagger UI
 
 Trong quá trình phát triển song song giữa hai thành viên phụ trách Back-end Engine và Front-end UI/Admin, việc thống nhất hợp đồng giao tiếp dữ liệu (API Contract) là yếu tố sống còn. Dự án sử dụng bộ công cụ **Swagger (OpenAPI Specification v3.1)** được tích hợp tự động bên trong FastAPI.
 
-Khi máy chủ Back-end khởi chạy tại địa chỉ `http://localhost:8000/docs`, **Swagger UI** đọc tệp cấu hình `/openapi.json` do FastAPI sinh ra từ các mô hình Pydantic để dựng lên một cổng tài liệu trực quan trên trình duyệt. Tại đây, lập trình viên có thể xem danh sách toàn bộ các nhóm API (`upload`, `analysis`, `reports`, `jobs`, `auth`, `admin`), kiểm tra cấu trúc JSON mẫu của từng Request/Response và thực thi thử nghiệm (Try it out) các lời gọi API có đính kèm JWT Bearer Token ngay trên giao diện web.
+Khi máy chủ Back-end khởi chạy tại địa chỉ `http://localhost:8000/docs`, **Swagger UI** đọc tệp cấu hình `/openapi.json` do FastAPI sinh ra từ các mô hình Pydantic trong `backend/app/schemas/` để dựng lên một cổng tài liệu trực quan trên trình duyệt. Tại đây, lập trình viên có thể xem danh sách toàn bộ 6 nhóm router API (`upload`, `jobs`, `notifications`, `reports`, `analysis`, `admin`), kiểm tra cấu trúc JSON mẫu của từng Request/Response và thực thi thử nghiệm (Try it out) các lời gọi API có đính kèm JWT Bearer Token ngay trên giao diện web.
 
 ```mermaid
 flowchart LR
-    Code["Mã nguồn FastAPI & Pydantic Schemas<br/>(backend/app/api/v1/ & models/schemas.py)"] --> OpenAPIGen["Bộ sinh đặc tả tự động của FastAPI<br/>(Tạo tệp /openapi.json chuẩn v3.1)"]
+    Code["Mã nguồn FastAPI & Pydantic Schemas<br/>(backend/app/api/v1/ & app/schemas/)"] --> OpenAPIGen["Bộ sinh đặc tả tự động của FastAPI<br/>(Tạo tệp /openapi.json chuẩn v3.1)"]
     OpenAPIGen --> SwaggerUI["Giao diện tương tác Swagger UI<br/>(http://localhost:8000/docs)"]
     OpenAPIGen --> ReDoc["Tài liệu tra cứu ReDoc<br/>(http://localhost:8000/redoc)"]
     SwaggerUI --> DevTest["Kiểm thử trực tiếp API, Xác thực JWT<br/>& Đồng bộ kiểu dữ liệu với TypeScript"]
@@ -1196,11 +1205,11 @@ flowchart LR
 **Ưu điểm:**
 
 - **Tài liệu luôn đồng bộ 100% với mã nguồn (Living Documentation):** Khác với việc viết tài liệu API thủ công trên Word hay Postman dễ bị lỗi thời khi mã nguồn thay đổi, mọi chỉnh sửa trong lớp `BaseModel` của Pydantic đều được cập nhật tức thì lên Swagger UI.
-- **Tăng tốc độ kiểm thử tích hợp:** Cho phép kiểm thử độc lập từng tầng của Pipeline (ví dụ: chỉ gọi riêng endpoint kiểm thử Tầng 1 `/api/v1/analysis/parse` hoặc Tầng 2 `/api/v1/analysis/validate`) ngay cả khi giao diện Front-end chưa hoàn thiện.
+- **Tăng tốc độ kiểm thử tích hợp:** Cho phép kiểm thử trực tiếp các điểm cuối xác thực JWT, tải tệp PDF đồng bộ/bất đồng bộ, kiểm tra sức khỏe pipeline (`/api/v1/health/pipeline`) và các endpoint quản trị ngay trên trình duyệt.
 
 **Nhược điểm:**
 
-- **Hạn chế khi biểu diễn luồng sự kiện liên tục:** Swagger UI được thiết kế tối ưu cho các lời gọi RESTful Request/Response tiêu chuẩn, nhưng chưa hỗ trợ tốt việc hiển thị trực quan từng gói sự kiện thời gian thực trả về qua giao thức `text/event-stream` (SSE) của endpoint `/api/v1/jobs/{job_id}/stream`.
+- **Hạn chế khi biểu diễn luồng sự kiện liên tục:** Swagger UI được thiết kế tối ưu cho các lời gọi RESTful Request/Response tiêu chuẩn, nhưng chưa hỗ trợ tốt việc hiển thị trực quan từng gói sự kiện thời gian thực trả về qua giao thức `text/event-stream` (SSE) của endpoint `/api/v1/jobs/{job_id}/events` và `/api/v1/admin/events`.
 
 ---
 
@@ -1214,20 +1223,20 @@ Chương này trình bày chi tiết bản thiết kế kỹ thuật toàn diệ
 
 Hệ thống **Veri-Cite** được thiết kế theo mô hình kiến trúc **Client – Server đa tầng kết hợp Đường ống xử lý bất đồng bộ hướng sự kiện (Asynchronous Event-Driven Pipeline Architecture)**. Toàn bộ hệ thống được chia thành 4 khối thành phần độc lập nhưng giao tiếp chặt chẽ thông qua các hợp đồng dữ liệu chuẩn hóa:
 
-1. **Khối Giao diện Người dùng và Quản trị (Presentation Layer – ReactJS 19 SPA):**
+1. **Khối Giao diện Người dùng và Quản trị (Presentation Layer – ReactJS 18 SPA):**
    Chạy trên trình duyệt web của người dùng, được chia thành hai không gian làm việc tách biệt theo quyền hạn:
-   - *Không gian Người dùng Học thuật (`Student` / `Lecturer`):* Cung cấp bảng điều khiển tải tệp PDF, hộp thoại theo dõi tiến trình phân tích thời gian thực qua giao thức SSE (`AnalysisProgressModal`), giao diện báo cáo kiểm định tương tác (`AnalysisReport`, `IntegrityRing`, `CitationsTable`, `CitationDetailDrawer`), kho quản lý tài liệu cá nhân (`DocumentsPage`), lịch sử kiểm chứng (`HistoryPage`) và trang thiết lập cấu hình cá nhân (`SettingsPage`).
-   - *Không gian Quản trị Hệ thống (`Admin Panel` gồm 9 phân hệ):* Cung cấp trung tâm giám sát toàn diện từ thống kê tổng quan (`AdminOverview`), quản lý tài khoản & RBAC (`AdminUsers`), kiểm duyệt tài liệu (`AdminDocuments`), ghi đè phán quyết trích dẫn (`AdminCitations`), giám sát tiến trình & hàng đợi (`AdminJobs`), quản lý bộ nhớ đệm API (`AdminCache`), kiểm tra sức khỏe mô hình AI (`AdminAIModels`), cấu hình ngưỡng hệ thống thời gian thực (`AdminSettings`) cho đến tra cứu nhật ký kiểm toán (`AdminAuditLog`).
+   - *Không gian Người dùng Học thuật (`Student` / `Lecturer`):* Cung cấp bảng điều khiển tải tệp PDF (`Dashboard.tsx`, `FileUpload.tsx`), hộp thoại theo dõi tiến trình phân tích thời gian thực qua giao thức SSE (`AnalysisProgressModal.tsx`), giao diện báo cáo kiểm định tương tác (`AnalysisReport.tsx`, `IntegrityRing.tsx`, `CitationTable.tsx`, `CitationDetailDrawer.tsx`), kho quản lý tài liệu cá nhân (`Documents.tsx`), lịch sử kiểm chứng (`History.tsx`) và trang thiết lập cá nhân (`Settings.tsx`).
+   - *Không gian Quản trị Hệ thống (`Admin Panel` gồm 9 phân hệ):* Cung cấp trung tâm giám sát toàn diện gồm tổng quan KPI (`AdminDashboard`), phân tích thống kê (`AdminAnalytics`), quản lý tài khoản & RBAC (`AdminUsers`), hồ sơ chi tiết người dùng (`AdminUserDetail`), quản lý tài liệu toàn hệ thống (`AdminDocuments`), rà soát & ghi đè phán quyết trích dẫn (`AdminReports`), giám sát sức khỏe Pipeline, 6 nguồn học thuật, bộ nhớ đệm & hàng đợi tác vụ (`AdminPipeline`), nhật ký kiểm toán bảo mật (`AdminAuditLogs`) và cấu hình ngưỡng hệ thống thời gian thực (`AdminSettings`).
 2. **Khối Cổng Giao tiếp API và Điều phối Tác vụ (API Gateway & Orchestration Layer – FastAPI):**
-   Đóng vai trò điểm tiếp nhận duy nhất tại cổng `8000`. Khối này bao gồm Middleware kiểm soát CORS, bộ xác thực JWT (`get_current_user`, `require_admin`), các nhóm RESTful API v1 và bộ quản lý tác vụ ngầm `JobManager` vận hành trên `ThreadPoolExecutor` kết hợp bộ phát luồng sự kiện `StreamingResponse` (SSE).
+   Đóng vai trò điểm tiếp nhận duy nhất tại cổng `8000` (`backend/main.py`). Khối này bao gồm Middleware kiểm soát CORS và nén GZip, bộ xác thực JWT (`get_current_user`, `get_current_admin_user` trong `deps.py`), 6 nhóm router RESTful API v1 (`37` endpoints) và bộ quản lý tác vụ ngầm `JobManager` vận hành trên `ThreadPoolExecutor` kết hợp bộ phát luồng sự kiện `StreamingResponse` (SSE) cho cả người dùng (`/jobs/{job_id}/events`) và quản trị viên (`/admin/events`).
 3. **Khối Lõi Kiểm chứng 4 Tầng Neuro-Symbolic (Core 4-Tier Verification Engine):**
    Do dịch vụ `DocumentPipelineService` điều phối, thực thi tuần tự qua 4 tầng chuyên biệt:
    - **Tầng 1 – Parser & Structural Mapper (`parser/`):** Bóc tách văn bản PDF bằng PyMuPDF, phân tích danh mục tài liệu tham khảo (`ReferenceListParser`), bóc tách câu trích dẫn trong bài (`InTextParser`) và ánh xạ song phương (`CitationMapper`).
-   - **Tầng 2 – Multi-Source Metadata Validator (`validator/`):** Truy vấn thác nước đa luồng tới CrossRef, Semantic Scholar và OpenAlex thông qua `VerificationService`, đối sánh mờ siêu dữ liệu bằng `FuzzyMatcher` và lưu vết bộ nhớ đệm qua `CacheManager`.
+   - **Tầng 2 – Multi-Source Metadata Validator (`validator/`):** Truy vấn thác nước định tuyến ngôn ngữ/DOI đa luồng tới 6 nguồn học thuật mở (`VJOL_LOCAL` FTS5, CrossRef, OpenAlex, DOAJ, CORE, Semantic Scholar) thông qua `VerificationService`, đối sánh mờ siêu dữ liệu bằng `FuzzyMatcher` và lưu vết bộ nhớ đệm qua `CacheManager` (`db/session.py`).
    - **Tầng 3 – Neuro-Semantic & NLI Checker (`neuro_checker/`):** Định tuyến ngôn ngữ tự động (Việt/Anh), nhúng vector ngữ nghĩa 384 chiều bằng mô hình kép `Sentence-BERT`, tính tương đồng Cosine phân mảnh câu (`SimilarityChecker`) và suy diễn quan hệ logic 3 lớp bằng `Cross-Encoder NLI` (`NLIChecker`).
-   - **Tầng 4 – Neuro-Symbolic Decision & XAI Engine (`decision_engine/`):** Áp dụng tập 8 luật ưu tiên (`NeuroSymbolicRuleEngine`), tính toán điểm liêm chính học thuật có trần phạt (`ScoreCalculator`), sinh chuỗi giải thích minh bạch (`ExplanationGenerator`) và kết xuất tệp báo cáo PDF tiếng Việt (`pdf_report_generator`).
+   - **Tầng 4 – Neuro-Symbolic Decision & XAI Engine (`decision_engine/` & `services/pdf_report_generator.py`):** Áp dụng tập 8 luật ưu tiên (`NeuroSymbolicRuleEngine`), tính toán điểm liêm chính học thuật có trần phạt (`ScoreCalculator`), sinh chuỗi giải thích minh bạch (`ExplanationGenerator`) và kết xuất tệp báo cáo PDF tiếng Việt bằng `PyMuPDF` (`pdf_report_generator.py`).
 4. **Khối Lưu trữ Bền vững và Tích hợp Dịch vụ Ngoài (Persistence & External Integration Layer):**
-   Bao gồm cơ sở dữ liệu nghiệp vụ `documents.db` (SQLite WAL), cơ sở dữ liệu đệm siêu dữ liệu `api_cache.db`, kho lưu trữ trọng số mô hình cục bộ HuggingFace Cache và kết nối HTTPS ra 3 cổng dữ liệu học thuật mở quốc tế (CrossRef, Semantic Scholar, OpenAlex).
+   Bao gồm **3 cơ sở dữ liệu SQLite WAL** (`documents.db`, `api_cache.db`, và chỉ mục toàn văn FTS5 tiếng Việt `vn_index.db`), kho lưu trữ trọng số mô hình cục bộ HuggingFace Cache và kết nối HTTPS ra các cổng dữ liệu học thuật mở quốc tế (CrossRef, OpenAlex, Semantic Scholar, DOAJ, CORE) cùng các kho OAI-PMH Việt Nam (VJOL, CTU, HCMCOU).
 
 ---
 
@@ -1237,54 +1246,55 @@ Kiến trúc tổng thể của hệ thống Veri-Cite và mối liên kết gi�
 
 ```mermaid
 flowchart TB
-    subgraph ClientLayer["TẦNG GIAO DIỆN (REACT 19 + TYPESCRIPT + VITE + TAILWIND CSS)"]
+    subgraph ClientLayer["TẦNG GIAO DIỆN (REACT 18 + TYPESCRIPT + VITE 6 + TAILWIND CSS)"]
         UserUI["Giao diện Người dùng Học thuật<br/>(Dashboard, Upload, Report, XAI Drawer, PDF Export)"]
-        AdminUI["Giao diện Quản trị Hệ thống (9 Phân hệ)<br/>(Users, Docs, Citations Override, Jobs, Cache, AI, Settings, Audit)"]
+        AdminUI["Giao diện Quản trị Hệ thống (9 Phân hệ)<br/>(Dashboard, Analytics, Users, UserDetail, Docs, Reports/Override, Pipeline, Audit, Settings)"]
     end
 
     subgraph APILayer["TẦNG ĐIỀU PHỐI & CỔNG GIAO TIẾP (FASTAPI + UVICORN ASGI)"]
-        AuthMW["JWT Auth & RBAC Middleware<br/>(Bcrypt + HS256 Token)"]
-        RESTRouter["RESTful API v1 Endpoints<br/>(/auth, /upload, /reports, /analysis, /admin)"]
-        SSEManager["JobManager & SSE Streamer<br/>(ThreadPoolExecutor + text/event-stream)"]
+        AuthMW["JWT Auth & RBAC Dependencies<br/>(Bcrypt + HS256 Token)"]
+        RESTRouter["RESTful API v1 Endpoints (6 Routers, 37 APIs)<br/>(upload, jobs, notifications, reports, analysis/auth, admin)"]
+        SSEManager["JobManager & EventBus SSE Streamer<br/>(ThreadPoolExecutor + text/event-stream)"]
     end
 
     subgraph EngineLayer["TẦNG LÕI KIỂM CHỨNG 4 TẦNG NEURO-SYMBOLIC (DOCUMENT PIPELINE SERVICE)"]
-        T1["Tầng 1: Parser & Mapper<br/>(PyMuPDF, Regex IEEE/APA, NFD Folding)"]
-        T2["Tầng 2: Metadata Validator<br/>(Cascading Lookup + FuzzyMatcher)"]
+        T1["Tầng 1: Parser & Mapper<br/>(PyMuPDF, Regex IEEE/APA/LNCS, NFD Folding)"]
+        T2["Tầng 2: Metadata Validator<br/>(6-Source Cascading Lookup + FuzzyMatcher)"]
         T3["Tầng 3: Neuro-Semantic & NLI<br/>(Dual SBERT + Cross-Encoder NLI)"]
-        T4["Tầng 4: Decision & XAI Engine<br/>(8 Priority Rules + ScoreCalculator + PDF Gen)"]
+        T4["Tầng 4: Decision, XAI & PDF Service<br/>(8 Priority Rules + ScoreCalculator + PyMuPDF PDF)"]
         T1 --> T2 --> T3 --> T4
     end
 
-    subgraph StorageExternal["TẦNG LƯU TRỮ SQLITE WAL & HỆ SINH THÁI API HỌC THUẬT MỞ"]
+    subgraph StorageExternal["TẦNG LƯU TRỮ SQLITE WAL/FTS5 & HỆ SINH THÁI HỌC THUẬT MỞ"]
         DocDB[("SQLite: documents.db<br/>(8 Bảng nghiệp vụ & Quản trị)")]
         CacheDB[("SQLite: api_cache.db<br/>(SHA-256 Metadata Cache 30 ngày)")]
+        VNDB[("SQLite FTS5: vn_index.db<br/>(OAI-PMH VJOL/CTU/HCMCOU)")]
         HFModels[("HuggingFace Model Cache<br/>(MiniLM-L6, Multilingual-L12, NLI)")]
-        ExtAPIs["Cổng Dữ liệu Học thuật Quốc tế<br/>(CrossRef API, Semantic Scholar, OpenAlex)"]
+        ExtAPIs["Cổng Dữ liệu Học thuật Mở<br/>(CrossRef, OpenAlex, S2, DOAJ, CORE)"]
     end
 
     UserUI & AdminUI <== "REST JSON / SSE Stream" ==> AuthMW
     AuthMW --> RESTRouter & SSEManager
     RESTRouter & SSEManager --> EngineLayer
     RESTRouter <--> DocDB
-    T2 <--> CacheDB
+    T2 <--> CacheDB & VNDB
     T2 <== "HTTPS (Polite Pool)" ==> ExtAPIs
     T3 <--> HFModels
     T4 --> DocDB
 ```
 
-*Hình 4.1: Sơ đồ kiến trúc tổng thể hệ thống Veri-Cite (Client – Server – 4-Tier Pipeline – External APIs)*
+*Hình 4.1: Sơ đồ kiến trúc tổng thể hệ thống Veri-Cite (Client – Server – 4-Tier Pipeline – Storage & External APIs)*
 
 ```mermaid
 flowchart LR
     PDF["Tệp bài báo PDF đầu vào"] --> PyMuPDF["1.1 PyMuPDF Extractor<br/>(Tách Body & References)"]
-    PyMuPDF --> RefParser["1.2 ReferenceListParser<br/>(Trích xuất [1]..[N] / APA)"]
+    PyMuPDF --> RefParser["1.2 ReferenceListParser<br/>(IEEE, APA 7, Natbib, LNCS)"]
     PyMuPDF --> InTextParser["1.3 InTextParser<br/>(Trích xuất câu Claim & Marker)"]
     RefParser & InTextParser --> Mapper["1.4 CitationMapper<br/>(Khớp song phương, bắt Ghost/Orphan)"]
 
-    Mapper --> CacheCheck{"2.1 Tra cứu<br/>api_cache.db?"}
-    CacheCheck -- "Cache Miss" --> CascadeAPI["2.2 Truy vấn thác nước đa luồng<br/>(CrossRef -> S2 -> OpenAlex)"]
-    CascadeAPI --> Fuzzy["2.3 FuzzyMatcher<br/>(Jaro-Winkler + Jaccard + Year ±1)"]
+    Mapper --> CacheCheck{"2.1 Tra cứu vn_index.db<br/>& api_cache.db?"}
+    CacheCheck -- "Cache Miss" --> CascadeAPI["2.2 Truy vấn thác nước 6 nguồn<br/>(VJOL_LOCAL, CrossRef, OpenAlex, DOAJ, CORE, S2)"]
+    CascadeAPI --> Fuzzy["2.3 FuzzyMatcher<br/>(Jaro-Winkler + Jaccard + 0.55/0.30/0.15)"]
     CacheCheck -- "Cache Hit" --> Fuzzy
 
     Fuzzy --> LangRoute{"3.1 Định tuyến<br/>Ngôn ngữ?"}
@@ -1293,7 +1303,7 @@ flowchart LR
     SBERT_EN & SBERT_VI --> ChunkSim["3.3 Chunked Cosine Similarity<br/>& Cross-Encoder NLI"]
 
     ChunkSim --> RuleEngine["4.1 NeuroSymbolicRuleEngine<br/>(Áp dụng 8 Luật ưu tiên RULE_01..07)"]
-    RuleEngine --> Scorer["4.2 ScoreCalculator & XAI<br/>(Điểm 0-100 + Chuỗi giải thích + Báo cáo PDF)"]
+    RuleEngine --> Scorer["4.2 ScoreCalculator, XAI & PDF<br/>(Điểm 0-100 + Chuỗi giải thích + Báo cáo PDF)"]
 ```
 
 *Hình 4.2: Sơ đồ kiến trúc chi tiết luồng dữ liệu qua 4 tầng Neuro-Symbolic*
@@ -1309,9 +1319,9 @@ Hệ thống Veri-Cite phục vụ ba nhóm tác nhân chính với các quyền
 Quản trị viên hệ thống là người chịu trách nhiệm cao nhất về vận hành kỹ thuật, bảo mật tài khoản, duy trì chất lượng kiểm định và tinh chỉnh các tham số trí tuệ nhân tạo của toàn bộ nền tảng Veri-Cite:
 
 - **Quản lý vòng đời người dùng và phân quyền (RBAC):** Xem danh sách người dùng, tìm kiếm và lọc theo vai trò (`admin`, `lecturer`, `student`) hoặc trạng thái hoạt động (`Active` / `Locked`); thay đổi vai trò của người dùng (có cơ chế bảo vệ chống tự hạ quyền của tài khoản Admin cuối cùng); khóa hoặc mở khóa tài khoản vi phạm; đặt lại mật khẩu tạm thời có mã hóa Bcrypt; và xóa tài khoản kèm tùy chọn chuyển giao quyền sở hữu tài liệu sang tài khoản lưu trữ để không làm mất dữ liệu lịch sử.
-- **Kiểm duyệt kho tài liệu và xử lý trích dẫn ngoại lệ (Human-in-the-loop Override):** Giám sát toàn bộ tài liệu được tải lên trên hệ thống, thực hiện xóa hàng loạt các tài liệu lỗi hoặc quá hạn, kích hoạt chạy lại tiến trình phân tích (`Re-verify`). Đặc biệt, khi phát hiện một trích dẫn bị gán nhãn chưa chính xác do đặc thù chuyên ngành hẹp hoặc do dữ liệu từ API bên ngoài bị khuyết, Admin có thể thực hiện nghiệp vụ **Ghi đè phán quyết (`Citation Override`)**, bắt buộc nhập lý do giải trình và hệ thống sẽ tự động tính toán lại Điểm Liêm chính Học thuật (`overall_score`) của bài báo đó.
-- **Giám sát hàng đợi tác vụ, bộ nhớ đệm và sức khỏe mô hình AI:** Theo dõi trực tiếp các tác vụ phân tích đang chạy (`running`) hoặc đang chờ (`pending`), hủy bỏ các tác vụ bị treo; theo dõi tỷ lệ trúng bộ nhớ đệm (`Cache Hit Rate`) và dọn dẹp các bản ghi `api_cache` hết hạn; kiểm tra trạng thái nạp trong RAM và thực hiện chạy thử (Benchmark Latency) cho 3 mô hình học sâu.
-- **Cấu hình tham số hệ thống thời gian thực và Kiểm toán bảo mật:** Điều chỉnh nóng (Hot-reconfigure) các ngưỡng quyết định như `SIMILARITY_THRESHOLD`, `SIMILARITY_HIGH_THRESHOLD`, `YEAR_TOLERANCE`, số luồng `MAX_WORKERS`, thời gian sống của Cache và khóa `GEMINI_API_KEY`. Mọi thao tác quản trị đều được ghi vết bất biến vào bảng `audit_logs`.
+- **Kiểm duyệt kho tài liệu và xử lý trích dẫn ngoại lệ (Human-in-the-loop Override):** Giám sát toàn bộ tài liệu được tải lên trên hệ thống, thực hiện xóa đơn lẻ hoặc chọn xóa hàng loạt, gán lại chủ sở hữu cho tài liệu (`Assign Owner`). Đặc biệt, khi phát hiện một trích dẫn bị gắn cờ chưa chính xác do đặc thù chuyên ngành hẹp hoặc do dữ liệu từ API bên ngoài bị khuyết, Admin có thể thực hiện nghiệp vụ **Ghi đè phán quyết (`Citation Override`)** tại `/admin/reports`, bắt buộc nhập lý do giải trình và hệ thống sẽ lưu bản ghi kiểm toán vào bảng `citation_overrides`.
+- **Giám sát hàng đợi tác vụ, bộ nhớ đệm và sức khỏe Pipeline:** Theo dõi trực tiếp các tác vụ phân tích đang chạy (`processing`) hoặc đang chờ (`pending`) và hủy bỏ các tác vụ bị treo tại `/admin/pipeline`; giám sát trạng thái sức khỏe thực tế của 4 mô-đun lõi (`PyMuPDF`, `SQLite Cache`, `Sentence-BERT`, `Cross-Encoder NLI`), độ trễ ping thực tế của các cổng học thuật mở và chỉ mục cục bộ `vn_index.db`.
+- **Cấu hình tham số hệ thống thời gian thực và Kiểm toán bảo mật:** Điều chỉnh nóng (*Hot-reconfigure*) 5 nhóm cấu hình (`uploadPolicy`, `analysisDefaults` gồm ngưỡng tiếng Anh/đa ngôn ngữ & NLI đa ngôn ngữ, `notifications`, `security`, `integrations` gồm OpenAlex/CrossRef mailto, khóa API Semantic Scholar/CORE và cờ bật/tắt `VJOL_LOCAL`/DOAJ). Mọi thao tác quản trị đều được ghi vết bất biến vào bảng `audit_logs` (hỗ trợ xuất CSV) và đẩy sự kiện đồng bộ trực tiếp qua luồng Admin SSE (`/api/v1/admin/events`).
 
 ### 4.3.2 Nghiệp vụ của Giảng viên / Người phản biện (Lecturer / Reviewer)
 
@@ -1336,18 +1346,18 @@ Quy trình từ lúc người dùng chọn tệp PDF trên trình duyệt cho đ
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu: Người dùng chọn tệp PDF"]) --> ClientCheck{"Kiểm tra tại Trình duyệt:<br/>Định dạng .pdf & Dung lượng ≤ 20MB?"}
+    Start(["Bắt đầu: Người dùng chọn tệp PDF"]) --> ClientCheck{"Kiểm tra định dạng .pdf<br/>& Dung lượng ≤ 50MB?"}
     ClientCheck -- "Không hợp lệ" --> ShowErr["Hiển thị thông báo lỗi tức thì trên UI"] --> End1(["Kết thúc"])
-    ClientCheck -- "Hợp lệ" --> SendPost["Gửi POST /api/v1/upload<br/>(Kèm tệp PDF, citation_style, JWT Token)"]
-    SendPost --> ServerSave["Máy chủ lưu tệp tạm, tạo bản ghi Document<br/>và khởi tạo Job (status = 'pending')"]
-    ServerSave --> SpawnThread["Đưa tác vụ vào ThreadPoolExecutor<br/>và trả về ngay mã job_id cho Client"]
-    SpawnThread --> OpenSSE["Client mở hộp thoại AnalysisProgressModal<br/>& Kết nối luồng GET /api/v1/jobs/{job_id}/stream"]
-    OpenSSE --> StreamLoop{"Nhận sự kiện SSE<br/>từ Máy chủ"}
-    StreamLoop -- "status = 'running'" --> UpdateBar["Cập nhật thanh tiến trình (0% -> 100%)<br/>& Hiển thị trạng thái Tầng 1, 2, 3, 4"]
+    ClientCheck -- "Hợp lệ" --> SendPost["Gửi POST /api/v1/documents/upload-async<br/>(Kèm tệp PDF & JWT Bearer Token)"]
+    SendPost --> ServerSave["Máy chủ kiểm tra %PDF- magic bytes,<br/>tạo Job (status = 'pending') trong bảng jobs"]
+    ServerSave --> SpawnThread["Đưa tác vụ vào ThreadPoolExecutor<br/>và trả về ngay HTTP 202 kèm job_id"]
+    SpawnThread --> OpenSSE["Client mở hộp thoại AnalysisProgressModal<br/>& Kết nối GET /api/v1/jobs/{job_id}/events?token=..."]
+    OpenSSE --> StreamLoop{"Nhận sự kiện SSE<br/>(hoặc Polling 500ms dự phòng)"}
+    StreamLoop -- "status = 'processing'" --> UpdateBar["Cập nhật thanh tiến trình (0% -> 100%)<br/>theo 4 bước extract / verify / compare / report"]
     UpdateBar --> StreamLoop
     StreamLoop -- "status = 'failed'" --> ShowFail["Hiển thị thông báo lỗi xử lý<br/>& Cho phép thử lại"] --> End2(["Kết thúc"])
-    StreamLoop -- "status = 'completed'" --> SaveDB["Máy chủ lưu báo cáo vào bảng reports<br/>& Cập nhật trạng thái Document"]
-    SaveDB --> Redirect["Client đóng hộp thoại SSE & Tự động<br/>điều hướng tới trang Báo cáo (/report/{doc_id})"]
+    StreamLoop -- "status = 'completed'" --> SaveDB["Máy chủ lưu báo cáo vào documents & reports,<br/>gửi thông báo in-app & đẩy Admin SSE"]
+    SaveDB --> Redirect["Client đóng hộp thoại SSE & Tự động<br/>điều hướng tới trang Báo cáo (/reports/{id})"]
     Redirect --> End3(["Kết thúc thành công"])
 ```
 
@@ -1359,48 +1369,47 @@ Bên trong luồng thực thi nền của máy chủ, lớp `DocumentPipelineSer
 
 ```mermaid
 flowchart TD
-    StartPipe(["Bắt đầu Pipeline (Nhận đường dẫn PDF & Cấu hình)"]) --> T1_Extract["Tầng 1.1: PyMuPDF bóc tách văn bản,<br/>khử nhiễu bố cục 2 cột & tách vùng References"]
+    StartPipe(["Bắt đầu Pipeline (Nhận bytes/path PDF & Cấu hình)"]) --> T1_Extract["Tầng 1.1: PyMuPDF bóc tách văn bản,<br/>khử nhiễu bố cục 2 cột & tách vùng References"]
     T1_Extract --> T1_Parse["Tầng 1.2: Regex phân tích Danh mục TLTK (RefEntries)<br/>và các câu trích dẫn trong bài (InTextCitations)"]
     T1_Parse --> T1_Map["Tầng 1.3: CitationMapper khớp nối song phương<br/>(Đánh dấu Ghost Citations & Orphan References)"]
-    T1_Map --> LoopRef["Duyệt song song các mục TLTK hợp lệ qua ThreadPool"]
-  
+    T1_Map --> LoopRef["Duyệt song song các mục TLTK qua ThreadPoolExecutor"]
+
     LoopRef --> CheckGhost{"Là Ghost Citation?"}
     CheckGhost -- "Đúng" --> SkipT2T3["Bỏ qua Tầng 2 & Tầng 3<br/>(Chuyển thẳng tới Tầng 4 - RULE_02)"]
-    CheckGhost -- "Sai" --> T2_Cache{"Tra cứu SHA-256<br/>trong api_cache.db?"}
-  
-    T2_Cache -- "Cache Hit (Còn hạn)" --> T2_Result["Lấy siêu dữ liệu & Abstract từ bộ nhớ đệm"]
-    T2_Cache -- "Cache Miss" --> T2_API["Truy vấn thác nước: CrossRef -> Semantic Scholar -> OpenAlex<br/>& Chạy FuzzyMatcher chấm điểm khớp siêu dữ liệu"]
+    CheckGhost -- "Sai" --> T2_Cache{"Tra cứu vn_index.db<br/>& api_cache.db?"}
+
+    T2_Cache -- "Cache Hit / FTS5 Hit" --> T2_Result["Lấy siêu dữ liệu & Abstract cục bộ"]
+    T2_Cache -- "Cache Miss" --> T2_API["Truy vấn thác nước 6 nguồn (VJOL, CrossRef, OpenAlex,<br/>DOAJ, CORE, S2) & chạy FuzzyMatcher chấm điểm"]
     T2_API --> SaveCache["Lưu kết quả và nguồn gốc dữ liệu vào api_cache.db"] --> T2_Result
-  
+
     T2_Result --> HasAbs{"Tồn tại bài báo gốc<br/>VÀ có văn bản Abstract?"}
-    HasAbs -- "Không có" --> SkipT3["Bỏ qua Tầng 3<br/>(Chuyển thông tin siêu dữ liệu tới Tầng 4)"]
+    HasAbs -- "Không có" --> SkipT3["Bỏ qua Tầng 3<br/>(Ghi nhận UNVERIFIABLE_NO_ABSTRACT)"]
     HasAbs -- "Có Abstract" --> T3_Lang["Tầng 3.1: Nhận diện ngôn ngữ câu Claim & Abstract<br/>(Định tuyến sang MiniLM-L6 hoặc Multilingual-L12)"]
     T3_Lang --> T3_Sim["Tầng 3.2: Tách Abstract thành các câu đơn,<br/>nhúng vector 384 chiều & tính Max Cosine Similarity"]
-    T3_Sim --> T3_NLI["Tầng 3.3: Chạy Cross-Encoder NLI giữa câu khớp nhất<br/>và câu Claim để xác định Entailment / Contradiction"]
-  
-    SkipT2T3 & SkipT3 & T3_NLI --> T4_Rules["Tầng 4.1: NeuroSymbolicRuleEngine đối chiếu 8 luật ưu tiên<br/>để gán nhãn (VERIFIED / SUSPICIOUS / HALLUCINATED / UNVERIFIABLE)"]
+    T3_Sim --> T3_NLI["Tầng 3.3: Chạy Cross-Encoder NLI (khi ngôn ngữ hỗ trợ)<br/>để xác định Entailment / Neutral / Contradiction"]
+
+    SkipT2T3 & SkipT3 & T3_NLI --> T4_Rules["Tầng 4.1: NeuroSymbolicRuleEngine đối chiếu 8 luật ưu tiên<br/>(VERIFIED / SUSPICIOUS / METADATA_MISMATCH / HALLUCINATED / UNVERIFIED / UNVERIFIABLE)"]
     T4_Rules --> T4_Score["Tầng 4.2: ScoreCalculator tính điểm tổng thể (0-100)<br/>& ExplanationGenerator sinh chuỗi giải thích XAI"]
-    T4_Score --> EndPipe(["Hoàn tất Pipeline: Trả về đối tượng VerificationReport"])
+    T4_Score --> EndPipe(["Hoàn tất Pipeline: Trả về DocumentVerificationReport"])
 ```
 
 *Hình 4.4: Sơ đồ quy trình nghiệp vụ phân tích liên thông 4 tầng trong Pipeline Service*
 
 ### 4.3.6 Quy trình nghiệp vụ rà soát và ghi đè phán quyết của Quản trị viên
 
-Quy trình cho phép con người can thiệp kiểm(Human-in-the-loop) thông qua chức năng Ghi đè phán quyết (`Citation Override`) tại phân hệ Quản trị viên được trình bày tại **Hình 4.5**.
+Quy trình cho phép con người can thiệp kiểm duyệt (*Human-in-the-loop*) thông qua chức năng Ghi đè phán quyết (`Citation Override`) tại phân hệ Quản trị viên (`/admin/reports`) được trình bày tại **Hình 4.5**.
 
 ```mermaid
 flowchart TD
-    StartOv(["Bắt đầu: Admin truy cập phân hệ Citation Inspector"]) --> FilterCit["Lọc danh sách trích dẫn theo trạng thái<br/>(HALLUCINATED / SUSPICIOUS) hoặc theo Tài liệu"]
+    StartOv(["Bắt đầu: Admin truy cập trang Citation Reports (/admin/reports)"]) --> FilterCit["Lọc danh sách trích dẫn bị gắn cờ từ<br/>GET /api/v1/admin/citations/flagged"]
     FilterCit --> Inspect["Xem chi tiết câu Claim, Siêu dữ liệu thu thập được<br/>và Chuỗi lý luận gốc của hệ thống AI"]
     Inspect --> NeedOv{"Quyết định của AI<br/>cần được hiệu chỉnh?"}
     NeedOv -- "Chính xác rồi" --> EndKeep(["Giữ nguyên kết quả"])
     NeedOv -- "Cần ghi đè" --> SelectNew["Chọn trạng thái mới (VD: VERIFIED)<br/>và nhập Lý do giải trình bắt buộc (Reason)"]
-    SelectNew --> SubmitOv["Gửi POST /api/v1/admin/documents/{doc_id}/citations/{idx}/override"]
-    SubmitOv --> SaveOvRecord["Lưu bản ghi vào bảng citation_overrides<br/>(Lưu trạng thái gốc, trạng thái mới, admin_id, reason)"]
-    SaveOvRecord --> RecalcScore["Cập nhật report_json của tài liệu & Kích hoạt<br/>ScoreCalculator tính lại overall_score mới"]
-    RecalcScore --> WriteAudit["Ghi nhật ký kiểm toán vào bảng audit_logs<br/>(action = 'CITATION_OVERRIDE')"]
-    WriteAudit --> NotifyUI["Cập nhật giao diện báo cáo với huy hiệu 'Overridden by Admin'"]
+    SelectNew --> SubmitOv["Gửi POST /api/v1/admin/citations/{citation_id}/override"]
+    SubmitOv --> SaveOvRecord["Lưu bản ghi vào bảng citation_overrides<br/>(original_status, new_status, reason, reviewer_id)"]
+    SaveOvRecord --> WriteAudit["Ghi nhật ký kiểm toán vào bảng audit_logs<br/>(action = 'OVERRIDE_CITATION') & phát SSE"]
+    WriteAudit --> NotifyUI["Cập nhật giao diện báo cáo với trạng thái đã ghi đè"]
     NotifyUI --> EndOv(["Kết thúc quy trình ghi đè"])
 ```
 
@@ -1420,30 +1429,30 @@ Dựa trên phân tích yêu cầu nghiệp vụ của 3 nhóm tác nhân, toàn
 | :----------------- | :----------------------------------------------------------------------------- | :----------------------- | :----------------------------------- |
 | **`UC01`** | Đăng nhập hệ thống (JWT Authentication)                                   | Student, Lecturer, Admin | Quản lý Xác thực & Tài khoản   |
 | **`UC02`** | Đăng ký tài khoản người dùng mới                                      | Khách (Guest)           | Quản lý Xác thực & Tài khoản   |
-| **`UC03`** | Xem và cập nhật hồ sơ cá nhân / Đổi mật khẩu                        | Student, Lecturer, Admin | Quản lý Xác thực & Tài khoản   |
-| **`UC04`** | Xem bảng điều khiển thống kê cá nhân (User Dashboard)                  | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC05`** | Tải lên tài liệu PDF và theo dõi tiến trình SSE thời gian thực       | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC06`** | Kiểm tra nhanh đoạn văn bản trích dẫn trực tiếp (Raw Text Check)      | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC07`** | Xem báo cáo kiểm định chi tiết và chuỗi lý luận giải thích XAI     | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC08`** | Lọc và tìm kiếm trích dẫn theo trạng thái / từ khóa                  | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC09`** | Xuất báo cáo kiểm định ra tệp PDF (Chế độ Summary & Full)            | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
-| **`UC10`** | Quản lý kho tài liệu cá nhân và xóa tài liệu                         | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử     |
-| **`UC11`** | Tra cứu lịch sử kiểm chứng và xu hướng điểm số                      | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử     |
-| **`UC12`** | Cấu hình tùy chọn giao diện (Dark/Light Mode) và chuẩn trích dẫn      | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử     |
-| **`UC13`** | Xem bảng điều khiển tổng quan toàn hệ thống (Admin Overview)           | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC14`** | Quản lý danh sách người dùng và phân quyền vai trò (RBAC)            | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC15`** | Khóa / Mở khóa tài khoản và Đặt lại mật khẩu người dùng          | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC16`** | Xóa người dùng kèm chuyển giao quyền sở hữu tài liệu                | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC17`** | Quản lý toàn bộ tài liệu hệ thống và xóa hàng loạt (Bulk Delete)   | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC18`** | Kích hoạt phân tích lại tài liệu (Re-verify Document)                   | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC19`** | Thanh tra trích dẫn toàn cục và Ghi đè phán quyết (Citation Override) | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC20`** | Xuất dữ liệu trích dẫn toàn hệ thống ra tệp CSV                       | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC21`** | Giám sát hàng đợi tác vụ Pipeline và hủy tác vụ đang chạy         | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC22`** | Giám sát và dọn dẹp bộ nhớ đệm siêu dữ liệu API (`api_cache`)    | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC23`** | Cấu hình ngưỡng hệ thống và tham số Pipeline thời gian thực          | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC24`** | Kiểm tra sức khỏe và đo độ trễ các mô hình AI (AI Model Health)     | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC25`** | Tra cứu và xuất nhật ký kiểm toán bảo mật (Audit Log)                 | System Admin             | Phân hệ Quản trị Hệ thống      |
-| **`UC26`** | Quản lý thông báo hệ thống (System Notifications)                        | System Admin             | Phân hệ Quản trị Hệ thống      |
+| **`UC03`** | Xem hồ sơ cá nhân (`/auth/me`) và quản lý phiên đăng nhập | Student, Lecturer, Admin | Quản lý Xác thực & Tài khoản |
+| **`UC04`** | Xem bảng điều khiển thống kê cá nhân (User Dashboard) | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC05`** | Tải lên tài liệu PDF và theo dõi tiến trình SSE thời gian thực | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC06`** | Tải lên và kiểm chứng tài liệu PDF đồng bộ qua REST API | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC07`** | Xem báo cáo kiểm định chi tiết và chuỗi lý luận giải thích XAI | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC08`** | Lọc và tìm kiếm trích dẫn theo trạng thái / từ khóa | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC09`** | Xuất báo cáo kiểm định ra tệp PDF (Chế độ Summary & Full) | Student, Lecturer, Admin | Không gian Kiểm chứng Học thuật |
+| **`UC10`** | Quản lý kho tài liệu cá nhân (`Documents`) | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử |
+| **`UC11`** | Tra cứu lịch sử kiểm chứng và xu hướng điểm số (`History`) | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử |
+| **`UC12`** | Cấu hình giao diện (Dark/Light Mode), tùy chọn phân tích & thông báo in-app | Student, Lecturer, Admin | Quản lý Tài liệu & Lịch sử |
+| **`UC13`** | Xem bảng điều khiển tổng quan toàn hệ thống (`AdminDashboard`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC14`** | Quản lý danh sách người dùng và phân quyền vai trò (RBAC) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC15`** | Khóa / Mở khóa tài khoản, xem chi tiết hồ sơ và Đặt lại mật khẩu | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC16`** | Xóa người dùng kèm chuyển giao quyền sở hữu tài liệu | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC17`** | Quản lý toàn bộ tài liệu hệ thống và xóa đơn lẻ / hàng loạt | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC18`** | Gán lại chủ sở hữu tài liệu (`Assign Document Owner`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC19`** | Rà soát trích dẫn bị gắn cờ và Ghi đè phán quyết (`Citation Override`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC20`** | Xem phân tích thống kê hệ thống theo thời gian & khoa (`AdminAnalytics`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC21`** | Giám sát sức khỏe Pipeline, nguồn học thuật, Cache & hủy Background Job | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC22`** | Thu hoạch siêu dữ liệu OAI-PMH tiếng Việt vào chỉ mục FTS5 (`vn_index.db`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC23`** | Cấu hình ngưỡng hệ thống và tham số Pipeline thời gian thực (`AdminSettings`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC24`** | Kiểm tra sức khỏe mô-đun lõi qua `/api/v1/health/pipeline` | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC25`** | Tra cứu và xuất nhật ký kiểm toán bảo mật ra tệp CSV (`AdminAuditLogs`) | System Admin | Phân hệ Quản trị Hệ thống |
+| **`UC26`** | Đồng bộ thời gian thực bảng điều khiển quản trị qua Admin SSE (`/admin/events`) | System Admin | Phân hệ Quản trị Hệ thống |
 
 ### 4.4.2 Sơ đồ Use Case tổng quát và phân rã
 
@@ -1485,16 +1494,16 @@ flowchart LR
     subgraph UserBoundary["KHÔNG GIAN NGHIỆP VỤ NGƯỜI DÙNG HỌC THUẬT"]
         UC01(["UC01: Đăng nhập hệ thống"])
         UC02(["UC02: Đăng ký tài khoản"])
-        UC03(["UC03: Cập nhật hồ sơ & Mật khẩu"])
+        UC03(["UC03: Xem hồ sơ cá nhân (/auth/me)"])
         UC04(["UC04: Xem Dashboard cá nhân"])
         UC05(["UC05: Tải lên PDF & Theo dõi SSE"])
-        UC06(["UC06: Kiểm tra đoạn văn bản thô"])
+        UC06(["UC06: Kiểm chứng PDF đồng bộ qua API"])
         UC07(["UC07: Xem Báo cáo & Giải thích XAI"])
         UC08(["UC08: Lọc & Tìm kiếm trích dẫn"])
         UC09(["UC09: Xuất báo cáo PDF Tiếng Việt"])
-        UC10(["UC10: Quản lý & Xóa tài liệu cá nhân"])
+        UC10(["UC10: Quản lý kho tài liệu cá nhân"])
         UC11(["UC11: Xem lịch sử & Xu hướng điểm"])
-        UC12(["UC12: Cài đặt giao diện & Chuẩn trích dẫn"])
+        UC12(["UC12: Cài đặt giao diện & Thông báo"])
 
         UC05 -. "<<include>>" .-> UC01
         UC07 -. "<<extend>>" .-> UC08
@@ -1513,18 +1522,18 @@ flowchart LR
     subgraph AdminBoundary["KHÔNG GIAN QUẢN TRỊ HỆ THỐNG (9 PHÂN HỆ ADMIN PANEL)"]
         UC13(["UC13: Xem thống kê tổng quan hệ thống"])
         UC14(["UC14: Quản lý người dùng & Phân quyền RBAC"])
-        UC15(["UC15: Khóa tài khoản & Đặt lại mật khẩu"])
+        UC15(["UC15: Khóa tài khoản, Xem chi tiết & Reset mật khẩu"])
         UC16(["UC16: Xóa người dùng & Chuyển quyền sở hữu"])
-        UC17(["UC17: Quản lý tài liệu & Xóa hàng loạt"])
-        UC18(["UC18: Kích hoạt phân tích lại (Re-verify)"])
-        UC19(["UC19: Ghi đè phán quyết trích dẫn (Override)"])
-        UC20(["UC20: Xuất dữ liệu trích dẫn ra CSV"])
-        UC21(["UC21: Giám sát Pipeline & Hủy Job"])
-        UC22(["UC22: Quản lý & Xóa bộ nhớ đệm API Cache"])
+        UC17(["UC17: Quản lý & Xóa tài liệu hệ thống"])
+        UC18(["UC18: Gán lại chủ sở hữu tài liệu"])
+        UC19(["UC19: Rà soát trích dẫn & Ghi đè (Override)"])
+        UC20(["UC20: Xem phân tích xu hướng & Khoa"])
+        UC21(["UC21: Giám sát Pipeline, Cache & Hủy Job"])
+        UC22(["UC22: Thu hoạch OAI-PMH tiếng Việt (FTS5)"])
         UC23(["UC23: Cấu hình ngưỡng hệ thống thời gian thực"])
-        UC24(["UC24: Kiểm tra sức khỏe & Benchmark AI Models"])
-        UC25(["UC25: Tra cứu & Xuất nhật ký Audit Log"])
-        UC26(["UC26: Quản lý thông báo hệ thống"])
+        UC24(["UC24: Kiểm tra sức khỏe mô-đun lõi"])
+        UC25(["UC25: Tra cứu & Xuất nhật ký Audit Log CSV"])
+        UC26(["UC26: Đồng bộ thời gian thực qua Admin SSE"])
 
         UC19 -. "<<include>>" .-> UC25
         UC16 -. "<<include>>" .-> UC25
@@ -1546,40 +1555,42 @@ Mục này trình bày đặc tả chi tiết cho **12 Use Cases cốt lõi nh�
 
 **Bảng 4.2: Đặc tả Use Case Đăng nhập hệ thống (`UC01`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC01` – Đăng nhập hệ thống (JWT Authentication)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Tác nhân chính**                                            | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Mô tả tóm tắt**                                            | Cho phép người dùng xác thực danh tính bằng địa chỉ Email và Mật khẩu để nhận mã thông báo JWT truy cập vào các chức năng tương ứng với vai trò của mình.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Điều kiện tiên quyết**                                    | Người dùng đã có tài khoản trong bảng `users` và trạng thái tài khoản đang hoạt động (`is_active = 1`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Điều kiện sau (Post-condition)**                            | Máy chủ cấp phát chuỗi JWT hợp lệ, cập nhật thời điểm `last_login`, ghi nhận sự kiện vào `audit_logs` và trình duyệt lưu trữ phiên đăng nhập.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Người dùng truy cập trang `/login`, nhập `email` và `password`, sau đó nhấn nút **"Sign In"**.2. Giao diện kiểm tra định dạng hợp lệ của các trường và gửi yêu cầu `POST /api/v1/auth/login`.3. Máy chủ truy vấn bảng `users` theo địa chỉ `email` (không phân biệt hoa thường).4. Máy chủ kiểm tra cờ `is_active == 1` và sử dụng thư viện `bcrypt` để đối chiếu mật khẩu nhập vào với chuỗi băm `password_hash`.5. Máy chủ sinh mã thông báo JWT (`HS256`), cập nhật trường `last_login` trong bảng `users` và trả về đối tượng JSON chứa `access_token` cùng thông tin người dùng (`id`, `email`, `full_name`, `role`).6. Trình duyệt lưu Token vào `localStorage`, cập nhật trạng thái trong `AuthContext` và điều hướng người dùng tới trang chủ Dashboard (`/`). |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Email không tồn tại hoặc mật khẩu không khớp:** Máy chủ trả về mã lỗi `HTTP 401 Unauthorized` với thông điệp *"Invalid email or password"*. Giao diện hiển thị cảnh báo màu đỏ.- **4b. Tài khoản bị khóa (`is_active = 0`):** Máy chủ trả về mã lỗi `HTTP 403 Forbidden` với thông điệp *"Account has been locked by administrator"*.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC01` – Đăng nhập hệ thống (JWT Authentication) |
+| **Tác nhân chính** | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`) |
+| **Mô tả tóm tắt** | Cho phép người dùng xác thực danh tính bằng địa chỉ Email và Mật khẩu để nhận mã thông báo JWT truy cập vào các chức năng tương ứng với vai trò của mình. |
+| **Điều kiện tiên quyết** | Người dùng đã có tài khoản trong bảng `users` và trạng thái tài khoản đang hoạt động (`status = 'active'`). |
+| **Điều kiện sau (Post-condition)** | Máy chủ cấp phát chuỗi JWT hợp lệ (`HS256`, thời hạn đọc từ `security.jwtExpireMinutes`), cập nhật thời điểm `last_login`, ghi nhận sự kiện `LOGIN_SUCCESS` vào `audit_logs` và trình duyệt lưu trữ phiên đăng nhập. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Người dùng truy cập trang `/login` (`Login.tsx`), nhập `email` và `password`, sau đó nhấn nút **"Sign In"**. 2. Giao diện kiểm tra dữ liệu đầu vào và gửi yêu cầu `POST /api/v1/auth/login`. 3. Máy chủ truy vấn bảng `users` theo địa chỉ `email` (`COLLATE NOCASE`). 4. Máy chủ sử dụng thư viện `bcrypt` (`verify_password`) đối chiếu mật khẩu nhập vào với chuỗi băm `hashed_password`, đồng thời kiểm tra cột `status != 'locked'`. 5. Máy chủ cập nhật `last_login`, ghi nhật ký `LOGIN_SUCCESS`, ký mã thông báo JWT (`HS256`) và trả về đối tượng `UserResponse` gồm `id`, `name`, `email`, `role`, `department`, `avatar` và `access_token`. 6. Trình duyệt lưu `auth_token` vào `localStorage` và điều hướng người dùng tới `/dashboard` (hoặc `/admin` nếu là Quản trị viên). |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Email không tồn tại hoặc mật khẩu không khớp:** Máy chủ ghi nhật ký `LOGIN_FAIL` và trả về `HTTP 401 Unauthorized` với thông điệp *"Incorrect email or password"*. Giao diện hiển thị cảnh báo lỗi.<br/>- **4b. Tài khoản bị khóa (`status = 'locked'`):** Máy chủ ghi nhật ký `LOGIN_FAIL` và trả về `HTTP 403 Forbidden` với thông điệp *"Account is locked. Please contact administrator."* |
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Người dùng
-    participant UI as LoginPage (React)
+    participant UI as Login.tsx (React)
     participant API as Auth Endpoint (/api/v1/auth)
     participant DB as DocumentStore (SQLite)
 
     User->>UI: Nhập Email, Mật khẩu & Nhấn "Sign In"
     UI->>API: POST /api/v1/auth/login {email, password}
     API->>DB: get_user_by_email(email)
-    DB-->>API: Bản ghi User (id, password_hash, role, is_active)
+    DB-->>API: Bản ghi UserInDB (id, hashed_password, role, status)
     alt Không tìm thấy User hoặc sai mật khẩu Bcrypt
-        API-->>UI: HTTP 401 Unauthorized {"detail": "Invalid credentials"}
+        API->>DB: log_audit("LOGIN_FAIL")
+        API-->>UI: HTTP 401 Unauthorized {"detail": "Incorrect email or password"}
         UI-->>User: Hiển thị thông báo lỗi xác thực
-    else Tài khoản bị khóa (is_active == 0)
-        API-->>UI: HTTP 403 Forbidden {"detail": "Account is locked"}
+    else Tài khoản bị khóa (status == "locked")
+        API->>DB: log_audit("LOGIN_FAIL")
+        API-->>UI: HTTP 403 Forbidden {"detail": "Account is locked..."}
         UI-->>User: Hiển thị cảnh báo tài khoản bị khóa
     else Xác thực hợp lệ
-        API->>DB: update_last_login(user_id) & create_audit_log("USER_LOGIN")
-        API->>API: Ký số JWT Token (HS256, payload: sub, role, exp)
-        API-->>UI: HTTP 200 OK {access_token, user: {id, email, role, full_name}}
-        UI->>UI: Lưu JWT vào localStorage & Cập nhật AuthContext
-        UI-->>User: Điều hướng tới trang Dashboard (/)
+        API->>DB: update_last_login(user.id) & log_audit("LOGIN_SUCCESS")
+        API->>API: Ký số JWT Token (HS256, payload: sub, email, role, exp)
+        API-->>UI: HTTP 200 OK (UserResponse + access_token)
+        UI->>UI: Lưu auth_token vào localStorage
+        UI-->>User: Điều hướng tới /dashboard (hoặc /admin)
     end
 ```
 
@@ -1587,17 +1598,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> Input["Người dùng nhập Email & Mật khẩu tại trang Login"]
+    Start(["Bắt đầu"]) --> Input["Người dùng nhập Email & Mật khẩu tại trang /login"]
     Input --> ValidateUI{"Kiểm tra dữ liệu<br/>rỗng tại Client?"}
     ValidateUI -- "Rỗng / Sai cú pháp" --> ShowUIErr["Hiển thị nhắc nhở nhập liệu"] --> Input
     ValidateUI -- "Đầy đủ" --> CallAPI["Gửi POST /api/v1/auth/login"]
     CallAPI --> QueryUser["Truy vấn bảng users theo email"]
-    QueryUser --> CheckPass{"Tồn tại User VÀ<br/>khớp bcrypt.checkpw()?"}
-    CheckPass -- "Sai" --> Ret401["Trả về HTTP 401 & Hiển thị lỗi đăng nhập"] --> EndFail(["Kết thúc"])
-    CheckPass -- "Đúng" --> CheckActive{"Tài khoản đang hoạt động<br/>(is_active == 1)?"}
-    CheckActive -- "Bị khóa (0)" --> Ret403["Trả về HTTP 403 & Báo tài khoản bị khóa"] --> EndFail
-    CheckActive -- "Hoạt động (1)" --> GenJWT["Tạo JWT Token, cập nhật last_login & ghi Audit Log"]
-    GenJWT --> SaveSession["Client lưu Token vào localStorage & Điều hướng tới Dashboard"]
+    QueryUser --> CheckPass{"Tồn tại User VÀ<br/>khớp verify_password()?"}
+    CheckPass -- "Sai" --> Ret401["Ghi LOGIN_FAIL, trả về HTTP 401 & Hiển thị lỗi"] --> EndFail(["Kết thúc"])
+    CheckPass -- "Đúng" --> CheckActive{"Trạng thái tài khoản<br/>status != 'locked'?"}
+    CheckActive -- "Bị khóa ('locked')" --> Ret403["Ghi LOGIN_FAIL, trả về HTTP 403 & Báo tài khoản bị khóa"] --> EndFail
+    CheckActive -- "Hoạt động ('active')" --> GenJWT["Tạo JWT Token, cập nhật last_login & ghi LOGIN_SUCCESS"]
+    GenJWT --> SaveSession["Client lưu auth_token vào localStorage & Điều hướng tới /dashboard"]
     SaveSession --> EndOK(["Kết thúc thành công"])
 ```
 
@@ -1609,40 +1620,46 @@ flowchart TD
 
 **Bảng 4.3: Đặc tả Use Case Đăng ký tài khoản (`UC02`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC02` – Đăng ký tài khoản người dùng mới                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Tác nhân chính**                                            | Khách chưa có tài khoản (Guest)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Mô tả tóm tắt**                                            | Cho phép sinh viên, học viên hoặc giảng viên tự đăng ký tài khoản mới để sử dụng các dịch vụ kiểm chứng trích dẫn của hệ thống.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **Điều kiện tiên quyết**                                    | Địa chỉ Email đăng ký chưa từng tồn tại trong bảng `users`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Điều kiện sau (Post-condition)**                            | Bản ghi người dùng mới được khởi tạo trong bảng `users` với mật khẩu đã mã hóa Bcrypt, tự động cấp phát JWT để đăng nhập ngay sau khi đăng ký.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Người dùng truy cập trang `/register`, điền Họ và tên (`full_name`), Địa chỉ Email (`email`), Mật khẩu (`password`), Xác nhận mật khẩu và lựa chọn vai trò học thuật (`student` hoặc `lecturer`).2. Giao diện kiểm tra độ dài mật khẩu ($\ge 6$ ký tự) và sự trùng khớp giữa hai ô mật khẩu, sau đó gửi yêu cầu `POST /api/v1/auth/register`.3. Máy chủ kiểm tra tính duy nhất của `email` trong bảng `users`.4. Máy chủ băm mật khẩu bằng thuật toán `bcrypt.hashpw()`, sinh mã định danh `UUID` và thêm bản ghi mới vào bảng `users`.5. Máy chủ ghi nhật ký kiểm toán (`USER_REGISTER`), tạo chuỗi JWT và trả về phản hồi `HTTP 201 Created`.6. Trình duyệt tự động đăng nhập người dùng và chuyển hướng vào trang Dashboard. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Email đã được sử dụng:** Máy chủ trả về mã lỗi `HTTP 400 Bad Request` với thông báo *"Email already registered"*. Người dùng được yêu cầu chọn email khác hoặc chuyển sang trang đăng nhập.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC02` – Đăng ký tài khoản người dùng mới |
+| **Tác nhân chính** | Khách chưa có tài khoản (Guest) |
+| **Mô tả tóm tắt** | Cho phép sinh viên hoặc giảng viên tự đăng ký tài khoản mới để sử dụng dịch vụ kiểm chứng trích dẫn khi chính sách hệ thống `security.allowPublicRegistration` đang bật. |
+| **Điều kiện tiên quyết** | Chính sách `allowPublicRegistration = true` trong bảng `system_settings` và địa chỉ Email đăng ký chưa từng tồn tại trong bảng `users`. |
+| **Điều kiện sau (Post-condition)** | Bản ghi người dùng mới được khởi tạo trong bảng `users` với mật khẩu đã mã hóa Bcrypt (`hashed_password`), vai trò giới hạn trong `student`/`lecturer` (không thể tự gán `admin`), tự động cấp phát JWT để đăng nhập ngay sau khi đăng ký. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Người dùng truy cập trang `/register` (`Register.tsx`), điền Họ và tên (`name`), Địa chỉ Email (`email`), Khoa/Đơn vị (`department`), Mật khẩu (`password`) và lựa chọn vai trò học thuật (`student` hoặc `lecturer`). 2. Giao diện kiểm tra độ dài mật khẩu ($\ge 6$ ký tự) và sự trùng khớp xác nhận, sau đó gửi yêu cầu `POST /api/v1/auth/register`. 3. Máy chủ kiểm tra cờ `security.allowPublicRegistration`, độ dài mật khẩu và tính duy nhất của `email` trong bảng `users`. 4. Máy chủ băm mật khẩu bằng `hash_password()` (`bcrypt`), sinh mã định danh `user-<uuid>` và thêm bản ghi mới vào bảng `users`. 5. Máy chủ ghi nhật ký kiểm toán (`REGISTER`), tạo chuỗi JWT và trả về `UserResponse` kèm `access_token` với mã `HTTP 201 Created`. 6. Trình duyệt lưu phiên đăng nhập và chuyển hướng vào `/dashboard`. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Quản trị viên đã tắt đăng ký công khai:** Máy chủ trả về `HTTP 403 Forbidden` (*"Public registration is disabled..."*).<br/>- **3b. Email đã được sử dụng hoặc mật khẩu $< 6$ ký tự:** Máy chủ trả về `HTTP 400 Bad Request` (*"Email already registered"* / *"Password must be at least 6 characters long"*). |
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Guest as Khách (Guest)
-    participant UI as RegisterPage (React)
+    participant UI as Register.tsx (React)
     participant API as Auth Endpoint (/api/v1/auth)
     participant DB as DocumentStore (SQLite)
 
-    Guest->>UI: Nhập Họ tên, Email, Mật khẩu, Vai trò & Nhấn "Create Account"
+    Guest->>UI: Nhập Họ tên, Email, Mật khẩu, Khoa, Vai trò & Gửi form
     UI->>UI: Kiểm tra khớp mật khẩu & độ dài tối thiểu
-    UI->>API: POST /api/v1/auth/register {email, password, full_name, role}
-    API->>DB: get_user_by_email(email)
-    alt Email đã tồn tại trong CSDL
-        DB-->>API: Trả về bản ghi User hiện có
-        API-->>UI: HTTP 400 Bad Request {"detail": "Email already registered"}
-        UI-->>Guest: Hiển thị thông báo Email đã tồn tại
-    else Email hợp lệ (Chưa tồn tại)
-        DB-->>API: None
-        API->>API: Băm mật khẩu với bcrypt.hashpw(password, gensalt())
-        API->>DB: create_user(id, email, password_hash, full_name, role)
-        API->>DB: create_audit_log("USER_REGISTER")
-        API->>API: Sinh mã thông báo JWT (HS256)
-        API-->>UI: HTTP 201 Created {access_token, user}
-        UI-->>Guest: Tự động đăng nhập & Chuyển tới trang Dashboard
+    UI->>API: POST /api/v1/auth/register {name, email, password, role, department}
+    API->>DB: get_system_settings().security.allowPublicRegistration
+    alt Đăng ký công khai đang bị tắt
+        API-->>UI: HTTP 403 Forbidden {"detail": "Public registration is disabled"}
+        UI-->>Guest: Hiển thị thông báo không cho phép tự đăng ký
+    else Cho phép đăng ký
+        API->>DB: get_user_by_email(email)
+        alt Email đã tồn tại trong CSDL
+            DB-->>API: Trả về bản ghi User hiện có
+            API-->>UI: HTTP 400 Bad Request {"detail": "Email already registered"}
+            UI-->>Guest: Hiển thị thông báo Email đã tồn tại
+        else Email hợp lệ (Chưa tồn tại)
+            DB-->>API: None
+            API->>API: Băm mật khẩu với hash_password(password) (Bcrypt)
+            API->>DB: create_user(name, email, hashed_password, role, department)
+            API->>DB: log_audit("REGISTER")
+            API->>API: Sinh mã thông báo JWT (HS256)
+            API-->>UI: HTTP 201 Created (UserResponse + access_token)
+            UI-->>Guest: Tự động đăng nhập & Chuyển tới /dashboard
+        end
     end
 ```
 
@@ -1650,15 +1667,17 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> FillForm["Nhập Họ tên, Email, Mật khẩu & Vai trò tại trang Register"]
+    Start(["Bắt đầu"]) --> FillForm["Nhập Họ tên, Email, Mật khẩu, Khoa & Vai trò tại /register"]
     FillForm --> CheckClient{"Mật khẩu ≥ 6 ký tự<br/>VÀ khớp xác nhận?"}
     CheckClient -- "Không đạt" --> AlertUI["Hiển thị lỗi kiểm tra dữ liệu tại Form"] --> FillForm
     CheckClient -- "Đạt" --> PostReg["Gửi POST /api/v1/auth/register"]
-    PostReg --> CheckDup{"Email đã tồn tại<br/>trong bảng users?"}
-    CheckDup -- "Đã tồn tại" --> Ret400["Trả về HTTP 400 & Báo trùng Email"] --> EndErr(["Kết thúc"])
-    CheckDup -- "Chưa tồn tại" --> HashPass["Mã hóa mật khẩu bằng Bcrypt & Sinh UUID"]
-    HashPass --> InsertUser["Lưu bản ghi mới vào bảng users & Ghi Audit Log"]
-    InsertUser --> IssueToken["Cấp phát JWT Token & Tự động đăng nhập vào hệ thống"]
+    PostReg --> CheckPublic{"allowPublicRegistration<br/>đang bật?"}
+    CheckPublic -- "Tắt" --> Ret403["Trả về HTTP 403 & Thông báo liên hệ Admin"] --> EndErr(["Kết thúc"])
+    CheckPublic -- "Bật" --> CheckDup{"Email đã tồn tại<br/>trong bảng users?"}
+    CheckDup -- "Đã tồn tại" --> Ret400["Trả về HTTP 400 & Báo trùng Email"] --> EndErr
+    CheckDup -- "Chưa tồn tại" --> HashPass["Mã hóa mật khẩu bằng Bcrypt & Giới hạn role (student/lecturer)"]
+    HashPass --> InsertUser["Lưu bản ghi mới vào bảng users & Ghi Audit Log REGISTER"]
+    InsertUser --> IssueToken["Cấp phát JWT Token (HTTP 201) & Tự động đăng nhập"]
     IssueToken --> EndSuccess(["Kết thúc thành công"])
 ```
 
@@ -1670,66 +1689,68 @@ flowchart TD
 
 **Bảng 4.4: Đặc tả Use Case Tải lên tài liệu PDF và theo dõi tiến trình SSE (`UC05`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC05` – Tải lên tài liệu PDF và theo dõi tiến trình kiểm chứng thời gian thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Tác nhân chính**                                            | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Mô tả tóm tắt**                                            | Đây là Use Case trung tâm của hệ thống: người dùng tải tệp bài báo/luận văn PDF lên máy chủ, khởi chạy tác vụ kiểm chứng 4 tầng bất đồng bộ và theo dõi trực tiếp tiến độ từng tầng qua luồng Server-Sent Events (SSE).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Điều kiện tiên quyết**                                    | Người dùng đã đăng nhập; tệp tải lên có định dạng `.pdf`, không bị khóa mật khẩu và có dung lượng $\le 20\text{ MB}$.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Điều kiện sau (Post-condition)**                            | Tệp PDF được phân tích hoàn tất qua 4 tầng; bản ghi tài liệu và báo cáo JSON chi tiết được lưu vào bảng `documents` và `reports`; người dùng được chuyển tới trang xem báo cáo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Tại trang Dashboard, người dùng kéo thả tệp PDF vào vùng `FileUpload`, chọn chuẩn trích dẫn (`auto`, `ieee` hoặc `apa`) và nhấn **"Verify Citations"**.2. Giao diện gửi yêu cầu `POST /api/v1/upload` dưới dạng `multipart/form-data`.3. Máy chủ kiểm tra phần mở rộng tệp, lưu tệp vào thư mục tạm, tạo bản ghi trong bảng `documents` (`status = 'processing'`) và bảng `jobs` (`status = 'pending'`).4. Dịch vụ `JobManager` đưa hàm thực thi `DocumentPipelineService.process_pdf()` vào `ThreadPoolExecutor` và trả về ngay đối tượng JSON `{job_id, document_id}`.5. Giao diện mở hộp thoại `AnalysisProgressModal` và thiết lập kết nối SSE tới `GET /api/v1/jobs/{job_id}/stream`.6. Khi luồng Worker lần lượt đi qua Tầng 1 (Parser), Tầng 2 (Validator), Tầng 3 (Neuro-Semantic) và Tầng 4 (Decision Engine), trạng thái tiến độ (`progress: 10% -> 100%`) được đẩy liên tục qua luồng SSE về trình duyệt.7. Khi hoàn tất (`status = 'completed'`), máy chủ lưu báo cáo vào bảng `reports`, đóng luồng SSE và giao diện tự động mở báo cáo chi tiết. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Tệp PDF bị hỏng hoặc chỉ chứa ảnh quét không có lớp văn bản:** Tầng 1 phát hiện văn bản rỗng, cập nhật trạng thái Job thành `failed` kèm thông báo lỗi rõ ràng và gửi sự kiện kết thúc qua SSE.- **6a. Người dùng nhấn nút Hủy trong khi đang chạy:** Giao diện gọi API hủy tác vụ, đóng kết nối SSE và quay về màn hình tải tệp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC05` – Tải lên tài liệu PDF và theo dõi tiến trình kiểm chứng thời gian thực |
+| **Tác nhân chính** | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`) |
+| **Mô tả tóm tắt** | Đây là Use Case trung tâm của hệ thống: người dùng tải tệp bài báo/luận văn PDF lên máy chủ, khởi chạy tác vụ kiểm chứng 4 tầng bất đồng bộ và theo dõi trực tiếp tiến độ từng bước qua luồng Server-Sent Events (SSE). |
+| **Điều kiện tiên quyết** | Người dùng đã đăng nhập; tệp tải lên có định dạng `.pdf` (đúng chữ ký Magic Bytes `%PDF-`), không bị khóa mật khẩu và có dung lượng $\le 50\text{ MB}$ (mặc định theo `uploadPolicy.maxFileSizeMB`). |
+| **Điều kiện sau (Post-condition)** | Tệp PDF được phân tích hoàn tất qua 4 tầng; bản ghi tài liệu (`integrity_score`, số đếm 4 nhóm) và báo cáo JSON chi tiết được lưu bền vững vào bảng `documents` và `reports`; tạo thông báo in-app (và gửi email SMTP nếu cấu hình); người dùng được chuyển tới trang xem báo cáo `/reports/:id`. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Tại trang Dashboard, người dùng kéo thả tệp PDF vào vùng `FileUpload` và nhấn tải lên. 2. Giao diện gửi yêu cầu `POST /api/v1/documents/upload-async` dưới dạng `multipart/form-data`. 3. Máy chủ kiểm tra phần mở rộng, chữ ký `%PDF-` và giới hạn dung lượng động từ `uploadPolicy.maxFileSizeMB`, khởi tạo tác vụ mới trong `JobManager` và lưu snapshot vào bảng `jobs` (`status = 'pending'`). 4. Máy chủ đưa hàm phân tích `DocumentPipelineService.process_pdf()` vào luồng nền và trả về ngay phản hồi `HTTP 202 Accepted` kèm `{job_id, status: "pending", filename}`. 5. Giao diện mở hộp thoại `AnalysisProgressModal` và thiết lập kết nối SSE tới `GET /api/v1/jobs/{job_id}/events?token=<jwt>` (có cơ chế polling dự phòng tới `GET /api/v1/jobs/{job_id}`). 6. Khi luồng Worker lần lượt đi qua 4 bước (`extract` – Tầng 1, `verify` – Tầng 2 gồm 6 nguồn học thuật, `compare` – Tầng 3 SBERT/NLI, `report` – Tầng 4 Rules & Scorer), trạng thái tiến độ (`progress: 0% -> 100%`) được đẩy liên tục qua luồng SSE về trình duyệt. 7. Khi hoàn tất (`status = 'completed'`), máy chủ lưu bản ghi vào `documents`, `reports`, `notifications`, đóng luồng SSE kèm đối tượng `result` (`report_id`) và giao diện tự động mở báo cáo chi tiết `/reports/:id`. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Tệp không phải PDF hợp lệ hoặc vượt quá giới hạn dung lượng:** Máy chủ trả về `HTTP 400 Bad Request` hoặc `HTTP 413 Payload Too Large`.<br/>- **6a. Tệp PDF bị hỏng hoặc chỉ chứa ảnh quét không có lớp văn bản:** Tầng 1 phát hiện lỗi/văn bản rỗng, cập nhật trạng thái Job thành `failed` kèm thông báo lỗi rõ ràng và phát sự kiện kết thúc qua SSE.<br/>- **6b. Tác vụ bị Quản trị viên hủy hoặc máy chủ khởi động lại giữa chừng:** Trạng thái Job chuyển sang `cancelled` hoặc `failed` (`Interrupted by server restart`) để người dùng tải lên lại an toàn. |
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Người dùng
-    participant UI as FileUpload & ProgressModal
-    participant UploadAPI as Upload Endpoint (/api/v1/upload)
+    participant UI as FileUpload & AnalysisProgressModal
+    participant UploadAPI as Upload Endpoint (/api/v1/documents)
     participant JobMgr as JobManager & SSE (/api/v1/jobs)
     participant Pipeline as DocumentPipelineService (4 Tiers)
     participant DB as DocumentStore (SQLite)
 
-    User->>UI: Chọn tệp PDF, chọn chuẩn trích dẫn & Nhấn "Verify"
-    UI->>UploadAPI: POST /api/v1/upload (Multipart file + style)
-    UploadAPI->>DB: save_document(doc_id, status="processing")
-    UploadAPI->>JobMgr: create_job(doc_id, user_id)
-    JobMgr->>DB: insert_job(job_id, status="pending", progress=0)
-    JobMgr->>Pipeline: Submit bất đồng bộ vào ThreadPoolExecutor
-    UploadAPI-->>UI: HTTP 200 OK {job_id, document_id}
+    User->>UI: Chọn tệp PDF (≤ 50 MB) & Nhấn tải lên
+    UI->>UploadAPI: POST /api/v1/documents/upload-async (multipart/form-data)
+    UploadAPI->>UploadAPI: Kiểm tra Magic Bytes (%PDF-) & uploadPolicy.maxFileSizeMB
+    UploadAPI->>JobMgr: create_job(filename, user_id)
+    JobMgr->>DB: upsert_job(job_id, status="pending", step="extract", progress=0)
+    UploadAPI->>Pipeline: Khởi chạy bất đồng bộ trong background thread
+    UploadAPI-->>UI: HTTP 202 Accepted {job_id, status: "pending", filename}
 
-    UI->>JobMgr: GET /api/v1/jobs/{job_id}/stream (SSE Connection)
+    UI->>JobMgr: GET /api/v1/jobs/{job_id}/events?token=<jwt> (SSE)
     activate JobMgr
-    Pipeline->>JobMgr: update_progress(20%, "Tier 1: Parsing PDF & Regex")
-    JobMgr-->>UI: SSE data: {"progress": 20, "stage": "tier1"}
-    Pipeline->>JobMgr: update_progress(55%, "Tier 2: Validating Metadata APIs")
-    JobMgr-->>UI: SSE data: {"progress": 55, "stage": "tier2"}
-    Pipeline->>JobMgr: update_progress(85%, "Tier 3: Running SBERT & NLI")
-    JobMgr-->>UI: SSE data: {"progress": 85, "stage": "tier3"}
-    Pipeline->>DB: save_report(doc_id, overall_score, report_json)
-    Pipeline->>JobMgr: complete_job(100%, "Completed")
-    JobMgr-->>UI: SSE data: {"status": "completed", "progress": 100, "doc_id": doc_id}
+    Pipeline->>JobMgr: update_job(step="extract", progress=20%)
+    JobMgr-->>UI: SSE data: {"status": "processing", "step": "extract", "progress": 20}
+    Pipeline->>JobMgr: update_job(step="verify", progress=55%)
+    JobMgr-->>UI: SSE data: {"status": "processing", "step": "verify", "progress": 55}
+    Pipeline->>JobMgr: update_job(step="compare", progress=85%)
+    JobMgr-->>UI: SSE data: {"status": "processing", "step": "compare", "progress": 85}
+    Pipeline->>DB: save_document(integrity_score) & save_report(report_id, report_json)
+    Pipeline->>JobMgr: complete_job(step="report", progress=100%, result=report)
+    JobMgr-->>UI: SSE data: {"status": "completed", "progress": 100, "result": {"id": report_id, ...}}
     deactivate JobMgr
-    UI-->>User: Đóng Modal & Hiển thị Báo cáo Kiểm định Chi tiết
+    UI-->>User: Đóng Modal & Điều hướng tới /reports/{report_id}
 ```
 
 *Hình 4.13: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Tải lên tài liệu PDF và theo dõi tiến trình SSE (`UC05`)*
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> SelectFile["Người dùng chọn tệp PDF & Chuẩn trích dẫn (Auto/IEEE/APA)"]
-    SelectFile --> UploadReq["Gửi POST /api/v1/upload lên Máy chủ"]
-    UploadReq --> InitJob["Lưu tệp, tạo bản ghi Document & Job (pending)"]
-    InitJob --> StartWorker["Kích hoạt luồng nền 4-Tier Pipeline & Trả về job_id"]
-    StartWorker --> ConnectSSE["Mở hộp thoại tiến trình & Kết nối luồng SSE (/jobs/{id}/stream)"]
-    ConnectSSE --> ExecT1["Thực thi Tầng 1 (PyMuPDF & Regex) -> Phát SSE 20%"]
+    Start(["Bắt đầu"]) --> SelectFile["Người dùng chọn tệp PDF tại Dashboard (≤ 50 MB)"]
+    SelectFile --> UploadReq["Gửi POST /api/v1/documents/upload-async"]
+    UploadReq --> ValidateFile{"Đúng Magic Bytes %PDF-<br/>VÀ ≤ maxFileSizeMB?"}
+    ValidateFile -- "Không đạt" --> Ret400["Trả về HTTP 400 / 413 & Hiển thị lỗi"] --> EndErr(["Kết thúc"])
+    ValidateFile -- "Hợp lệ" --> InitJob["Tạo Job (pending) trong JobManager & Bảng jobs"]
+    InitJob --> StartWorker["Kích hoạt luồng nền 4-Tier Pipeline & Trả về HTTP 202 {job_id}"]
+    StartWorker --> ConnectSSE["Mở AnalysisProgressModal & Kết nối SSE (/jobs/{id}/events)"]
+    ConnectSSE --> ExecT1["Bước 'extract' – Tầng 1 (PyMuPDF & Regex) -> Phát SSE"]
     ExecT1 --> CheckText{"Bóc tách được<br/>văn bản hợp lệ?"}
-    CheckText -- "Lỗi / File rỗng" --> EmitFail["Cập nhật Job 'failed' & Phát sự kiện lỗi qua SSE"] --> EndErr(["Kết thúc"])
-    CheckText -- "Hợp lệ" --> ExecT2["Thực thi Tầng 2 (CrossRef/S2/OpenAlex) -> Phát SSE 55%"]
-    ExecT2 --> ExecT3["Thực thi Tầng 3 (Dual SBERT & NLI) -> Phát SSE 85%"]
-    ExecT3 --> ExecT4["Thực thi Tầng 4 (8 Rules & ScoreCalculator) -> Lưu vào bảng reports"]
-    ExecT4 --> EmitDone["Cập nhật Job 'completed' (100%) & Đóng luồng SSE"]
-    EmitDone --> ShowReport["Giao diện tự động mở trang Báo cáo Kiểm định"]
+    CheckText -- "Lỗi / File rỗng" --> EmitFail["Cập nhật Job 'failed' & Phát sự kiện lỗi qua SSE"] --> EndErr
+    CheckText -- "Hợp lệ" --> ExecT2["Bước 'verify' – Tầng 2 (6 nguồn học thuật & Cache) -> Phát SSE"]
+    ExecT2 --> ExecT3["Bước 'compare' – Tầng 3 (Dual SBERT & NLI) -> Phát SSE"]
+    ExecT3 --> ExecT4["Bước 'report' – Tầng 4 (8 Rules & ScoreCalculator) -> Lưu documents & reports"]
+    ExecT4 --> EmitDone["Cập nhật Job 'completed' (100%), tạo thông báo & Đóng luồng SSE"]
+    EmitDone --> ShowReport["Giao diện tự động mở /reports/{report_id}"]
     ShowReport --> EndOK(["Kết thúc thành công"])
 ```
 
@@ -1748,8 +1769,8 @@ flowchart TD
 | **Mô tả tóm tắt**                                            | Hiển thị toàn bộ kết quả đánh giá độ tin cậy của một tài liệu, bao gồm vòng tròn Điểm Liêm chính Học thuật, thống kê số lượng trích dẫn theo 4 nhóm trạng thái và ngăn kéo giải thích chi tiết từng trích dẫn (XAI Drawer).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Điều kiện tiên quyết**                                    | Tài liệu đã hoàn tất quá trình phân tích (`status = 'completed'`) và người dùng có quyền truy cập tài liệu đó (chủ sở hữu hoặc Admin).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Điều kiện sau (Post-condition)**                            | Người dùng nắm bắt đầy đủ nguyên nhân vì sao một trích dẫn được xác thực hoặc bị gắn cờ cảnh báo, cùng bằng chứng đối sánh câu cụ thể.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Người dùng chọn một tài liệu từ danh sách hoặc được chuyển hướng tự động sau khi tải tệp.2. Giao diện gửi yêu cầu `GET /api/v1/reports/{doc_id}`.3. Máy chủ kiểm tra quyền sở hữu tài liệu, truy vấn cột `report_json` từ bảng `reports` và kết hợp thêm thông tin ghi đè (nếu có) từ bảng `citation_overrides`.4. Giao diện kết xuất vòng tròn điểm số `IntegrityRing`, 4 thẻ chỉ số (`Verified`, `Suspicious`, `Hallucinated`, `Unverifiable`) và bảng danh sách trích dẫn `CitationsTable`.5. Người dùng nhấp vào một dòng trích dẫn bất kỳ trong bảng.6. Ngăn kéo trượt `CitationDetailDrawer` mở ra ở cạnh phải màn hình, hiển thị: (a) Văn cảnh câu trích dẫn trong bài; (b) Siêu dữ liệu thu thập từ CrossRef/Semantic Scholar/OpenAlex; (c) Thanh điểm tương đồng ngữ nghĩa SBERT và nhãn NLI; (d) Câu bằng chứng khớp nhất trong Abstract gốc; và (e) Chuỗi các bước suy diễn của luật biểu tượng (`RULE_01`..`RULE_07`). |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Không tìm thấy báo cáo hoặc người dùng không có quyền xem:** Máy chủ trả về mã lỗi `HTTP 404 Not Found` hoặc `HTTP 403 Forbidden`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Người dùng chọn một tài liệu từ danh sách hoặc được chuyển hướng tự động sau khi tải tệp. 2. Giao diện gửi yêu cầu `GET /api/v1/reports/{report_id}`. 3. Máy chủ xác thực JWT, truy vấn cột `report_json` từ bảng `reports` (hỗ trợ tra cứu theo cả `id` của báo cáo hoặc `document_id`) và khôi phục đối tượng `AnalysisReportResponse`. 4. Giao diện kết xuất vòng tròn điểm số `IntegrityRing`, 4 thẻ chỉ số (`Verified`, `Suspicious`, `Hallucinated`, `Unverifiable`) và bảng danh sách trích dẫn `CitationsTable`. 5. Người dùng nhấp vào một dòng trích dẫn bất kỳ trong bảng. 6. Ngăn kéo trượt `CitationDetailDrawer` mở ra ở cạnh phải màn hình, hiển thị: (a) Văn cảnh câu trích dẫn trong bài; (b) Siêu dữ liệu thu thập từ 6 nguồn học thuật (`VJOL_LOCAL`, CrossRef, OpenAlex, DOAJ, CORE, Semantic Scholar); (c) Thanh điểm tương đồng ngữ nghĩa SBERT và nhãn NLI; (d) Câu bằng chứng khớp nhất trong Abstract gốc; và (e) Chuỗi các bước suy diễn của luật biểu tượng (`RULE_01`..`RULE_07`). |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Không tìm thấy báo cáo hoặc chưa xác thực:** Máy chủ trả về `HTTP 404 Not Found` hoặc `HTTP 401 Unauthorized`. |
 
 ```mermaid
 sequenceDiagram
@@ -1759,15 +1780,15 @@ sequenceDiagram
     participant API as Reports Endpoint (/api/v1/reports)
     participant DB as DocumentStore (SQLite)
 
-    User->>UI: Chọn xem báo cáo của tài liệu (doc_id)
-    UI->>API: GET /api/v1/reports/{doc_id}
-    API->>DB: get_report(doc_id) & get_document_overrides(doc_id)
-    alt Không tồn tại hoặc không có quyền sở hữu
-        DB-->>API: None / Forbidden
-        API-->>UI: HTTP 404 / 403 Error
+    User->>UI: Chọn xem báo cáo của tài liệu (report_id)
+    UI->>API: GET /api/v1/reports/{report_id}
+    API->>DB: get_report(report_id)
+    alt Không tồn tại trong bảng reports
+        DB-->>API: None
+        API-->>UI: HTTP 404 Not Found
         UI-->>User: Hiển thị thông báo không tìm thấy báo cáo
     else Hợp lệ
-        DB-->>API: Dữ liệu VerificationReport JSON + Overrides
+        DB-->>API: Dữ liệu AnalysisReportResponse JSON
         API-->>UI: HTTP 200 OK (Full Report Payload)
         UI-->>User: Hiển thị IntegrityRing, Thẻ thống kê & Bảng CitationsTable
         User->>UI: Nhấp vào một mục trích dẫn cần kiểm tra sâu
@@ -1780,9 +1801,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> ReqReport["Người dùng mở báo cáo kiểm định (GET /api/v1/reports/{doc_id})"]
-    ReqReport --> AuthCheck{"Tài liệu tồn tại VÀ<br/>Người dùng có quyền xem?"}
-    AuthCheck -- "Không" --> Show404["Hiển thị thông báo lỗi 404 / 403"] --> EndErr(["Kết thúc"])
+    Start(["Bắt đầu"]) --> ReqReport["Người dùng mở báo cáo kiểm định (GET /api/v1/reports/{report_id})"]
+    ReqReport --> AuthCheck{"JWT hợp lệ VÀ<br/>Báo cáo tồn tại trong DB?"}
+    AuthCheck -- "Không" --> Show404["Hiển thị thông báo lỗi 401 / 404"] --> EndErr(["Kết thúc"])
     AuthCheck -- "Có" --> RenderMain["Hiển thị Điểm tổng thể (IntegrityRing),<br/>4 Thẻ thống kê trạng thái & Bảng trích dẫn"]
     RenderMain --> ClickRow["Người dùng nhấp chọn một dòng trích dẫn trong bảng"]
     ClickRow --> OpenDrawer["Mở ngăn kéo trượt CitationDetailDrawer ở bên phải"]
@@ -1847,15 +1868,15 @@ flowchart TD
 
 **Bảng 4.7: Đặc tả Use Case Xuất báo cáo kiểm định ra tệp PDF (`UC09`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                  |
-| :--------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC09` – Xuất báo cáo kiểm định ra tệp PDF hỗ trợ tiếng Việt Unicode                                                                                                                                                                                                                                           |
-| **Tác nhân chính**                                            | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`)                                                                                                                                                                                                                                          |
-| **Mô tả tóm tắt**                                            | Cho phép người dùng kết xuất và tải xuống tệp báo cáo kiểm định định dạng PDF chuyên nghiệp ở hai chế độ: **Bản tóm tắt (`summary`)** dành cho trang bìa nhận xét hoặc **Bản chi tiết đầy đủ (`full`)** chứa toàn bộ bằng chứng ngữ nghĩa và giải thích XAI. |
-| **Điều kiện tiên quyết**                                    | Báo cáo kiểm định của tài liệu đã tồn tại trong cơ sở dữ liệu.                                                                                                                                                                                                                                               |
-| **Điều kiện sau (Post-condition)**                            | Trình duyệt tải xuống tệp PDF (`VeriCite_Report_<doc_id>.pdf`) hiển thị chuẩn xác tiếng Việt và các bảng biểu thống kê.                                                                                                                                                                                   |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Trên thanh công cụ của trang Báo cáo, người dùng nhấn nút **"Export PDF"** và chọn chế độ kết xuất (`Summary Report` hoặc `Full Detailed Report`).2. Giao diện gửi yêu cầu `GET /api/v1/reports/{doc_id}/export-pdf?mode={summary                                                        |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Lỗi trong quá trình kết xuất tệp PDF:** Máy chủ ghi log lỗi và trả về mã `HTTP 500 Internal Server Error`, giao diện hiển thị thông báo không thể xuất tệp.                                                                                                                            |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC09` – Xuất báo cáo kiểm định ra tệp PDF hỗ trợ tiếng Việt Unicode |
+| **Tác nhân chính** | Sinh viên (`student`), Giảng viên (`lecturer`), Quản trị viên (`admin`) |
+| **Mô tả tóm tắt** | Cho phép người dùng kết xuất và tải xuống tệp báo cáo kiểm định định dạng PDF chuyên nghiệp bằng `PyMuPDF` kết hợp bộ phông `DejaVuSans.ttf` ở hai chế độ: **Bản tóm tắt (`summary`)** dành cho trang tổng quan hoặc **Bản kiểm toán đầy đủ (`full`)** chứa toàn bộ bằng chứng ngữ nghĩa và giải thích XAI. |
+| **Điều kiện tiên quyết** | Báo cáo kiểm định của tài liệu đã tồn tại trong cơ sở dữ liệu `documents.db`. |
+| **Điều kiện sau (Post-condition)** | Trình duyệt tải xuống tệp PDF (`VeriCite_<safe_filename>_Summary.pdf` hoặc `VeriCite_<safe_filename>_FullAudit.pdf`) hiển thị chuẩn xác 100% tiếng Việt Unicode và các bảng thống kê. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Trên thanh công cụ của trang Báo cáo, người dùng nhấn nút **"Export PDF"** và chọn chế độ kết xuất (`Summary` hoặc `Full Audit`). 2. Giao diện gửi yêu cầu `GET /api/v1/reports/{report_id}/export-pdf?mode={summary\|full}`. 3. Máy chủ truy vấn đối tượng `AnalysisReportResponse` từ bảng `reports` bằng `store.get_report(report_id)`. 4. Hàm `generate_report_pdf(report, mode)` nạp bộ phông chữ TrueType Unicode `DejaVuSans*.ttf`, dựng bố cục báo cáo vector bằng `PyMuPDF` và trả về chuỗi byte `application/pdf` kèm tiêu đề `Content-Disposition: attachment`. 5. Trình duyệt tạo Blob URL tạm thời và kích hoạt tải xuống tệp PDF về máy người dùng. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Không tìm thấy báo cáo:** Máy chủ trả về `HTTP 404 Not Found`.<br/>- **4a. Lỗi trong quá trình kết xuất tệp PDF:** Máy chủ ghi log lỗi và trả về mã `HTTP 500 Internal Server Error`, giao diện hiển thị thông báo không thể xuất tệp. |
 
 ```mermaid
 sequenceDiagram
@@ -1863,19 +1884,19 @@ sequenceDiagram
     actor User as Người dùng
     participant UI as AnalysisReport (React)
     participant API as Reports Endpoint (/api/v1/reports)
-    participant PDFGen as PDFReportGenerator (DejaVuSans Unicode)
+    participant PDFGen as pdf_report_generator (PyMuPDF + DejaVuSans)
     participant DB as DocumentStore (SQLite)
 
     User->>UI: Nhấn "Export PDF" & Chọn chế độ (Summary / Full)
-    UI->>API: GET /api/v1/reports/{doc_id}/export-pdf?mode=full
-    API->>DB: get_report(doc_id)
-    DB-->>API: Dữ liệu VerificationReport JSON
-    API->>PDFGen: generate_report_pdf(report_data, mode="full")
-    PDFGen->>PDFGen: Nạp font DejaVuSans.ttf, dựng bảng điểm, thống kê & chi tiết XAI
-    PDFGen-->>API: Luồng byte PDF (BytesIO Buffer)
+    UI->>API: GET /api/v1/reports/{report_id}/export-pdf?mode=full
+    API->>DB: get_report(report_id)
+    DB-->>API: Dữ liệu AnalysisReportResponse JSON
+    API->>PDFGen: generate_report_pdf(report, mode="full")
+    PDFGen->>PDFGen: Nạp font DejaVuSans*.ttf, dựng bảng điểm, thống kê & chi tiết XAI
+    PDFGen-->>API: Chuỗi byte PDF (pdf_bytes)
     API-->>UI: HTTP 200 OK (Content-Type: application/pdf)
-    UI->>UI: Tạo Object URL tạm thời & Kích hoạt thẻ <a download>
-    UI-->>User: Tải tệp VeriCite_Report_{doc_id}.pdf về máy
+    UI->>UI: Tạo Blob Object URL tạm thời & Kích hoạt thẻ <a download>
+    UI-->>User: Tải tệp VeriCite_<safe_filename>_FullAudit.pdf về máy
 ```
 
 *Hình 4.19: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Xuất báo cáo kiểm định ra tệp PDF (`UC09`)*
@@ -1883,9 +1904,9 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Start(["Bắt đầu"]) --> ChooseMode["Người dùng nhấn 'Export PDF' & Chọn chế độ (Summary / Full)"]
-    ChooseMode --> RequestPDF["Gửi GET /api/v1/reports/{doc_id}/export-pdf?mode=..."]
+    ChooseMode --> RequestPDF["Gửi GET /api/v1/reports/{report_id}/export-pdf?mode=..."]
     RequestPDF --> FetchData["Máy chủ truy vấn dữ liệu báo cáo từ bảng reports"]
-    FetchData --> InitFont["Khởi tạo trình tạo PDF với bộ font Unicode DejaVuSans.ttf"]
+    FetchData --> InitFont["Khởi tạo PyMuPDF với bộ font Unicode DejaVuSans*.ttf"]
     InitFont --> CheckMode{"Chế độ kết xuất<br/>là gì?"}
     CheckMode -- "mode = 'summary'" --> BuildSum["Dựng trang Tổng quan điểm số, Thống kê 4 nhóm<br/>& Danh sách rút gọn các trích dẫn lỗi"]
     CheckMode -- "mode = 'full'" --> BuildFull["Dựng báo cáo đầy đủ gồm Tổng quan + Toàn bộ câu Claim,<br/>Siêu dữ liệu API, Điểm SBERT/NLI & Chuỗi giải thích XAI"]
@@ -1902,15 +1923,15 @@ flowchart TD
 
 **Bảng 4.8: Đặc tả Use Case Quản lý người dùng và phân quyền RBAC (`UC14`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC14` – Quản lý danh sách người dùng và phân quyền vai trò (RBAC)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Mô tả tóm tắt**                                            | Cho phép Admin tra cứu danh sách toàn bộ tài khoản trên hệ thống, xem thống kê hoạt động của từng người dùng và thay đổi vai trò (`student`, `lecturer`, `admin`) hoặc khóa/mở khóa tài khoản.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Điều kiện tiên quyết**                                    | Tác nhân đã đăng nhập với mã thông báo JWT có trường `role == "admin"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Điều kiện sau (Post-condition)**                            | Vai trò hoặc trạng thái hoạt động của người dùng mục tiêu được cập nhật trong bảng `users`, đồng thời hành động được ghi vết vào bảng `audit_logs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Admin truy cập phân hệ **User Management** (`/admin/users`). Giao diện gọi `GET /api/v1/admin/users` với các tham số lọc (`role`, `is_active`, `search`, `page`).2. Máy chủ truy vấn bảng `users` kết hợp đếm số tài liệu và điểm trung bình từ bảng `documents`, trả về danh sách phân trang.3. Admin chọn một người dùng và thay đổi vai trò trong hộp chọn (ví dụ: nâng quyền từ `student` lên `lecturer` hoặc `admin`).4. Giao diện gửi yêu cầu `PATCH /api/v1/admin/users/{user_id}/role` kèm `{ "role": "lecturer" }`.5. Máy chủ kiểm tra quy tắc an toàn: đảm bảo hệ thống luôn còn ít nhất 1 tài khoản `admin` đang hoạt động.6. Máy chủ cập nhật cột `role` trong bảng `users`, ghi bản ghi `USER_ROLE_CHANGE` vào bảng `audit_logs` và trả về kết quả thành công. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **5a. Admin cố gắng tự hạ quyền chính mình khi đang là Admin duy nhất:** Máy chủ từ chối với mã lỗi `HTTP 400 Bad Request` (*"Cannot demote the last active administrator"*).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC14` – Quản lý danh sách người dùng và phân quyền vai trò (RBAC) |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cho phép Admin tra cứu danh sách toàn bộ tài khoản trên hệ thống, tạo tài khoản mới, xem hồ sơ chi tiết (`/admin/users/:id`) và cập nhật họ tên, khoa, vai trò (`student`, `lecturer`, `admin`) hoặc trạng thái khóa/mở khóa (`active` / `locked`). |
+| **Điều kiện tiên quyết** | Tác nhân đã đăng nhập với mã thông báo JWT có trường `role == "admin"` (kiểm tra qua dependency `get_current_admin_user`). |
+| **Điều kiện sau (Post-condition)** | Vai trò hoặc trạng thái hoạt động của người dùng mục tiêu được cập nhật trong bảng `users`, phát tín hiệu SSE chủ đề `users`, đồng thời hành động được ghi vết vào bảng `audit_logs`. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Admin truy cập phân hệ **User Management** (`/admin/users`). Giao diện gọi `GET /api/v1/admin/users` với các tham số lọc (`search`, `role`, `status`, `page`, `pageSize=10`). 2. Máy chủ truy vấn bảng `users` kết hợp đếm số tài liệu sở hữu (`document_count`) từ bảng `documents`, trả về `PaginatedResponse[AdminUser]`. 3. Admin chọn chỉnh sửa một người dùng (ví dụ: đổi vai trò từ `student` lên `lecturer` hoặc khóa tài khoản `status = 'locked'`). 4. Giao diện gửi yêu cầu `PUT /api/v1/admin/users/{user_id}` với thân JSON `UpdateUserPayload` (`{name, department, role, status}`). 5. Máy chủ kiểm tra quy tắc an toàn tự bảo vệ: chặn quản trị viên tự khóa hoặc tự hạ quyền của chính mình (`admin.id == user_id`). 6. Máy chủ cập nhật bảng `users`, ghi bản ghi `CHANGE_ROLE` / `LOCK_USER` / `UNLOCK_USER` / `UPDATE_USER` vào `audit_logs` và trả về đối tượng `AdminUser` đã cập nhật. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **5a. Admin cố gắng tự khóa tài khoản hoặc tự hạ quyền chính mình:** Máy chủ từ chối với mã lỗi `HTTP 400 Bad Request` (*"Security constraint: Administrator cannot lock their own account / demote their own role"*). |
 
 ```mermaid
 sequenceDiagram
@@ -1921,21 +1942,20 @@ sequenceDiagram
     participant DB as DocumentStore (SQLite)
 
     Admin->>UI: Truy cập trang Quản lý Người dùng & Lọc danh sách
-    UI->>API: GET /api/v1/admin/users?page=1&limit=20
-    API->>DB: list_users_with_stats(filters)
-    DB-->>API: Danh sách Users kèm doc_count, avg_score
-    API-->>UI: HTTP 200 OK {items, total}
-    Admin->>UI: Chọn thay đổi vai trò của User (VD: student -> lecturer)
-    UI->>API: PATCH /api/v1/admin/users/{user_id}/role {"role": "lecturer"}
-    API->>DB: count_active_admins()
-    alt Tự hạ quyền của Admin cuối cùng trong hệ thống
-        API-->>UI: HTTP 400 Bad Request {"detail": "Cannot remove last admin"}
-        UI-->>Admin: Hiển thị cảnh báo bảo vệ tài khoản Admin cuối cùng
+    UI->>API: GET /api/v1/admin/users?page=1&pageSize=10
+    API->>DB: list_admin_users(search, role, status, page, page_size)
+    DB-->>API: Danh sách AdminUser kèm documentCount
+    API-->>UI: HTTP 200 OK {items, total, page, pageSize, totalPages}
+    Admin->>UI: Chọn cập nhật vai trò / trạng thái của User
+    UI->>API: PUT /api/v1/admin/users/{user_id} {role, status, ...}
+    alt Admin tự khóa hoặc tự hạ quyền của chính mình
+        API-->>UI: HTTP 400 Bad Request {"detail": "Security constraint..."}
+        UI-->>Admin: Hiển thị cảnh báo ràng buộc an toàn
     else Hợp lệ
-        API->>DB: update_user_role(user_id, new_role)
-        API->>DB: create_audit_log(admin_id, "USER_ROLE_CHANGE", target=user_id)
-        API-->>UI: HTTP 200 OK (Updated User)
-        UI-->>Admin: Cập nhật huy hiệu vai trò mới trên bảng
+        API->>DB: update_user(user_id, updates)
+        API->>DB: log_audit(admin.id, "CHANGE_ROLE / LOCK_USER / UPDATE_USER")
+        API-->>UI: HTTP 200 OK (Updated AdminUser)
+        UI-->>Admin: Cập nhật huy hiệu vai trò / trạng thái mới trên bảng
     end
 ```
 
@@ -1944,13 +1964,13 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Start(["Bắt đầu"]) --> LoadUsers["Admin mở trang Quản lý Người dùng (GET /api/v1/admin/users)"]
-    LoadUsers --> SelectAction["Admin chọn thay đổi Role hoặc trạng thái Active/Lock của một User"]
-    SelectAction --> SendPatch["Gửi PATCH /api/v1/admin/users/{id}/role (hoặc /status)"]
-    SendPatch --> CheckLastAdmin{"Đang hạ quyền hoặc khóa<br/>Admin hoạt động cuối cùng?"}
-    CheckLastAdmin -- "Đúng" --> Block400["Trả về HTTP 400 & Chặn thao tác để bảo vệ hệ thống"] --> EndFail(["Kết thúc"])
-    CheckLastAdmin -- "Sai" --> UpdateDB["Cập nhật bảng users trong documents.db"]
-    UpdateDB --> LogAudit["Ghi nhận hành động vào bảng audit_logs"]
-    LogAudit --> RefreshUI["Cập nhật giao diện danh sách người dùng"]
+    LoadUsers --> SelectAction["Admin chọn cập nhật Role, Khoa hoặc Status (active/locked)"]
+    SelectAction --> SendPut["Gửi PUT /api/v1/admin/users/{user_id}"]
+    SendPut --> CheckSelf{"Admin đang tự khóa hoặc<br/>tự hạ quyền chính mình?"}
+    CheckSelf -- "Đúng" --> Block400["Trả về HTTP 400 & Chặn thao tác tự khóa/hạ quyền"] --> EndFail(["Kết thúc"])
+    CheckSelf -- "Sai" --> UpdateDB["Cập nhật bảng users trong documents.db"]
+    UpdateDB --> LogAudit["Ghi nhận CHANGE_ROLE / LOCK_USER / UPDATE_USER vào audit_logs"]
+    LogAudit --> RefreshUI["Phát SSE topic 'users' & Cập nhật giao diện danh sách"]
     RefreshUI --> EndOK(["Kết thúc thành công"])
 ```
 
@@ -1962,15 +1982,15 @@ flowchart TD
 
 **Bảng 4.9: Đặc tả Use Case Xóa người dùng và chuyển giao quyền sở hữu tài liệu (`UC16`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC16` – Xóa người dùng và chuyển giao quyền sở hữu tài liệu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Mô tả tóm tắt**                                            | Cho phép Admin xóa một tài khoản người dùng khỏi hệ thống nhưng vẫn bảo toàn kho dữ liệu báo cáo học thuật bằng tùy chọn chuyển giao quyền sở hữu tài liệu (`transfer_to`) sang tài khoản quản trị hoặc xóa toàn bộ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Điều kiện tiên quyết**                                    | Tài khoản bị xóa không phải là chính tài khoản Admin đang đăng nhập.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Điều kiện sau (Post-condition)**                            | Bản ghi người dùng bị xóa khỏi bảng `users`; các tài liệu liên quan được chuyển sang chủ sở hữu mới hoặc được dọn dẹp sạch sẽ; sự kiện được lưu vào `audit_logs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Tại bảng danh sách người dùng, Admin nhấn biểu tượng **Xóa (Delete)** trên dòng của một người dùng.2. Hộp thoại xác nhận hiển thị số lượng tài liệu mà người dùng đó đang sở hữu và cung cấp 2 tùy chọn: (a) Chuyển quyền sở hữu tài liệu cho Admin (`transfer_to = admin_id`); hoặc (b) Xóa vĩnh viễn cả tài liệu.3. Admin chọn phương án chuyển giao và xác nhận.4. Giao diện gửi yêu cầu `DELETE /api/v1/admin/users/{user_id}?transfer_to={admin_id}`.5. Máy chủ thực hiện giao dịch cơ sở dữ liệu: cập nhật cột `user_id = transfer_to` cho toàn bộ bản ghi trong bảng `documents` thuộc về người dùng đó, sau đó xóa bản ghi trong bảng `users`.6. Máy chủ ghi nhật ký `USER_DELETE` vào bảng `audit_logs` và trả về thông báo hoàn tất. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Admin cố gắng tự xóa tài khoản đang đăng nhập của chính mình:** Máy chủ trả về `HTTP 400 Bad Request` (*"Cannot delete your own account"*).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC16` – Xóa người dùng và chuyển giao quyền sở hữu tài liệu |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cho phép Admin xóa một tài khoản người dùng khỏi hệ thống nhưng vẫn bảo toàn kho dữ liệu báo cáo học thuật bằng tùy chọn chuyển giao quyền sở hữu tài liệu (`transfer_to`) sang tài khoản khác hoặc xóa cascade toàn bộ. |
+| **Điều kiện tiên quyết** | Tài khoản bị xóa không phải là chính tài khoản Admin đang đăng nhập. |
+| **Điều kiện sau (Post-condition)** | Bản ghi người dùng và thông báo cá nhân bị xóa khỏi `users` và `notifications`; các tài liệu liên quan được chuyển sang chủ sở hữu mới hoặc được xóa cascade cùng báo cáo; sự kiện `DELETE_USER` được lưu vào `audit_logs`. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Tại bảng danh sách người dùng, Admin nhấn biểu tượng **Xóa (Delete)** trên dòng của một người dùng. 2. Hộp thoại xác nhận hiển thị tùy chọn xử lý tài liệu: (a) Chuyển quyền sở hữu tài liệu (`transfer_to = target_user_id`); hoặc (b) Xóa vĩnh viễn cả tài liệu và báo cáo liên quan. 3. Admin chọn phương án và xác nhận. 4. Giao diện gửi yêu cầu `DELETE /api/v1/admin/users/{user_id}?transfer_to={target_user_id}`. 5. Máy chủ thực hiện giao dịch trên `documents.db`: cập nhật `documents.user_id = transfer_to` (hoặc xóa cascade `reports` & `documents`), xóa `notifications` của user, sau đó xóa bản ghi trong `users`. 6. Máy chủ ghi nhật ký `DELETE_USER` vào bảng `audit_logs`, phát SSE chủ đề `users` và `documents`, rồi trả về `HTTP 204 No Content`. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Admin cố gắng tự xóa tài khoản đang đăng nhập của chính mình:** Máy chủ trả về `HTTP 400 Bad Request` (*"Security constraint: Administrator cannot delete their own account"*). |
 
 ```mermaid
 sequenceDiagram
@@ -1980,17 +2000,17 @@ sequenceDiagram
     participant API as Admin Endpoint (/api/v1/admin)
     participant DB as DocumentStore (SQLite)
 
-    Admin->>UI: Nhấn nút Xóa người dùng & Chọn "Transfer documents to Admin"
-    UI->>API: DELETE /api/v1/admin/users/{user_id}?transfer_to={admin_id}
-    alt user_id trùng với admin_id đang đăng nhập
-        API-->>UI: HTTP 400 Bad Request {"detail": "Cannot self-delete"}
+    Admin->>UI: Nhấn nút Xóa người dùng & Chọn tài khoản nhận chuyển giao
+    UI->>API: DELETE /api/v1/admin/users/{user_id}?transfer_to={target_id}
+    alt user_id trùng với admin.id đang đăng nhập
+        API-->>UI: HTTP 400 Bad Request {"detail": "Cannot delete own account"}
         UI-->>Admin: Hiển thị lỗi không thể tự xóa chính mình
     else Hợp lệ
-        API->>DB: transfer_user_documents(from_user=user_id, to_user=admin_id)
-        DB-->>API: Số lượng tài liệu đã chuyển giao
-        API->>DB: delete_user(user_id)
-        API->>DB: create_audit_log(admin_id, "USER_DELETE", details)
-        API-->>UI: HTTP 200 OK {"deleted": true, "transferred_docs": count}
+        API->>DB: delete_user(user_id, transfer_to_user_id=target_id)
+        DB->>DB: Cập nhật documents.user_id = target_id, xóa notifications & users
+        DB-->>API: True
+        API->>DB: log_audit(admin.id, "DELETE_USER", detail)
+        API-->>UI: HTTP 204 No Content
         UI-->>Admin: Đóng hộp thoại & Loại bỏ dòng người dùng khỏi bảng
     end
 ```
@@ -2002,12 +2022,12 @@ flowchart TD
     Start(["Bắt đầu"]) --> ClickDel["Admin chọn Xóa một tài khoản người dùng"]
     ClickDel --> OpenModal["Hiển thị hộp thoại xác nhận & Tùy chọn xử lý tài liệu"]
     OpenModal --> CheckSelf{"Tài khoản bị xóa có phải<br/>chính Admin đang đăng nhập?"}
-    CheckSelf -- "Đúng" --> BlockSelf["Chặn thao tác (HTTP 400 Cannot self-delete)"] --> EndErr(["Kết thúc"])
+    CheckSelf -- "Đúng" --> BlockSelf["Chặn thao tác (HTTP 400 Cannot delete own account)"] --> EndErr(["Kết thúc"])
     CheckSelf -- "Sai" --> CheckTransfer{"Có chọn chuyển quyền<br/>sở hữu tài liệu (transfer_to)?"}
-    CheckTransfer -- "Có chuyển giao" --> ReassignDocs["Cập nhật documents.user_id = transfer_to_id"]
-    CheckTransfer -- "Không (Xóa hết)" --> DeleteDocs["Xóa các bản ghi reports và documents của User đó"]
-    ReassignDocs & DeleteDocs --> DeleteUserRow["Xóa bản ghi người dùng khỏi bảng users"]
-    DeleteUserRow --> WriteLog["Ghi nhật ký USER_DELETE vào bảng audit_logs"]
+    CheckTransfer -- "Có chuyển giao" --> ReassignDocs["Cập nhật documents.user_id = transfer_to"]
+    CheckTransfer -- "Không (Xóa hết)" --> DeleteDocs["Xóa cascade các bản ghi reports và documents của User đó"]
+    ReassignDocs & DeleteDocs --> DeleteUserRow["Xóa notifications & bản ghi người dùng khỏi bảng users"]
+    DeleteUserRow --> WriteLog["Ghi nhật ký DELETE_USER vào audit_logs & Trả về HTTP 204"]
     WriteLog --> EndOK(["Kết thúc thành công"])
 ```
 
@@ -2015,19 +2035,19 @@ flowchart TD
 
 ---
 
-### 4.5.9 Đặc tả Use Case Quản lý tài liệu và xóa hàng loạt (`UC17`)
+### 4.5.9 Đặc tả Use Case Quản lý tài liệu và xóa tài liệu hệ thống (`UC17`)
 
-**Bảng 4.10: Đặc tả Use Case Quản lý tài liệu và xóa hàng loạt (`UC17`)**
+**Bảng 4.10: Đặc tả Use Case Quản lý tài liệu và xóa tài liệu hệ thống (`UC17`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC17` – Quản lý toàn bộ tài liệu hệ thống và xóa hàng loạt (Bulk Delete)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Mô tả tóm tắt**                                            | Cung cấp quyền kiểm soát tập trung đối với toàn bộ tài liệu PDF đã được tải lên hệ thống bởi mọi người dùng, hỗ trợ lọc theo khoảng điểm số, trạng thái xử lý, ngày tải lên và thực hiện xóa hàng loạt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Điều kiện tiên quyết**                                    | Quản trị viên đã đăng nhập vào phân hệ **Document Management** (`/admin/documents`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Điều kiện sau (Post-condition)**                            | Các tài liệu được chọn cùng báo cáo JSON và bản ghi ghi đè liên quan bị xóa khỏi cơ sở dữ liệu; nhật ký kiểm toán được cập nhật.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Admin truy cập `/admin/documents`, hệ thống gọi `GET /api/v1/admin/documents` để hiển thị danh sách toàn bộ tài liệu kèm thông tin người tải lên, điểm số, số lượng trích dẫn lỗi và thời gian xử lý.2. Admin tích chọn hộp kiểm (Checkbox) tại nhiều tài liệu cần dọn dẹp (ví dụ: các tài liệu thử nghiệm hoặc bị lỗi định dạng) và nhấn nút **"Bulk Delete (N)"**.3. Sau khi xác nhận, giao diện gửi yêu cầu `POST /api/v1/admin/documents/bulk-delete` với thân JSON `{ "doc_ids": ["id1", "id2", ...] }`.4. Máy chủ xóa tuần tự các bản ghi tương ứng trong bảng `citation_overrides`, `reports`, `jobs` và `documents`.5. Máy chủ ghi nhận sự kiện `DOCUMENT_BULK_DELETE` vào bảng `audit_logs` và trả về số lượng tài liệu đã xóa thành công. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Danh sách `doc_ids` rỗng:** Máy chủ trả về `HTTP 400 Bad Request`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC17` – Quản lý toàn bộ tài liệu hệ thống, xóa đơn lẻ/nhiều mục và gán lại chủ sở hữu |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cung cấp quyền kiểm soát tập trung đối với toàn bộ tài liệu PDF đã được tải lên hệ thống bởi mọi người dùng, hỗ trợ lọc theo chủ sở hữu (bao gồm tài liệu mồ côi `__orphan__`), khoảng điểm số (`integrityMin`/`integrityMax`), trạng thái xử lý, thực hiện xóa tài liệu (đơn lẻ hoặc chọn nhiều dòng) và gán lại chủ sở hữu (`UC18`). |
+| **Điều kiện tiên quyết** | Quản trị viên đã đăng nhập vào phân hệ **Document Management** (`/admin/documents`). |
+| **Điều kiện sau (Post-condition)** | Các tài liệu được chọn cùng báo cáo JSON liên quan bị xóa cascade khỏi bảng `reports` và `documents`; nhật ký `DELETE_DOCUMENT` được lưu vào `audit_logs` và giao diện được đồng bộ qua SSE. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Admin truy cập `/admin/documents`, giao diện gọi `GET /api/v1/admin/documents` kèm bộ lọc (`search`, `status`, `ownerId`, `integrityMin`, `integrityMax`, `page`, `pageSize`) để hiển thị danh sách tài liệu kèm thông tin chủ sở hữu và điểm liêm chính. 2. Admin nhấn xóa một tài liệu hoặc tích chọn nhiều dòng cần dọn dẹp và xác nhận thao tác. 3. Giao diện gửi yêu cầu `DELETE /api/v1/admin/documents/{document_id}` cho từng tài liệu được chọn (hoặc `PUT /api/v1/admin/documents/{document_id}/owner` khi gán lại chủ sở hữu). 4. Máy chủ xóa cascade bản ghi trong bảng `reports` và bảng `documents` qua `store.delete_document(document_id)`. 5. Máy chủ ghi nhận sự kiện `DELETE_DOCUMENT` vào `audit_logs`, phát SSE chủ đề `documents` và trả về `HTTP 204 No Content`. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Mã `document_id` không tồn tại:** Máy chủ trả về `HTTP 404 Not Found`. |
 
 ```mermaid
 sequenceDiagram
@@ -2037,34 +2057,36 @@ sequenceDiagram
     participant API as Admin Endpoint (/api/v1/admin)
     participant DB as DocumentStore (SQLite)
 
-    Admin->>UI: Lọc danh sách tài liệu toàn hệ thống & Chọn nhiều dòng
-    Admin->>UI: Nhấn nút "Bulk Delete" & Xác nhận xóa
-    UI->>API: POST /api/v1/admin/documents/bulk-delete {"doc_ids": [...]}
-    API->>DB: delete_documents_bulk(doc_ids)
-    DB->>DB: Xóa liên hoàn trong citation_overrides, reports, jobs, documents
-    DB-->>API: Số lượng bản ghi đã xóa (deleted_count)
-    API->>DB: create_audit_log(admin_id, "DOCUMENT_BULK_DELETE", details)
-    API-->>UI: HTTP 200 OK {"deleted_count": N}
+    Admin->>UI: Lọc danh sách tài liệu toàn hệ thống & Chọn tài liệu cần xóa
+    Admin->>UI: Xác nhận xóa tài liệu
+    loop Cho từng document_id được chọn
+        UI->>API: DELETE /api/v1/admin/documents/{document_id}
+        API->>DB: delete_document(document_id)
+        DB->>DB: Xóa cascade bản ghi trong bảng reports và documents
+        DB-->>API: True
+        API->>DB: log_audit(admin.id, "DELETE_DOCUMENT", target_id=document_id)
+        API-->>UI: HTTP 204 No Content
+    end
     UI-->>Admin: Làm mới bảng tài liệu & Hiển thị thông báo thành công
 ```
 
-*Hình 4.25: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Quản lý tài liệu và xóa hàng loạt (`UC17`)*
+*Hình 4.25: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Quản lý và xóa tài liệu hệ thống (`UC17`)*
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> ViewAll["Admin mở trang Quản lý Tài liệu Toàn hệ thống"]
-    ViewAll --> FilterDocs["Lọc tài liệu theo Người dùng / Trạng thái / Khoảng điểm số"]
-    FilterDocs --> SelectMulti["Tích chọn các tài liệu cần xóa & Nhấn 'Bulk Delete'"]
-    SelectMulti --> Confirm{"Xác nhận xóa vĩnh viễn<br/>N tài liệu đã chọn?"}
+    Start(["Bắt đầu"]) --> ViewAll["Admin mở trang Quản lý Tài liệu Toàn hệ thống (/admin/documents)"]
+    ViewAll --> FilterDocs["Lọc tài liệu theo Chủ sở hữu / Trạng thái / Khoảng điểm số"]
+    FilterDocs --> SelectMulti["Chọn một hoặc nhiều tài liệu cần xóa"]
+    SelectMulti --> Confirm{"Xác nhận xóa vĩnh viễn<br/>tài liệu đã chọn?"}
     Confirm -- "Hủy bỏ" --> ViewAll
-    Confirm -- "Đồng ý" --> CallBulk["Gửi POST /api/v1/admin/documents/bulk-delete"]
-    CallBulk --> CascadeDel["Xóa dữ liệu liên kết trong citation_overrides, reports, jobs & documents"]
-    CascadeDel --> AuditBulk["Ghi bản ghi DOCUMENT_BULK_DELETE vào audit_logs"]
-    AuditBulk --> RefreshTable["Cập nhật lại bảng danh sách & Thống kê"]
+    Confirm -- "Đồng ý" --> CallDel["Gửi DELETE /api/v1/admin/documents/{document_id} cho từng mục"]
+    CallDel --> CascadeDel["Xóa cascade dữ liệu liên kết trong reports & documents"]
+    CascadeDel --> AuditDel["Ghi bản ghi DELETE_DOCUMENT vào audit_logs & Trả về HTTP 204"]
+    AuditDel --> RefreshTable["Phát SSE topic 'documents' & Cập nhật lại bảng danh sách"]
     RefreshTable --> EndOK(["Kết thúc thành công"])
 ```
 
-*Hình 4.26: Sơ đồ hoạt động (Activity Diagram) cho Use Case Quản lý tài liệu và xóa hàng loạt (`UC17`)*
+*Hình 4.26: Sơ đồ hoạt động (Activity Diagram) cho Use Case Quản lý và xóa tài liệu hệ thống (`UC17`)*
 
 ---
 
@@ -2072,51 +2094,50 @@ flowchart TD
 
 **Bảng 4.11: Đặc tả Use Case Ghi đè phán quyết trích dẫn – Citation Override (`UC19`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC19` – Thanh tra trích dẫn toàn cục và Ghi đè phán quyết (`Citation Override`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Mô tả tóm tắt**                                            | Cho phép Admin thẩm định lại các trích dẫn bị hệ thống gắn cờ và thực hiện ghi đè trạng thái thủ công (ví dụ: chuyển từ `SUSPICIOUS` hoặc `UNVERIFIABLE` sang `VERIFIED` sau khi đã kiểm tra bản cứng), kèm theo cơ chế tự động tính toán lại Điểm Liêm chính Học thuật của tài liệu đó.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| **Điều kiện tiên quyết**                                    | Báo cáo của tài liệu đã tồn tại; Admin cung cấp trạng thái mới hợp lệ và lý do giải trình không được để trống.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Điều kiện sau (Post-condition)**                            | Bản ghi ghi đè được lưu vào bảng `citation_overrides`; cấu trúc `report_json` và cột `overall_score` của tài liệu được tính toán và cập nhật lại; sự kiện được lưu vào `audit_logs`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Tại phân hệ **Citation Inspector** (`/admin/citations`), Admin lọc các trích dẫn cần rà soát và nhấn nút **"Override Status"** tại một mục trích dẫn.2. Admin chọn trạng thái mới (`VERIFIED`, `SUSPICIOUS`, `HALLUCINATED`, hoặc `UNVERIFIABLE`) và nhập lý do giải trình chi tiết vào ô `reason`.3. Giao diện gửi yêu cầu `POST /api/v1/admin/documents/{doc_id}/citations/{citation_index}/override` với `{ "new_status": "VERIFIED", "reason": "Đã đối chiếu trực tiếp sách chuyên khảo tại thư viện" }`.4. Máy chủ lưu lịch sử thay đổi vào bảng `citation_overrides` (lưu giữ `original_status`, `new_status`, `reason`, `overridden_by`).5. Máy chủ cập nhật trạng thái của trích dẫn thứ `citation_index` trong `report_json`, gọi `ScoreCalculator` để tính lại `overall_score` và số lượng từng nhóm trạng thái của tài liệu.6. Máy chủ lưu báo cáo mới vào bảng `reports` và `documents`, ghi nhật ký `CITATION_OVERRIDE` vào `audit_logs` và trả về kết quả đã cập nhật. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Không nhập lý do giải trình (`reason` rỗng):** Máy chủ trả về `HTTP 422 Unprocessable Entity` yêu cầu bắt buộc phải có lý do kiểm toán.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC19` – Rà soát trích dẫn bị gắn cờ và Ghi đè phán quyết (`Citation Override`) |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cho phép Admin duyệt toàn bộ trích dẫn bị gắn cờ (`SUSPICIOUS` / `HALLUCINATED`) trên hệ thống và ghi đè phán quyết thủ công (ví dụ: xác nhận `VERIFIED` sau khi đối chiếu bản in gốc), lưu tách biệt tại bảng `citation_overrides` nhằm **bảo toàn nguyên vẹn báo cáo JSON gốc của AI** phục vụ hậu kiểm. |
+| **Điều kiện tiên quyết** | Trích dẫn đã tồn tại trong báo cáo kiểm định; Admin cung cấp trạng thái mới hợp lệ (`newStatus`) và lý do giải trình (`reason`). |
+| **Điều kiện sau (Post-condition)** | Bản ghi ghi đè được lưu bền vững vào bảng `citation_overrides` kèm định danh người thẩm định (`reviewer_id`, `reviewer_name`), báo cáo gốc trong bảng `reports` được bảo toàn không sửa đè, và sự kiện `CITATION_OVERRIDE` được lưu vào bảng `audit_logs`. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Tại phân hệ **Reports & Flagged Citations** (`/admin/reports`), giao diện gọi `GET /api/v1/admin/citations/flagged` (hỗ trợ lọc theo `status`, `override`, `search`) để hiển thị các trích dẫn cần rà soát. 2. Admin chọn một trích dẫn, chọn trạng thái mới (`newStatus`: `VERIFIED`, `SUSPICIOUS`, `HALLUCINATED`, hoặc `UNVERIFIABLE`) và nhập lý do giải trình (`reason`). 3. Giao diện gửi yêu cầu `POST /api/v1/admin/citations/{citation_id}/override` với thân JSON `{ "newStatus": "VERIFIED", "reason": "Đã đối chiếu trực tiếp bản in tại thư viện" }`. 4. Máy chủ truy vết thông tin `document_id`, `document_filename` và `original_status` của trích dẫn từ các báo cáo hiện có, sau đó lưu bản ghi mới vào bảng `citation_overrides` qua `store.save_citation_override()`. 5. Máy chủ ghi nhật ký `CITATION_OVERRIDE` vào bảng `audit_logs` (lưu chi tiết trạng thái cũ $\to$ mới và lý do) và trả về đối tượng `CitationOverrideItem` (`HTTP 200 OK`). |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Dữ liệu đầu vào sai định dạng Pydantic (`CitationOverridePayload`):** Máy chủ trả về `HTTP 422 Unprocessable Entity`. |
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Admin as Quản trị viên (Admin)
-    participant UI as AdminCitations Page (React)
+    participant UI as AdminReports Page (React)
     participant API as Admin Endpoint (/api/v1/admin)
-    participant Scorer as ScoreCalculator (Tier 4)
     participant DB as DocumentStore (SQLite)
 
-    Admin->>UI: Chọn trích dẫn cần hiệu chỉnh, chọn new_status & Nhập lý do
-    UI->>API: POST /api/v1/admin/documents/{doc_id}/citations/{idx}/override
-    API->>DB: get_report(doc_id)
-    DB-->>API: Dữ liệu báo cáo hiện tại (report_json)
-    API->>DB: save_citation_override(doc_id, idx, original_status, new_status, reason, admin_id)
-    API->>Scorer: recalculate_report_score(updated_citations)
-    Scorer-->>API: Điểm overall_score mới & Thống kê số lượng mới
-    API->>DB: update_report_and_document(doc_id, new_score, updated_report_json)
-    API->>DB: create_audit_log(admin_id, "CITATION_OVERRIDE", details)
-    API-->>UI: HTTP 200 OK {new_overall_score, updated_citation}
-    UI-->>Admin: Hiển thị điểm số mới & Nhãn "Overridden by Admin"
+    Admin->>UI: Mở /admin/reports & Lọc trích dẫn bị gắn cờ
+    UI->>API: GET /api/v1/admin/citations/flagged?status=all&override=pending
+    API->>DB: get_flagged_citations(status, override, search)
+    DB-->>API: Danh sách FlaggedCitationItem
+    API-->>UI: HTTP 200 OK (Danh sách trích dẫn bị gắn cờ)
+    Admin->>UI: Chọn trích dẫn, nhập newStatus & reason
+    UI->>API: POST /api/v1/admin/citations/{citation_id}/override
+    API->>DB: Tra cứu documentId, documentFilename & originalStatus
+    API->>DB: save_citation_override(override_record) (Bảo toàn report_json gốc)
+    API->>DB: log_audit(admin.id, "CITATION_OVERRIDE", detail)
+    API-->>UI: HTTP 200 OK (CitationOverrideItem)
+    UI-->>Admin: Hiển thị trạng thái ghi đè & Nhãn người thẩm định
 ```
 
 *Hình 4.27: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Ghi đè phán quyết trích dẫn (`UC19`)*
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> InspectCit["Admin mở Citation Inspector & Chọn một trích dẫn cần ghi đè"]
-    InspectCit --> InputOverride["Chọn trạng thái mới (new_status) & Nhập lý do giải trình (reason)"]
-    InputOverride --> ValidateReason{"Lý do giải trình<br/>có hợp lệ (Không rỗng)?"}
-    ValidateReason -- "Rỗng" --> ShowErr["Báo lỗi bắt buộc nhập lý do giải trình"] --> InputOverride
-    ValidateReason -- "Hợp lệ" --> SaveOverride["Lưu bản ghi gốc & mới vào bảng citation_overrides"]
-    SaveOverride --> UpdateJSON["Cập nhật trạng thái trích dẫn trong report_json"]
-    UpdateJSON --> Recalc["Chạy ScoreCalculator tính lại overall_score và grade của tài liệu"]
-    Recalc --> PersistDB["Cập nhật bảng reports, bảng documents & Ghi audit_logs"]
-    PersistDB --> EndOK(["Kết thúc thành công"])
+    Start(["Bắt đầu"]) --> InspectCit["Admin mở phân hệ /admin/reports & Lọc trích dẫn bị gắn cờ"]
+    InspectCit --> InputOverride["Chọn trích dẫn, trạng thái mới (newStatus) & Nhập lý do (reason)"]
+    InputOverride --> ValidateReason{"Dữ liệu payload<br/>hợp lệ?"}
+    ValidateReason -- "Không hợp lệ" --> ShowErr["Trả về HTTP 422 & Báo lỗi nhập liệu"] --> InputOverride
+    ValidateReason -- "Hợp lệ" --> SaveOverride["Lưu bản ghi vào bảng citation_overrides (giữ nguyên report_json gốc)"]
+    SaveOverride --> LogAudit["Ghi nhận CITATION_OVERRIDE vào bảng audit_logs"]
+    LogAudit --> UpdateUI["Trả về CitationOverrideItem & Cập nhật giao diện thẩm định"]
+    UpdateUI --> EndOK(["Kết thúc thành công"])
 ```
 
 *Hình 4.28: Sơ đồ hoạt động (Activity Diagram) cho Use Case Ghi đè phán quyết trích dẫn (`UC19`)*
@@ -2127,52 +2148,57 @@ flowchart TD
 
 **Bảng 4.12: Đặc tả Use Case Giám sát tiến trình Pipeline và hủy tác vụ (`UC21`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Mã và Tên Use Case**                                        | `UC21` – Giám sát hàng đợi tác vụ Pipeline và hủy tác vụ đang chạy                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **Mô tả tóm tắt**                                            | Cho phép Admin theo dõi trực tiếp các tác vụ phân tích đang thực thi hoặc đang chờ trong `JobManager`, xem thời gian xử lý trung bình của từng tầng và chủ động hủy bỏ các tác vụ bị treo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Điều kiện tiên quyết**                                    | Quản trị viên truy cập phân hệ **Pipeline & Jobs Monitor** (`/admin/jobs`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Điều kiện sau (Post-condition)**                            | Tác vụ bị hủy được chuyển sang trạng thái `cancelled`, giải phóng tài nguyên cho hàng đợi xử lý.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Admin mở trang `/admin/jobs`, giao diện định kỳ gọi `GET /api/v1/admin/jobs` và `GET /api/v1/admin/pipeline/metrics` để hiển thị danh sách tác vụ (`pending`, `running`, `completed`, `failed`, `cancelled`) cùng biểu đồ thời gian xử lý của 4 tầng.2. Khi phát hiện một tác vụ ở trạng thái `running` hoặc `pending` quá lâu hoặc cần dừng khẩn cấp, Admin nhấn nút **"Cancel Job"**.3. Giao diện gửi yêu cầu `POST /api/v1/admin/jobs/{job_id}/cancel`.4. Máy chủ đánh dấu cờ hủy trong `JobManager`, cập nhật trạng thái trong bảng `jobs` và `documents` thành `cancelled`, đồng thời phát sự kiện đóng luồng SSE tương ứng.5. Máy chủ ghi nhật ký `JOB_CANCEL` vào bảng `audit_logs` và cập nhật lại giao diện giám sát. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **3a. Tác vụ đã hoàn tất ngay trước thời điểm nhấn nút Hủy:** Máy chủ trả về thông báo tác vụ đã kết thúc, không thể hủy.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC21` – Giám sát sức khỏe Pipeline, nguồn học thuật và hủy tác vụ đang chạy |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cho phép Admin theo dõi trực tiếp tình trạng kỹ thuật của các mô-đun lõi (Parser, Validator, SBERT, NLI, Rule Engine), độ trễ kết nối thực tế tới các nguồn học thuật ngoài (`pipeline_health`), danh sách tác vụ nền trong `JobManager` và chủ động hủy bỏ các tác vụ đang chạy/bị treo. |
+| **Điều kiện tiên quyết** | Quản trị viên truy cập phân hệ **Pipeline Monitor** (`/admin/pipeline`). |
+| **Điều kiện sau (Post-condition)** | Tác vụ bị hủy được chuyển sang trạng thái `cancelled` trong `JobManager` và bảng `jobs`, giải phóng tài nguyên cho hàng đợi xử lý. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Admin mở trang `/admin/pipeline`, giao diện gọi `GET /api/v1/admin/pipeline` (đồng thời lắng nghe SSE từ `GET /api/v1/admin/events` để tự động làm mới khi có biến động). 2. Máy chủ gọi `pipeline_health.get_module_health()`, `pipeline_health.get_external_source_health()` và `JobManager.list_jobs()` để trả về `PipelineStatusResponse` gồm sức khỏe mô-đun, độ trễ nguồn ngoài, số tác vụ đang hoạt động (`activeJobs`) và danh sách jobs (`pending`, `processing`, `completed`, `failed`, `cancelled`). 3. Khi phát hiện một tác vụ ở trạng thái `processing` hoặc `pending` cần dừng khẩn cấp, Admin nhấn nút **"Cancel Job"**. 4. Giao diện gửi yêu cầu `POST /api/v1/admin/jobs/{job_id}/cancel`. 5. Máy chủ gọi `JobManager.cancel_job(job_id)` để đánh dấu cờ hủy, cập nhật trạng thái trong bảng `jobs` thành `cancelled` và trả về `HTTP 204 No Content`. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **5a. Tác vụ không tồn tại hoặc đã hoàn tất trước thời điểm nhấn Hủy:** Máy chủ trả về `HTTP 404 Not Found` (*"Job not found or no longer running"*). |
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Admin as Quản trị viên (Admin)
-    participant UI as AdminJobs Page (React)
+    participant UI as AdminPipeline Page (React)
     participant API as Admin Endpoint (/api/v1/admin)
-    participant JobMgr as JobManager Service
+    participant Health as pipeline_health & JobManager
     participant DB as DocumentStore (SQLite)
 
-    Admin->>UI: Truy cập trang Giám sát Pipeline & Jobs
-    UI->>API: GET /api/v1/admin/jobs & GET /api/v1/admin/pipeline/metrics
-    API->>DB: list_jobs() & get_pipeline_metrics()
-    DB-->>API: Danh sách Jobs & Độ trễ trung bình 4 tầng
-    API-->>UI: HTTP 200 OK (Jobs & Metrics Payload)
-    Admin->>UI: Nhấn nút "Cancel" tại một Job đang chạy (running)
+    Admin->>UI: Truy cập trang Giám sát Pipeline (/admin/pipeline)
+    UI->>API: GET /api/v1/admin/pipeline
+    API->>Health: get_module_health(), get_external_source_health(), list_jobs()
+    Health-->>API: Trạng thái mô-đun, nguồn API & Danh sách Jobs
+    API-->>UI: HTTP 200 OK (PipelineStatusResponse)
+    Admin->>UI: Nhấn nút "Cancel" tại một Job đang chạy (processing)
     UI->>API: POST /api/v1/admin/jobs/{job_id}/cancel
-    API->>JobMgr: cancel_job(job_id)
-    JobMgr->>DB: update_job_status(job_id, "cancelled")
-    API->>DB: create_audit_log(admin_id, "JOB_CANCEL", target=job_id)
-    API-->>UI: HTTP 200 OK {"status": "cancelled"}
-    UI-->>Admin: Cập nhật trạng thái Job thành "Cancelled" trên giao diện
+    API->>Health: cancel_job(job_id)
+    alt Job không tồn tại hoặc đã kết thúc
+        Health-->>API: False
+        API-->>UI: HTTP 404 Not Found
+        UI-->>Admin: Thông báo tác vụ đã kết thúc trước đó
+    else Hủy thành công
+        Health->>DB: upsert_job(job_id, status="cancelled")
+        Health-->>API: True
+        API-->>UI: HTTP 204 No Content
+        UI-->>Admin: Cập nhật trạng thái Job thành "Cancelled"
+    end
 ```
 
 *Hình 4.29: Sơ đồ tuần tự (Sequence Diagram) cho Use Case Giám sát tiến trình Pipeline và hủy tác vụ (`UC21`)*
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> OpenMonitor["Admin mở phân hệ Pipeline & Jobs Monitor (/admin/jobs)"]
-    OpenMonitor --> ViewMetrics["Xem danh sách Jobs (Running/Pending/Failed) & Độ trễ 4 tầng"]
-    ViewMetrics --> SelectCancel["Admin nhấn nút 'Cancel' trên một Job đang chạy hoặc đang chờ"]
-    SelectCancel --> CheckRunning{"Job vẫn đang ở trạng thái<br/>'running' hoặc 'pending'?"}
-    CheckRunning -- "Đã xong trước đó" --> NotifyDone["Thông báo Job đã hoàn tất, không cần hủy"] --> End1(["Kết thúc"])
-    CheckRunning -- "Đang chạy / Chờ" --> SignalCancel["Gửi tín hiệu hủy tới JobManager & Đóng luồng SSE"]
-    SignalCancel --> UpdateJobDB["Cập nhật status = 'cancelled' trong bảng jobs và documents"]
-    UpdateJobDB --> LogCancel["Ghi nhật ký JOB_CANCEL vào bảng audit_logs"]
-    LogCancel --> EndOK(["Kết thúc thành công"])
+    Start(["Bắt đầu"]) --> OpenMonitor["Admin mở phân hệ Pipeline Monitor (/admin/pipeline)"]
+    OpenMonitor --> ViewMetrics["Gọi GET /api/v1/admin/pipeline xem sức khỏe Mô-đun, Nguồn API & Danh sách Jobs"]
+    ViewMetrics --> SelectCancel["Admin nhấn nút 'Cancel' trên một Job đang chờ/đang chạy"]
+    SelectCancel --> CheckRunning{"Job vẫn đang ở trạng thái<br/>'pending' hoặc 'processing'?"}
+    CheckRunning -- "Đã kết thúc" --> NotifyDone["Trả về HTTP 404 & Thông báo Job đã kết thúc"] --> End1(["Kết thúc"])
+    CheckRunning -- "Đang chạy / Chờ" --> SignalCancel["Gọi JobManager.cancel_job() & Cập nhật status = 'cancelled' trong bảng jobs"]
+    SignalCancel --> Ret204["Trả về HTTP 204 No Content & Làm mới giao diện"]
+    Ret204 --> EndOK(["Kết thúc thành công"])
 ```
 
 *Hình 4.30: Sơ đồ hoạt động (Activity Diagram) cho Use Case Giám sát tiến trình Pipeline và hủy tác vụ (`UC21`)*
@@ -2183,15 +2209,15 @@ flowchart TD
 
 **Bảng 4.13: Đặc tả Use Case Cấu hình ngưỡng hệ thống thời gian thực (`UC23`)**
 
-| Thuộc tính                                                           | Nội dung mô tả chi tiết                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| :--------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mã và Tên Use Case**                                        | `UC23` – Cấu hình ngưỡng hệ thống và tham số Pipeline thời gian thực                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Tác nhân chính**                                            | Quản trị viên hệ thống (`System Admin`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Mô tả tóm tắt**                                            | Cho phép Admin tinh chỉnh trực tiếp các ngưỡng toán học của bộ máy kiểm chứng (ngưỡng tương đồng ngữ nghĩa SBERT, dung sai năm xuất bản, định tuyến đa ngôn ngữ, số luồng xử lý, thời gian sống của Cache, khóa API) và áp dụng ngay lập tức mà không cần khởi động lại máy chủ (Hot-reconfiguration).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Điều kiện tiên quyết**                                    | Quản trị viên truy cập phân hệ **System Configuration** (`/admin/settings`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Điều kiện sau (Post-condition)**                            | Các giá trị cấu hình mới được lưu bền vững vào bảng `system_settings`, đồng thời đối tượng `settings` trong bộ nhớ và `DocumentPipelineService` được tái cấu hình nóng.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Luồng sự kiện chính (Basic Flow)**                         | 1. Admin mở trang `/admin/settings`. Giao diện gọi `GET /api/v1/admin/settings` để nạp các thông số hiện hành (những khóa nhạy cảm như `GEMINI_API_KEY` được che mặt nạ `****`).2. Admin điều chỉnh các thanh trượt hoặc ô nhập số (ví dụ: chỉnh `SIMILARITY_THRESHOLD` từ `0.45` lên `0.50`, bật `MULTILINGUAL_AUTO_ROUTING = true`, chỉnh `MAX_WORKERS = 6`) và nhấn **"Save Changes"**.3. Giao diện gửi yêu cầu `PUT /api/v1/admin/settings` kèm tập các cặp khóa – giá trị thay đổi.4. Máy chủ kiểm tra miền giá trị hợp lệ của từng tham số (ví dụ: $0 < \text{SIMILARITY\_THRESHOLD} < \text{SIMILARITY\_HIGH\_THRESHOLD} \le 1.0$).5. Máy chủ cập nhật bảng `system_settings`, gọi phương thức `pipeline_service.reconfigure()` để áp dụng ngay cho các luồng phân tích tiếp theo và ghi vết giá trị cũ/mới vào bảng `audit_logs`. |
-| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Giá trị ngưỡng không hợp lệ (ví dụ: ngưỡng thấp lớn hơn ngưỡng cao):** Máy chủ trả về `HTTP 400 Bad Request` kèm thông báo giải thích ràng buộc toán học.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Thuộc tính | Nội dung mô tả chi tiết |
+| :--------- | :---------------------- |
+| **Mã và Tên Use Case** | `UC23` – Cấu hình ngưỡng hệ thống và tham số Pipeline thời gian thực |
+| **Tác nhân chính** | Quản trị viên hệ thống (`System Admin`) |
+| **Mô tả tóm tắt** | Cho phép Admin tinh chỉnh trực tiếp 5 nhóm tham số vận hành (`uploadPolicy`, `analysisDefaults`, `notifications`, `security`, `integrations`) gồm ngưỡng SBERT tiếng Anh và đa ngôn ngữ, bật/tắt NLI đa ngôn ngữ, bật/tắt nguồn `VJOL_LOCAL`/`DOAJ`, cấu hình email Polite Pool, khóa API Semantic Scholar / CORE, giới hạn dung lượng tệp và thời hạn JWT — áp dụng ngay không cần khởi động lại máy chủ (Hot-reconfiguration). |
+| **Điều kiện tiên quyết** | Quản trị viên truy cập phân hệ **System Settings** (`/admin/settings`). |
+| **Điều kiện sau (Post-condition)** | Các nhóm cấu hình JSON mới được lưu bền vững vào bảng `system_settings`, `runtime_config.apply_runtime_settings()` cập nhật đối tượng `Settings` trong bộ nhớ và gọi `pipeline.reconfigure()`, xóa cache ping sức khỏe nguồn, và ghi nhật ký `CHANGE_SETTINGS` vào `audit_logs`. |
+| **Luồng sự kiện chính (Basic Flow)** | 1. Admin mở trang `/admin/settings`. Giao diện gọi `GET /api/v1/admin/settings` để nạp 5 nhóm cấu hình hiện hành (các khóa bí mật `semanticScholarApiKey` và `coreApiKey` được che mặt nạ bằng `_mask_secret`). 2. Admin điều chỉnh các tham số (ví dụ: chỉnh `analysisDefaults.similarityThreshold` trong $[0.2, 0.9]$, bật/tắt `integrations.vnLocalEnabled`, chỉnh `uploadPolicy.maxFileSizeMB` trong $[1, 200]$) và nhấn **"Save Changes"**. 3. Giao diện gửi yêu cầu `PUT /api/v1/admin/settings` kèm đối tượng JSON thay đổi. 4. Máy chủ gọi `_strip_masked_secret_keys()` để tránh ghi đè khóa API thật bằng chuỗi che mặt nạ, sau đó kiểm tra ràng buộc miền giá trị từng trường (`similarityThreshold`, `multilingualSimilarityThreshold`, `maxFileSizeMB`, `jwtExpireMinutes`, `citationStyle`, `openAlexMailto`). 5. Máy chủ lưu vào bảng `system_settings`, thực thi `runtime_config.apply_runtime_settings(updated)` (gọi `pipeline.reconfigure()`) cùng `pipeline_health.invalidate_ping_cache()`, ghi nhật ký `CHANGE_SETTINGS` vào `audit_logs` và trả về `SystemSettingsResponse` đã che khóa. |
+| **Luồng sự kiện rẽ nhánh / Ngoại lệ (Alternative Flows)** | - **4a. Giá trị tham số nằm ngoài miền cho phép (ví dụ: `similarityThreshold` ngoài $[0.2, 0.9]$, `maxFileSizeMB` ngoài $[1, 200]$, email sai định dạng):** Máy chủ trả về `HTTP 400 Bad Request` kèm thông báo ràng buộc cụ thể. |
 
 ```mermaid
 sequenceDiagram
@@ -2199,26 +2225,26 @@ sequenceDiagram
     actor Admin as Quản trị viên (Admin)
     participant UI as AdminSettings Page (React)
     participant API as Admin Endpoint (/api/v1/admin)
-    participant Pipeline as DocumentPipelineService
+    participant Runtime as runtime_config & Pipeline
     participant DB as DocumentStore (SQLite)
 
     Admin->>UI: Truy cập trang Cấu hình Hệ thống (/admin/settings)
     UI->>API: GET /api/v1/admin/settings
-    API->>DB: get_all_system_settings()
-    DB-->>API: Danh sách tham số cấu hình hiện hành
-    API-->>UI: HTTP 200 OK (Settings JSON, masked API keys)
-    Admin->>UI: Điều chỉnh ngưỡng SIMILARITY_THRESHOLD, MAX_WORKERS... & Nhấn "Save"
+    API->>DB: get_system_settings()
+    DB-->>API: 5 nhóm cấu hình JSON hiện hành
+    API-->>UI: HTTP 200 OK (SystemSettingsResponse, masked API keys)
+    Admin->>UI: Điều chỉnh ngưỡng SBERT, uploadPolicy, integrations... & Nhấn "Save"
     UI->>API: PUT /api/v1/admin/settings {updated_settings}
-    API->>API: Kiểm tra ràng buộc miền giá trị (Validation)
+    API->>API: _strip_masked_secret_keys() & Kiểm tra ràng buộc miền giá trị
     alt Giá trị nằm ngoài phạm vi cho phép
-        API-->>UI: HTTP 400 Bad Request {"detail": "Invalid threshold range"}
+        API-->>UI: HTTP 400 Bad Request {"detail": "..."}
         UI-->>Admin: Hiển thị cảnh báo ràng buộc tham số
     else Hợp lệ
-        API->>DB: upsert_system_settings(updated_settings, admin_id)
-        API->>Pipeline: reconfigure(updated_settings) (Áp dụng nóng trong RAM)
-        API->>DB: create_audit_log(admin_id, "SETTINGS_UPDATE", old_vs_new)
-        API-->>UI: HTTP 200 OK (Updated Settings)
-        UI-->>Admin: Hiển thị thông báo "Configuration applied in real-time"
+        API->>DB: update_system_settings(body)
+        API->>Runtime: apply_runtime_settings(updated) -> pipeline.reconfigure()
+        API->>DB: log_audit(admin.id, "CHANGE_SETTINGS")
+        API-->>UI: HTTP 200 OK (SystemSettingsResponse, masked)
+        UI-->>Admin: Hiển thị thông báo cấu hình đã áp dụng tức thì
     end
 ```
 
@@ -2226,14 +2252,14 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["Bắt đầu"]) --> LoadCfg["Admin mở trang System Configuration (/admin/settings)"]
-    LoadCfg --> EditParams["Điều chỉnh các ngưỡng SBERT, Year Tolerance, Max Workers, Cache TTL..."]
-    EditParams --> SubmitCfg["Nhấn 'Save Configuration' (PUT /api/v1/admin/settings)"]
-    SubmitCfg --> CheckRange{"Kiểm tra ràng buộc toán học:<br/>0 < Low_Threshold < High_Threshold ≤ 1?"}
+    Start(["Bắt đầu"]) --> LoadCfg["Admin mở trang System Settings (/admin/settings)"]
+    LoadCfg --> EditParams["Điều chỉnh 5 nhóm tham số: uploadPolicy, analysisDefaults, notifications, security, integrations"]
+    EditParams --> SubmitCfg["Nhấn 'Save Changes' (PUT /api/v1/admin/settings)"]
+    SubmitCfg --> CheckRange{"Hợp lệ miền giá trị?<br/>(threshold ∈ [0.2, 0.9], maxFileSizeMB ∈ [1, 200],...)"}
     CheckRange -- "Vi phạm" --> AlertRange["Trả về HTTP 400 & Báo lỗi miền giá trị"] --> EditParams
     CheckRange -- "Hợp lệ" --> SaveSQLite["Lưu bền vững vào bảng system_settings trong documents.db"]
-    SaveSQLite --> HotReload["Gọi pipeline_service.reconfigure() cập nhật nóng các mô-đun trong RAM"]
-    HotReload --> AuditCfg["Ghi nhật ký SETTINGS_UPDATE (kèm giá trị cũ & mới) vào audit_logs"]
+    SaveSQLite --> HotReload["Gọi apply_runtime_settings() -> pipeline.reconfigure() & invalidate_ping_cache()"]
+    HotReload --> AuditCfg["Ghi nhật ký CHANGE_SETTINGS vào audit_logs & Phát SSE topic 'settings'"]
     AuditCfg --> EndOK(["Kết thúc thành công"])
 ```
 
@@ -2272,20 +2298,21 @@ Tầng 2 (`backend/app/modules/validator/`) chịu trách nhiệm xác minh xem 
 
 Thuật toán trong `VerificationService` (`verification_service.py`) vận hành như sau:
 
-1. **Bước 1 – Kiểm tra tính khả kiểm của nguồn (`is_unverifiable_source`):**
-   Nếu mục tài liệu tham khảo chỉ là một đường dẫn trang web thông thường (URL không phải bài báo khoa học), báo cáo nội bộ hoặc thiếu hoàn toàn tiêu đề và mã DOI, hệ thống đánh dấu `metadata_status = "UNVERIFIABLE"` để chuyển thẳng sang Tầng 4.
-2. **Bước 2 – Tra cứu Bộ nhớ đệm Bền vững (`CacheManager`):**
-   Hệ thống tạo khóa chuẩn hóa từ DOI hoặc chuỗi tiêu đề đã làm sạch, băm bằng thuật toán **SHA-256** và truy vấn bảng `api_cache` trong `api_cache.db`. Nếu tồn tại bản ghi chưa quá `CACHE_TTL_DAYS = 30` ngày, kết quả được trả về tức thì (độ trễ $< 1\text{ ms}$).
-3. **Bước 3 – Truy vấn Thác nước Đa luồng (Concurrent Cascading Lookup):**
-   Khi xảy ra *Cache Miss*, các mục tài liệu tham khảo được đưa vào `ThreadPoolExecutor(max_workers=4)` để truy vấn theo thứ tự ưu tiên:
-   - **Tầng thác 1 (CrossRef API):** Nếu có mã DOI, gọi trực tiếp `/works/{doi}`; nếu chỉ có tiêu đề, truy vấn `/works?query.bibliographic={title}&rows=3` (kèm Header `mailto` trong Polite Pool).
-   - **Tầng thác 2 (Semantic Scholar Graph API):** Được kích hoạt nếu CrossRef không tìm thấy bài báo HOẶC tìm thấy bài báo nhưng bản ghi CrossRef bị **khuyết văn bản Abstract**. Hệ thống gọi S2 API để lấy bổ sung trường `abstract` phục vụ Tầng 3.
-   - **Tầng thác 3 (OpenAlex API):** Được kích hoạt làm chốt chặn cuối cùng nếu cả 2 nguồn trên đều thiếu Abstract hoặc chưa khớp hoàn toàn. Nếu OpenAlex trả về trường `abstract_inverted_index`, hệ thống giải mã chỉ mục đảo về văn bản thuần.
+1. **Bước 1 – Kiểm tra tính khả kiểm tối thiểu:**
+   Nếu mục tài liệu tham khảo thiếu hoàn toàn mã DOI và tiêu đề hợp lệ (`len(title) < 5`), hệ thống đánh dấu `VerificationStatus.UNVERIFIABLE` để chuyển thẳng sang Tầng 4 mà không gọi mạng vô ích.
+2. **Bước 2 – Định tuyến thứ tự nguồn và Tra cứu Bộ nhớ đệm (`CacheManager`):**
+   Hệ thống phát hiện ngôn ngữ của trích dẫn (`is_vietnamese_text`) và sự hiện diện của mã DOI để sắp xếp thứ tự ưu tiên của **6 nguồn học thuật** (`_get_ordered_clients`):
+   - *Có DOI:* `VJOL_LOCAL` $\to$ `CrossRef` $\to$ `OpenAlex` $\to$ `DOAJ` $\to$ `CORE` $\to$ `Semantic Scholar`.
+   - *Tiếng Việt (không DOI):* `VJOL_LOCAL` $\to$ `OpenAlex` $\to$ `CrossRef` $\to$ `DOAJ` $\to$ `CORE` $\to$ `Semantic Scholar`.
+   - *Tiếng Anh / mặc định:* `CrossRef` $\to$ `OpenAlex` $\to$ `Semantic Scholar` $\to$ `VJOL_LOCAL` $\to$ `DOAJ` $\to$ `CORE`.
+   Với các nguồn API ngoài, khóa chuẩn hóa được băm SHA-256 và tra cứu trong `api_cache.db` (TTL mặc định `30` ngày); riêng chỉ mục cục bộ `VJOL_LOCAL` (`vn_index.db`) bỏ qua `api_cache` để đọc trực tiếp FTS5 mới nhất với độ trễ $< 2\text{ ms}$.
+3. **Bước 3 – Truy vấn Thác nước Đa luồng & Làm giàu Abstract:**
+   Khi xảy ra *Cache Miss*, các mục tài liệu tham khảo được đưa vào `ThreadPoolExecutor(max_workers=MAX_CONCURRENT_API_CALLS)` (mặc định `3` luồng) để tra cứu tuần tự theo danh sách nguồn đã định tuyến (ưu tiên tra cứu theo DOI trước, sau đó fallback sang Title + Author). Nếu nguồn đầu tiên tìm thấy bài báo nhưng bị **khuyết văn bản Abstract**, hệ thống tự động gọi làm giàu tóm tắt (*Abstract Enrichment*) từ các nguồn còn lại (bao gồm tái tạo chuỗi từ chỉ mục đảo `abstract_inverted_index` của OpenAlex).
 4. **Bước 4 – Phân lớp mức độ khớp bằng `FuzzyMatcher`:**
-   Từ điểm khớp tổng hợp $S_{\text{meta}}$ và kiểm tra từng trường thành phần, Tầng 2 phân loại kết quả xác thực siêu dữ liệu thành:
-   - **`VERIFIED` (Khớp hoàn toàn):** Tìm thấy bài báo gốc ($S_{\text{title}} \ge 0.85$), họ tác giả đầu khớp và năm xuất bản nằm trong dung sai cho phép ($|\Delta \text{Year}| \le \text{YEAR\_TOLERANCE}$).
-   - **`METADATA_MISMATCH` (Sai lệch siêu dữ liệu):** Bài báo có tiêu đề hoặc mã DOI tồn tại thật ($S_{\text{title}} \ge 0.85$), nhưng **năm xuất bản bị lệch vượt quá dung sai** hoặc **tên tác giả hoàn toàn khác biệt** (dấu hiệu điển hình của ảo giác ghép râu ông nọ cắm cằm bà kia).
-   - **`NOT_FOUND` (Không tồn tại / Ảo giác):** Không tìm thấy bất kỳ công trình nào có độ tương đồng tiêu đề đạt ngưỡng tối thiểu trên cả 3 cơ sở dữ liệu quốc tế.
+   Từ điểm khớp tổng hợp $S_{\text{meta}} = 0.55 \cdot S_{\text{title}} + 0.30 \cdot S_{\text{author}} + 0.15 \cdot S_{\text{year}}$ và kiểm tra từng trường thành phần, Tầng 2 phân loại kết quả xác thực siêu dữ liệu thành:
+   - **`VERIFIED` (`FULL_MATCH`):** Tìm thấy bài báo gốc ($S_{\text{title}} \ge 0.85$), tác giả khớp ($S_{\text{author}} \ge 0.80$) và năm xuất bản nằm trong dung sai cho phép ($|\Delta \text{Year}| \le 1$, hoặc khớp tuyệt đối tiêu đề $\ge 0.95$ và $\ge 2$ tác giả cho bản tái bản).
+   - **`METADATA_MISMATCH` (`PARTIAL_MATCH` / `WEAK_MATCH`):** Bài báo có tiêu đề hoặc mã DOI tồn tại thật, nhưng **năm xuất bản bị lệch vượt quá dung sai** hoặc **tên tác giả sai lệch đáng kể** (dấu hiệu điển hình của ảo giác chắp vá Type 2).
+   - **`HALLUCINATED` / `UNVERIFIED`:** Phân biệt rạch ròi theo nguyên tắc thận trọng bằng chứng: chỉ gán `HALLUCINATED` khi có bằng chứng tích cực về sự bịa đặt (ví dụ DOI giải mã ra bài báo hoàn toàn khác hoặc tìm kiếm toàn diện không có lỗi mạng xác nhận không tồn tại), còn khi có lỗi kết nối/rate-limit hoặc nguồn nằm ngoài chỉ mục mở thì gán `UNVERIFIED`.
 
 ### 4.6.3 Thiết kế thuật toán Tầng 3: Định tuyến ngôn ngữ và Kiểm chứng ngữ nghĩa sâu
 
@@ -2311,16 +2338,16 @@ Tại Tầng 4 (`backend/app/modules/decision_engine/`), lớp `NeuroSymbolicRul
 
 **Bảng 4.14: Ma trận 8 luật suy diễn ưu tiên trong `NeuroSymbolicRuleEngine` (Tầng 4)**
 
-|    Thứ tự ưu tiên    | Mã Luật (Rule ID)                     | Điều kiện kích hoạt (Symbolic & Neural Conditions)                                                                                                                                         | Trạng thái phán quyết (`final_status`) | Loại vi phạm chi tiết                                           |
-| :-----------------------: | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- | :----------------------------------------------------------------- |
-|  **1 (Cao nhất)**  | **`RULE_02_GHOST_FORWARD`**     | `is_ghost == True` (Có ký hiệu trích dẫn trong thân bài nhưng không tồn tại mục tương ứng ở Danh mục TLTK cuối bài).                                                       | **`HALLUCINATED`**                   | Trích dẫn bóng ma (Forward Ghost Citation)                      |
-|        **2**        | **`RULE_03_UNVERIFIABLE`**      | `metadata_status == "UNVERIFIABLE"` (Nguồn là trang web chung, sách cũ không ISBN/DOI, báo cáo nội bộ không thể truy vấn API).                                                    | **`UNVERIFIABLE`**                   | Nguồn không khả kiểm tự động                                |
-|        **3**        | **`RULE_01_FABRICATED`**        | `metadata_status == "NOT_FOUND"` (Không tìm thấy bài báo trên cả CrossRef, Semantic Scholar và OpenAlex).                                                                             | **`HALLUCINATED`**                   | Tài liệu tham khảo bịa đặt / Ảo giác hoàn toàn           |
-|        **4**        | **`RULE_03B_UNVERIFIED`**       | `metadata_status == "UNVERIFIED"` (Các cổng API học thuật bị lỗi kết nối mạng tạm thời hoặc hết hạn ngạch truy vấn).                                                          | **`UNVERIFIABLE`**                   | Chưa thể xác minh do gián đoạn dịch vụ ngoài              |
-|        **5**        | **`RULE_04_METADATA_MISMATCH`** | `metadata_status == "METADATA_MISMATCH"` (Bài báo tồn tại nhưng sai lệch năm xuất bản $> \pm 1$ năm hoặc sai tên tác giả).                                                    | **`SUSPICIOUS`**                     | Sai lệch siêu dữ liệu (Metadata Mismatch)                      |
-|        **6**        | **`RULE_05_CONTEXT_MISMATCH`**  | Bài báo tồn tại VÀ có Abstract, nhưng $\text{Sim}_{\text{max}} < \theta_{\text{sim}}$ (`0.45`) **HOẶC** nhãn NLI là `CONTRADICTION` với $P_{\text{contra}} > 0.60$.    | **`SUSPICIOUS`**                     | Trích dẫn sai ngữ cảnh / Mâu thuẫn nội dung (Cross-context) |
-|        **7**        | **`RULE_06_ORPHAN`**            | `is_orphan == True` (Mục TLTK ở cuối bài tồn tại hợp lệ nhưng không hề được trích dẫn ở bất kỳ đâu trong thân bài).                                                    | **`SUSPICIOUS`**                     | Tài liệu tham khảo mồ côi (Orphan Reference / Padding)        |
-| **8 (Mặc định)** | **`RULE_07_VERIFIED`**          | Bài báo tồn tại, siêu dữ liệu khớp, được trích dẫn trong bài VÀ ($\text{Sim}_{\text{max}} \ge \theta_{\text{sim}}$ hoặc bài báo gốc không công bố Abstract công khai). | **`VERIFIED`**                       | Trích dẫn hợp lệ và đáng tin cậy                           |
+| Thứ tự ưu tiên | Mã Luật (Rule ID) | Điều kiện kích hoạt (Symbolic & Neural Conditions trong `rules.py`) | Trạng thái phán quyết (`verdict`) | Loại vi phạm chi tiết |
+| :---: | :--- | :--- | :--- | :--- |
+| **1 (Cao nhất)** | **`RULE_02_GHOST_FORWARD`** | `is_ghost == True` (Có ký hiệu trích dẫn trong thân bài nhưng không tồn tại mục tương ứng ở Danh mục TLTK cuối bài). | **`HALLUCINATED`** | Trích dẫn bóng ma (`TYPE_4_GHOST`) |
+| **2** | **`RULE_03_UNVERIFIABLE`** | Thiếu thông tin tối thiểu (`len(title) < 5` và không có DOI/Tác giả+Năm) hoặc `v_res.status == UNVERIFIABLE`. | **`UNVERIFIABLE`** | Nguồn không đủ thông tin kiểm chứng |
+| **3** | **`RULE_01_FABRICATED`** | `v_res.status == HALLUCINATED` (Có bằng chứng tích cực rằng nguồn hoặc mã DOI bị bịa đặt hoàn toàn). | **`HALLUCINATED`** | Tài liệu tham khảo bịa đặt (`TYPE_1_FABRICATED`) |
+| **4** | **`RULE_03B_UNVERIFIED`** | `v_res.status == UNVERIFIED` (Không tìm thấy trên các nguồn đang bật do lỗi API, giới hạn tốc độ hoặc tài liệu không được lập chỉ mục mở). | **`UNVERIFIED`** | Chưa thể xác minh sự tồn tại (không quy kết oan) |
+| **5** | **`RULE_04_METADATA_MISMATCH`** | `v_res.status == METADATA_MISMATCH` hoặc `match_level in (PARTIAL_MATCH, WEAK_MATCH)` (Bài báo tồn tại nhưng sai tác giả / năm xuất bản). | **`METADATA_MISMATCH`** | Sai lệch siêu dữ liệu (`TYPE_2_METADATA`) |
+| **6** | **`RULE_05_CONTEXT_MISMATCH`** | Bài báo tồn tại & có Abstract (`is_applicable == True`), nhưng $\text{Sim}_{\text{max}} < \theta_{\text{low}}$ (`0.45` tiếng Anh / `0.42` đa ngôn ngữ), **HOẶC** `NLI == contradiction` với $P_{\text{contra}} \ge 0.60$, **HOẶC** rơi vào vùng xám ($\theta_{\text{low}} \le \text{Sim} < 0.65$) kèm NLI `neutral` chưa được chứng minh (`not is_supported`). | **`SUSPICIOUS`** | Trích dẫn sai ngữ cảnh / Mâu thuẫn nội dung (`TYPE_3_CONTEXT`) |
+| **7** | **`RULE_06_ORPHAN`** | `is_orphan == True` (Mục TLTK ở cuối bài tồn tại hợp lệ nhưng không hề được trích dẫn ở bất kỳ đâu trong thân bài). | **`SUSPICIOUS`** | Tài liệu tham khảo mồ côi (`TYPE_4_GHOST` backward) |
+| **8 (Mặc định)** | **`RULE_07_VERIFIED`** | Bài báo tồn tại, siêu dữ liệu khớp, được trích dẫn trong bài VÀ ($\text{Sim}_{\text{max}}$ đạt ngưỡng không mâu thuẫn NLI, hoặc nguồn không có Abstract công khai). | **`VERIFIED`** | Trích dẫn hợp lệ và đáng tin cậy |
 
 Sau khi toàn bộ $N$ mục trích dẫn của tài liệu đã được gán nhãn bởi 8 luật trên, lớp `ScoreCalculator` (`score_calculator.py`) tính toán **Điểm Liêm chính Học thuật Tổng thể (Academic Integrity Score – $S_{\text{integrity}} \in [0, 100]$)**.
 
@@ -2360,107 +2387,113 @@ Dựa trên điểm số $S_{\text{integrity}}$ cuối cùng, tài liệu đư�
 
 ### 4.7.1 Sơ đồ thực thể liên kết (ERD)
 
-Hệ thống lưu trữ dữ liệu trên hai cơ sở dữ liệu SQLite tách biệt nhằm tối ưu hóa hiệu năng đọc/ghi đồng thời và phân tách dữ liệu nghiệp vụ với dữ liệu bộ nhớ đệm có thể tái tạo. Sơ đồ thực thể liên kết (Entity-Relationship Diagram – ERD) của cơ sở dữ liệu nghiệp vụ chính `documents.db` (gồm 8 bảng) được trình bày tại **Hình 4.33**, và sơ đồ cấu trúc của cơ sở dữ liệu bộ nhớ đệm siêu dữ liệu `api_cache.db` được trình bày tại **Hình 4.34**.
+Hệ thống lưu trữ dữ liệu trên **3 cơ sở dữ liệu SQLite WAL tách biệt** trong thư mục `backend/data/` nhằm tối ưu hóa hiệu năng đọc/ghi đồng thời và phân tách rõ dữ liệu nghiệp vụ, dữ liệu bộ nhớ đệm API có TTL và chỉ mục toàn văn học thuật tiếng Việt FTS5:
+
+- **`documents.db` (`backend/app/db/document_store.py` – 8 bảng + 14 chỉ mục):** Lưu trữ tài khoản, tài liệu, báo cáo JSON, tác vụ nền, ghi đè trích dẫn, cấu hình hệ thống, nhật ký kiểm toán và thông báo (xem **Hình 4.33**).
+- **`api_cache.db` (`backend/app/db/base.py` & `session.py` – 1 bảng + 4 chỉ mục):** Lưu bộ nhớ đệm siêu dữ liệu API học thuật kèm thông tin truy xuất nguồn gốc (xem **Hình 4.34**).
+- **`vn_index.db` (`backend/app/db/vn_index_store.py` – 2 bảng thường + 1 bảng ảo FTS5 + 3 triggers đồng bộ):** Lưu siêu dữ liệu tạp chí Việt Nam thu hoạch qua OAI-PMH 2.0 (xem **Hình 4.35**).
 
 ```mermaid
 erDiagram
     USERS ||--o{ DOCUMENTS : "sở hữu (user_id)"
     USERS ||--o{ JOBS : "khởi tạo (user_id)"
-    USERS ||--o{ CITATION_OVERRIDES : "thực hiện ghi đè (overridden_by)"
-    USERS ||--o{ AUDIT_LOGS : "thực thi hành động (actor_id)"
-    USERS ||--o{ SYSTEM_SETTINGS : "cập nhật (updated_by)"
-    DOCUMENT ||--|| REPORTS : "có báo cáo (doc_id)"
+    USERS ||--o{ NOTIFICATIONS : "nhận thông báo (user_id)"
+    USERS ||--o{ CITATION_OVERRIDES : "thực hiện ghi đè (reviewer_id)"
+    USERS ||--o{ AUDIT_LOGS : "thực thi hành động (user_id)"
+    DOCUMENTS ||--o{ REPORTS : "có báo cáo (document_id)"
     DOCUMENTS ||--o{ JOBS : "được xử lý bởi (document_id)"
     DOCUMENTS ||--o{ CITATION_OVERRIDES : "chứa ghi đè (document_id)"
 
     USERS {
-        TEXT id PK "UUID v4"
-        TEXT email UK "Địa chỉ Email duy nhất"
-        TEXT password_hash "Chuỗi băm Bcrypt"
-        TEXT full_name "Họ và tên đầy đủ"
-        TEXT role "student | lecturer | admin"
-        INTEGER is_active "1: Hoạt động, 0: Khóa"
-        TEXT created_at "ISO 8601 Timestamp"
+        TEXT id PK "UUID / seed id"
+        TEXT name "Họ và tên đầy đủ"
+        TEXT email UK "Email duy nhất (COLLATE NOCASE)"
+        TEXT hashed_password "Chuỗi băm Bcrypt"
+        TEXT avatar "URL ảnh đại diện"
+        TEXT role "admin | lecturer | student"
+        TEXT department "Khoa / Bộ môn trực thuộc"
+        TEXT status "active | locked"
         TEXT last_login "Thời điểm đăng nhập cuối"
+        TEXT created_at "Timestamp tạo tài khoản"
     }
 
     DOCUMENTS {
-        TEXT id PK "UUID v4"
+        TEXT id PK "UUID / doc id"
         TEXT filename "Tên tệp PDF gốc"
-        TEXT upload_date "Thời điểm tải lên"
-        TEXT status "processing | completed | failed"
-        REAL overall_score "Điểm liêm chính (0-100)"
-        TEXT grade "EXCELLENT | GOOD | NEEDS_REVIEW | HIGH_RISK"
+        TEXT file_size "Dung lượng hiển thị (VD: 1.2 MB)"
+        TEXT upload_date "Ngày/giờ tải lên"
+        TEXT status "COMPLETED | PROCESSING | FAILED"
         INTEGER total_citations "Tổng số trích dẫn"
-        INTEGER verified_count "Số trích dẫn VERIFIED"
-        INTEGER suspicious_count "Số trích dẫn SUSPICIOUS"
-        INTEGER hallucinated_count "Số trích dẫn HALLUCINATED"
-        INTEGER unverifiable_count "Số trích dẫn UNVERIFIABLE"
-        REAL processing_time_sec "Tổng thời gian xử lý (giây)"
-        TEXT citation_style "auto | ieee | apa"
+        INTEGER verified "Số trích dẫn VERIFIED"
+        INTEGER suspicious "Số trích dẫn SUSPICIOUS"
+        INTEGER hallucinated "Số trích dẫn HALLUCINATED"
+        INTEGER integrity_score "Điểm liêm chính (0-100)"
         TEXT user_id FK "Tham chiếu USERS(id)"
+        TEXT created_at "Timestamp lưu bản ghi"
     }
 
     REPORTS {
-        TEXT doc_id PK, FK "Tham chiếu DOCUMENTS(id)"
-        TEXT report_json "Toàn bộ cây JSON báo cáo 4 tầng"
+        TEXT id PK "Mã báo cáo (report_id)"
+        TEXT document_id FK "Tham chiếu DOCUMENTS(id) ON DELETE CASCADE"
+        TEXT report_json "Toàn bộ JSON AnalysisReportResponse"
         TEXT created_at "Thời điểm sinh báo cáo"
     }
 
     JOBS {
-        TEXT id PK "UUID v4"
-        TEXT document_id FK "Tham chiếu DOCUMENTS(id)"
-        TEXT user_id FK "Tham chiếu USERS(id)"
-        TEXT status "pending | running | completed | failed | cancelled"
+        TEXT job_id PK "UUID tác vụ nền"
+        TEXT filename "Tên tệp PDF đang xử lý"
+        TEXT status "pending | processing | completed | failed | cancelled"
+        TEXT step "extract | verify | compare | report"
         INTEGER progress "Tiến độ phần trăm (0-100)"
-        TEXT current_stage "Tầng đang chạy (tier1..tier4)"
-        TEXT error_message "Thông báo lỗi nếu thất bại"
+        TEXT message "Thông điệp trạng thái hiện tại"
+        TEXT error "Thông báo lỗi nếu thất bại"
+        TEXT user_id FK "Tham chiếu USERS(id)"
+        TEXT document_id FK "Tham chiếu DOCUMENTS(id)"
         TEXT created_at "Thời điểm tạo Job"
-        TEXT started_at "Thời điểm bắt đầu chạy"
+        TEXT updated_at "Thời điểm cập nhật gần nhất"
         TEXT completed_at "Thời điểm hoàn tất"
     }
 
     CITATION_OVERRIDES {
-        INTEGER id PK "AUTOINCREMENT"
+        TEXT id PK "UUID bản ghi ghi đè"
+        TEXT citation_id UK "Định danh duy nhất trích dẫn bị ghi đè"
         TEXT document_id FK "Tham chiếu DOCUMENTS(id)"
-        INTEGER citation_index "Vị trí trích dẫn trong báo cáo"
+        TEXT document_filename "Tên tệp tài liệu tại thời điểm ghi đè"
         TEXT original_status "Trạng thái AI phán quyết ban đầu"
         TEXT new_status "Trạng thái mới do Admin ghi đè"
         TEXT reason "Lý do giải trình bắt buộc"
-        TEXT overridden_by FK "Tham chiếu USERS(id)"
+        TEXT reviewer_id FK "Mã Quản trị viên thực hiện"
+        TEXT reviewer_name "Tên Quản trị viên thực hiện"
         TEXT created_at "Thời điểm ghi đè"
     }
 
     SYSTEM_SETTINGS {
-        TEXT key PK "Tên khóa cấu hình"
-        TEXT value "Giá trị cấu hình"
-        TEXT value_type "float | int | bool | string"
-        TEXT category "thresholds | pipeline | cache | api_keys"
-        TEXT label "Nhãn hiển thị trên UI"
-        TEXT description "Mô tả ý nghĩa tham số"
+        TEXT key PK "Tên nhóm cấu hình (uploadPolicy, analysisDefaults, ...)"
+        TEXT value "Chuỗi JSON lưu toàn bộ tham số của nhóm"
         TEXT updated_at "Thời điểm cập nhật cuối"
-        TEXT updated_by FK "Tham chiếu USERS(id)"
     }
 
     AUDIT_LOGS {
-        INTEGER id PK "AUTOINCREMENT"
-        TEXT timestamp "Thời điểm phát sinh sự kiện"
-        TEXT actor_id FK "Mã người thực hiện"
-        TEXT actor_email "Email người thực hiện"
-        TEXT action "Mã hành động (VD: CITATION_OVERRIDE)"
-        TEXT target_type "user | document | citation | settings | job"
+        TEXT id PK "UUID bản ghi nhật ký"
+        TEXT user_id FK "Mã người thực hiện"
+        TEXT user_name "Tên người thực hiện"
+        TEXT action "Mã hành động (LOGIN_SUCCESS, OVERRIDE_CITATION, ...)"
+        TEXT target_type "USER | DOCUMENT | CITATION | SETTINGS | JOB"
         TEXT target_id "Định danh đối tượng tác động"
-        TEXT details_json "Chi tiết thay đổi dạng JSON"
-        TEXT ip_address "Địa chỉ IP máy khách"
+        TEXT target_label "Nhãn hiển thị của đối tượng"
+        TEXT detail "Mô tả chi tiết thay đổi"
+        TEXT ip "Địa chỉ IP máy khách"
+        TEXT created_at "Thời điểm phát sinh sự kiện"
     }
 
     NOTIFICATIONS {
-        INTEGER id PK "AUTOINCREMENT"
-        TEXT type "info | warning | error | success"
+        TEXT id PK "UUID thông báo"
+        TEXT user_id FK "Người nhận thông báo"
+        TEXT type "analysis_complete | analysis_failed | system"
         TEXT title "Tiêu đề thông báo"
         TEXT message "Nội dung chi tiết"
+        TEXT document_id FK "Mã tài liệu liên kết (tùy chọn)"
         INTEGER is_read "0: Chưa đọc, 1: Đã đọc"
-        TEXT link "Đường dẫn điều hướng nhanh"
         TEXT created_at "Thời điểm tạo thông báo"
     }
 ```
@@ -2470,148 +2503,209 @@ erDiagram
 ```mermaid
 erDiagram
     API_CACHE {
-        TEXT query_hash PK "Khóa băm SHA-256 của DOI / Normalized Title"
-        TEXT query_type "doi | title_search"
-        TEXT source_api "crossref | semantic_scholar | openalex"
-        TEXT external_id "Mã định danh gốc (DOI / S2PaperId / OpenAlexId)"
-        TEXT response_json "Siêu dữ liệu & Abstract đã chuẩn hóa"
-        TEXT fields_retrieved "Danh sách các trường thu thập được"
-        INTEGER has_abstract "1: Có Abstract, 0: Khuyết Abstract"
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT cache_key UK "Khóa băm SHA-256 (source + lookup_type + normalized query)"
+        TEXT api_source "crossref | semantic_scholar | openalex | doaj | core"
+        TEXT lookup_type "doi | title_author"
+        TEXT query_params "Chuỗi truy vấn gốc"
+        TEXT response_data "Siêu dữ liệu & Abstract JSON"
+        INTEGER found "1: Tìm thấy, 0: Không tìm thấy"
         TEXT created_at "Thời điểm lưu vào bộ nhớ đệm"
-        TEXT expires_at "Thời điểm hết hạn (created_at + 30 ngày)"
-        INTEGER hit_count "Số lần tái sử dụng thành công (Cache Hits)"
+        TEXT expires_at "Thời điểm hết hạn (TTL mặc định 30 ngày)"
+        TEXT external_id "Mã định danh gốc (DOI / S2Id / OpenAlexId)"
+        TEXT fields_retrieved "Danh sách các trường đã lấy (JSON)"
+        INTEGER has_abstract "1: Có Abstract, 0: Khuyết Abstract"
     }
 ```
 
 *Hình 4.34: Sơ đồ cấu trúc bảng bộ nhớ đệm siêu dữ liệu học thuật (`api_cache.db`)*
 
+```mermaid
+erDiagram
+    HARVEST_STATE ||--o{ VN_PAPERS : "thu hoạch nguồn (source_repo)"
+    VN_PAPERS ||--|| VN_PAPERS_FTS : "đồng bộ trigger FTS5 (rowid = id)"
+
+    VN_PAPERS {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT oai_identifier UK "Định danh OAI-PMH duy nhất"
+        TEXT source_repo "vjol | ctu_js | ou_js"
+        TEXT title "Tiêu đề bài báo gốc (có dấu)"
+        TEXT alt_title "Tiêu đề song ngữ (tiếng Anh/Việt)"
+        TEXT title_folded "Tiêu đề đã gấp dấu NFD"
+        TEXT authors_json "Mảng tác giả JSON"
+        TEXT authors_folded "Chuỗi tác giả đã gấp dấu"
+        INTEGER year "Năm xuất bản"
+        TEXT doi "Mã DOI chuẩn hóa (nếu có)"
+        TEXT journal "Tên tạp chí"
+        TEXT abstract "Tóm tắt gốc"
+        TEXT abstract_folded "Tóm tắt đã gấp dấu"
+        TEXT url "Liên kết bài báo"
+        TEXT language "Mã ngôn ngữ (vi | en)"
+        TEXT datestamp "Mốc thời gian OAI-PMH"
+        TEXT set_spec "Bộ sưu tập OAI-PMH"
+        TEXT indexed_at "Thời điểm lập chỉ mục"
+    }
+
+    VN_PAPERS_FTS {
+        TEXT title_folded "FTS5 unicode61"
+        TEXT authors_folded "FTS5 unicode61"
+        TEXT abstract_folded "FTS5 unicode61"
+        TEXT journal "FTS5 unicode61"
+    }
+
+    HARVEST_STATE {
+        TEXT source_repo PK "Mã kho OAI-PMH (vjol, ctu_js, ou_js)"
+        TEXT oai_base_url "URL endpoint OAI-PMH 2.0"
+        TEXT last_datestamp "Mốc đồng bộ tăng dần gần nhất"
+        TEXT resumption_token "Token tiếp tục khi bị gián đoạn"
+        INTEGER records_count "Số bản ghi đã thu hoạch"
+        TEXT last_status "idle | ok | error"
+        TEXT last_error "Thông báo lỗi gần nhất"
+        TEXT updated_at "Thời điểm cập nhật"
+    }
+```
+
+*Hình 4.35: Sơ đồ cơ sở dữ liệu chỉ mục học thuật tiếng Việt SQLite FTS5 (`vn_index.db`)*
+
 ---
 
 ### 4.7.2 Đặc tả chi tiết các bảng dữ liệu vật lý
 
-Cấu trúc vật lý chi tiết của toàn bộ 9 bảng dữ liệu trong hai cơ sở dữ liệu SQLite (`documents.db` và `api_cache.db`) được đặc tả lần lượt từ **Bảng 4.16** đến **Bảng 4.24**.
+Cấu trúc vật lý chi tiết của toàn bộ các bảng trong 3 cơ sở dữ liệu SQLite (`documents.db`, `api_cache.db` và `vn_index.db`) được đối chiếu trực tiếp từ mã nguồn DDL (`document_store.py`, `base.py`, `vn_index_store.py`) và đặc tả từ **Bảng 4.16** đến **Bảng 4.25**.
 
-**Bảng 4.16: Đặc tả chi tiết bảng `users` (Quản lý tài khoản và phân quyền)**
+**Bảng 4.16: Đặc tả chi tiết bảng `users` (`documents.db` – Quản lý tài khoản và phân quyền)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)       | Mô tả chi tiết                                                                        |
-| :-: | :--------------------- | :-------------- | :------------------------------ | :--------------------------------------------------------------------------------------- |
-|  1  | `id`                 | `TEXT`        | `PRIMARY KEY`                 | Mã định danh người dùng duy nhất theo chuẩn UUID v4.                             |
-|  2  | `email`              | `TEXT`        | `UNIQUE, NOT NULL`            | Địa chỉ email dùng để đăng nhập (được đánh chỉ mục `idx_users_email`). |
-|  3  | `password_hash`      | `TEXT`        | `NOT NULL`                    | Chuỗi mật khẩu đã băm một chiều bằng thuật toán Bcrypt kèm Salt.             |
-|  4  | `full_name`          | `TEXT`        | `NOT NULL`                    | Họ và tên hiển thị của sinh viên, giảng viên hoặc quản trị viên.            |
-|  5  | `role`               | `TEXT`        | `NOT NULL, DEFAULT 'student'` | Vai trò phân quyền RBAC: `'student'`, `'lecturer'` hoặc `'admin'`.             |
-|  6  | `is_active`          | `INTEGER`     | `NOT NULL, DEFAULT 1`         | Trạng thái tài khoản: `1` (Đang hoạt động), `0` (Bị khóa bởi Admin).      |
-|  7  | `created_at`         | `TEXT`        | `NOT NULL`                    | Thời điểm tạo tài khoản theo định dạng chuẩn ISO 8601 UTC.                     |
-|  8  | `last_login`         | `TEXT`        | `NULLABLE`                    | Thời điểm đăng nhập thành công gần nhất của người dùng.                    |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh người dùng duy nhất. |
+| 2 | `name` | `TEXT` | `NOT NULL` | Họ và tên hiển thị của người dùng. |
+| 3 | `email` | `TEXT` | `NOT NULL, UNIQUE COLLATE NOCASE` | Địa chỉ email đăng nhập không phân biệt hoa/thường (`idx_users_email`). |
+| 4 | `hashed_password` | `TEXT` | `NOT NULL` | Chuỗi mật khẩu đã băm một chiều bằng `bcrypt` kèm Salt. |
+| 5 | `avatar` | `TEXT` | `NULLABLE` | Đường dẫn ảnh đại diện của người dùng. |
+| 6 | `role` | `TEXT` | `NOT NULL, DEFAULT 'lecturer'` | Vai trò RBAC: `'admin'`, `'lecturer'` hoặc `'student'` (`idx_users_role`). |
+| 7 | `department` | `TEXT` | `NOT NULL, DEFAULT 'Faculty of Information Technology'` | Khoa / Bộ môn trực thuộc. |
+| 8 | `status` | `TEXT` | `NOT NULL, DEFAULT 'active'` | Trạng thái tài khoản: `'active'` hoặc `'locked'` (`idx_users_status`). |
+| 9 | `last_login` | `TEXT` | `DEFAULT NULL` | Thời điểm đăng nhập thành công gần nhất. |
+| 10 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm tạo tài khoản (UTC). |
 
-**Bảng 4.17: Đặc tả chi tiết bảng `documents` (Quản lý siêu dữ liệu và điểm số tài liệu)**
+**Bảng 4.17: Đặc tả chi tiết bảng `documents` (`documents.db` – Quản lý siêu dữ liệu và điểm số tài liệu)**
 
-| STT | Tên trường (Column)  | Kiểu dữ liệu | Ràng buộc (Constraints)          | Mô tả chi tiết                                                                       |
-| :-: | :---------------------- | :-------------- | :--------------------------------- | :-------------------------------------------------------------------------------------- |
-|  1  | `id`                  | `TEXT`        | `PRIMARY KEY`                    | Mã định danh tài liệu duy nhất (UUID v4).                                         |
-|  2  | `filename`            | `TEXT`        | `NOT NULL`                       | Tên tệp PDF gốc do người dùng tải lên.                                          |
-|  3  | `upload_date`         | `TEXT`        | `NOT NULL`                       | Thời điểm tải tệp lên hệ thống (ISO 8601).                                      |
-|  4  | `status`              | `TEXT`        | `NOT NULL, DEFAULT 'processing'` | Trạng thái xử lý: `'processing'`, `'completed'`, `'failed'`, `'cancelled'`. |
-|  5  | `overall_score`       | `REAL`        | `DEFAULT 0.0`                    | Điểm Liêm chính Học thuật tổng thể trên thang `0.0 – 100.0`.                |
-|  6  | `grade`               | `TEXT`        | `DEFAULT 'PENDING'`              | Xếp hạng: `'EXCELLENT'`, `'GOOD'`, `'NEEDS_REVIEW'`, `'HIGH_RISK'`.           |
-|  7  | `total_citations`     | `INTEGER`     | `DEFAULT 0`                      | Tổng số mục trích dẫn được phát hiện trong tài liệu.                        |
-|  8  | `verified_count`      | `INTEGER`     | `DEFAULT 0`                      | Số lượng trích dẫn đạt trạng thái `VERIFIED`.                                |
-|  9  | `suspicious_count`    | `INTEGER`     | `DEFAULT 0`                      | Số lượng trích dẫn ở trạng thái `SUSPICIOUS`.                                 |
-| 10 | `hallucinated_count`  | `INTEGER`     | `DEFAULT 0`                      | Số lượng trích dẫn bịa đặt / bóng ma (`HALLUCINATED`).                       |
-| 11 | `unverifiable_count`  | `INTEGER`     | `DEFAULT 0`                      | Số lượng trích dẫn không đủ dữ liệu (`UNVERIFIABLE`).                       |
-| 12 | `processing_time_sec` | `REAL`        | `DEFAULT 0.0`                    | Tổng thời gian thực thi qua 4 tầng (tính bằng giây).                             |
-| 13 | `citation_style`      | `TEXT`        | `DEFAULT 'auto'`                 | Chuẩn trích dẫn áp dụng: `'auto'`, `'ieee'`, hoặc `'apa'`.                  |
-| 14 | `user_id`             | `TEXT`        | `FOREIGN KEY -> users(id)`       | Định danh người dùng sở hữu tài liệu (đánh chỉ mục `idx_docs_user`).     |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh tài liệu duy nhất. |
+| 2 | `filename` | `TEXT` | `NOT NULL` | Tên tệp PDF gốc do người dùng tải lên. |
+| 3 | `file_size` | `TEXT` | `NOT NULL` | Dung lượng tệp ở dạng hiển thị (VD: `1.2 MB`, `450 KB`). |
+| 4 | `upload_date` | `TEXT` | `NOT NULL` | Thời điểm tải tệp lên hệ thống. |
+| 5 | `status` | `TEXT` | `NOT NULL, DEFAULT 'COMPLETED'` | Trạng thái xử lý (`idx_doc_status`). |
+| 6 | `total_citations` | `INTEGER` | `NOT NULL, DEFAULT 0` | Tổng số mục trích dẫn được phát hiện trong tài liệu. |
+| 7 | `verified` | `INTEGER` | `NOT NULL, DEFAULT 0` | Số lượng trích dẫn đạt trạng thái `VERIFIED`. |
+| 8 | `suspicious` | `INTEGER` | `NOT NULL, DEFAULT 0` | Số lượng trích dẫn ở trạng thái `SUSPICIOUS` / `METADATA_MISMATCH`. |
+| 9 | `hallucinated` | `INTEGER` | `NOT NULL, DEFAULT 0` | Số lượng trích dẫn bịa đặt / bóng ma (`HALLUCINATED`). |
+| 10 | `integrity_score` | `INTEGER` | `NOT NULL, DEFAULT 0` | Điểm Liêm chính Học thuật tổng thể (`0 – 100`). |
+| 11 | `user_id` | `TEXT` | `DEFAULT NULL` | Định danh người dùng sở hữu tài liệu (`idx_doc_user`). |
+| 12 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm lưu bản ghi (`idx_doc_created`). |
 
-**Bảng 4.18: Đặc tả chi tiết bảng `reports` (Lưu trữ báo cáo kiểm định chi tiết)**
+**Bảng 4.18: Đặc tả chi tiết bảng `reports` (`documents.db` – Lưu trữ báo cáo kiểm định chi tiết)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)            | Mô tả chi tiết                                                                                                                                                     |
-| :-: | :--------------------- | :-------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  1  | `doc_id`             | `TEXT`        | `PRIMARY KEY, FK -> documents(id)` | Mã tài liệu gắn liền 1–1 với bản ghi trong bảng `documents`.                                                                                               |
-|  2  | `report_json`        | `TEXT`        | `NOT NULL`                         | Chuỗi JSON tuần tự hóa toàn bộ đối tượng `VerificationReport` (chứa danh sách trích dẫn, câu Claim, Abstract gốc, điểm SBERT/NLI và chuỗi XAI). |
-|  3  | `created_at`         | `TEXT`        | `NOT NULL`                         | Thời điểm hoàn tất lưu trữ báo cáo kiểm định.                                                                                                             |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh báo cáo (`report_id`). |
+| 2 | `document_id` | `TEXT` | `NOT NULL, FK -> documents(id) ON DELETE CASCADE` | Tham chiếu tài liệu tương ứng (`idx_report_doc`), tự động xóa theo tài liệu. |
+| 3 | `report_json` | `TEXT` | `NOT NULL` | Chuỗi JSON tuần tự hóa đầy đủ đối tượng `AnalysisReportResponse` (toàn bộ trích dẫn, bằng chứng 4 tầng và giải thích XAI). |
+| 4 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm lưu báo cáo. |
 
-**Bảng 4.19: Đặc tả chi tiết bảng `jobs` (Quản lý tiến trình xử lý bất đồng bộ và SSE)**
+**Bảng 4.19: Đặc tả chi tiết bảng `jobs` (`documents.db` – Quản lý tiến trình xử lý bất đồng bộ và SSE)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)        | Mô tả chi tiết                                                                                                 |
-| :-: | :--------------------- | :-------------- | :------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
-|  1  | `id`                 | `TEXT`        | `PRIMARY KEY`                  | Mã định danh tác vụ nền (`job_id` – UUID v4).                                                            |
-|  2  | `document_id`        | `TEXT`        | `FOREIGN KEY -> documents(id)` | Mã tài liệu đang được phân tích bởi tác vụ này.                                                      |
-|  3  | `user_id`            | `TEXT`        | `FOREIGN KEY -> users(id)`     | Mã người dùng đã khởi tạo tác vụ phân tích.                                                           |
-|  4  | `status`             | `TEXT`        | `NOT NULL, DEFAULT 'pending'`  | Trạng thái tác vụ: `'pending'`, `'running'`, `'completed'`, `'failed'`, `'cancelled'`.              |
-|  5  | `progress`           | `INTEGER`     | `NOT NULL, DEFAULT 0`          | Phần trăm hoàn thành (`0` đến `100`) phát qua luồng SSE.                                              |
-|  6  | `current_stage`      | `TEXT`        | `DEFAULT 'queued'`             | Mô tả bước xử lý hiện tại (`tier1_parsing`, `tier2_validation`, `tier3_neuro`, `tier4_decision`). |
-|  7  | `error_message`      | `TEXT`        | `NULLABLE`                     | Chi tiết thông báo lỗi kỹ thuật trong trường hợp `status = 'failed'`.                                  |
-|  8  | `created_at`         | `TEXT`        | `NOT NULL`                     | Thời điểm đưa tác vụ vào hàng đợi.                                                                     |
-|  9  | `started_at`         | `TEXT`        | `NULLABLE`                     | Thời điểm luồng Worker bắt đầu thực thi Tầng 1.                                                          |
-| 10 | `completed_at`       | `TEXT`        | `NULLABLE`                     | Thời điểm kết thúc tác vụ (thành công, thất bại hoặc bị hủy).                                       |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `job_id` | `TEXT` | `PRIMARY KEY` | Mã định danh tác vụ nền. |
+| 2 | `filename` | `TEXT` | `NOT NULL` | Tên tệp PDF đang được phân tích. |
+| 3 | `status` | `TEXT` | `NOT NULL` | Trạng thái tác vụ: `'pending'`, `'processing'`, `'completed'`, `'failed'`, `'cancelled'`. |
+| 4 | `step` | `TEXT` | `NOT NULL, DEFAULT 'extract'` | Giai đoạn xử lý hiện tại: `'extract'`, `'verify'`, `'compare'`, `'report'`. |
+| 5 | `progress` | `INTEGER` | `NOT NULL, DEFAULT 0` | Phần trăm hoàn thành (`0 – 100`) phát qua luồng SSE. |
+| 6 | `message` | `TEXT` | `NOT NULL, DEFAULT ''` | Thông điệp tiến độ chi tiết hiển thị trên giao diện. |
+| 7 | `error` | `TEXT` | `NULLABLE` | Chi tiết thông báo lỗi khi `status = 'failed'`. |
+| 8 | `user_id` | `TEXT` | `NULLABLE` | Mã người dùng khởi tạo tác vụ. |
+| 9 | `document_id` | `TEXT` | `NULLABLE` | Mã tài liệu sinh ra sau khi hoàn tất. |
+| 10 | `created_at` | `TEXT` | `NOT NULL` | Thời điểm tạo tác vụ (`idx_jobs_created`). |
+| 11 | `updated_at` | `TEXT` | `NOT NULL` | Thời điểm cập nhật tiến độ gần nhất. |
+| 12 | `completed_at` | `TEXT` | `NULLABLE` | Thời điểm kết thúc tác vụ. |
 
-**Bảng 4.20: Đặc tả chi tiết bảng `citation_overrides` (Lưu vết ghi đè phán quyết của Admin)**
+**Bảng 4.20: Đặc tả chi tiết bảng `citation_overrides` (`documents.db` – Lưu vết ghi đè phán quyết của Admin)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)         | Mô tả chi tiết                                                               |
-| :-: | :--------------------- | :-------------- | :-------------------------------- | :------------------------------------------------------------------------------ |
-|  1  | `id`                 | `INTEGER`     | `PRIMARY KEY AUTOINCREMENT`     | Khóa chính tự tăng của bản ghi ghi đè.                                  |
-|  2  | `document_id`        | `TEXT`        | `NOT NULL, FK -> documents(id)` | Mã định danh tài liệu có chứa trích dẫn được ghi đè.              |
-|  3  | `citation_index`     | `INTEGER`     | `NOT NULL`                      | Chỉ số vị trí của trích dẫn trong mảng báo cáo của tài liệu.       |
-|  4  | `original_status`    | `TEXT`        | `NOT NULL`                      | Nhãn trạng thái ban đầu do bộ máy AI Neuro-Symbolic phán quyết.        |
-|  5  | `new_status`         | `TEXT`        | `NOT NULL`                      | Nhãn trạng thái mới do Quản trị viên chỉ định.                        |
-|  6  | `reason`             | `TEXT`        | `NOT NULL`                      | Lý do giải trình học thuật/kỹ thuật bắt buộc khi thực hiện ghi đè. |
-|  7  | `overridden_by`      | `TEXT`        | `NOT NULL, FK -> users(id)`     | Mã định danh của Quản trị viên thực hiện thao tác.                    |
-|  8  | `created_at`         | `TEXT`        | `NOT NULL`                      | Thời điểm thực hiện ghi đè (ISO 8601).                                   |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh bản ghi ghi đè. |
+| 2 | `citation_id` | `TEXT` | `NOT NULL, UNIQUE` | Định danh duy nhất của trích dẫn được ghi đè (`idx_override_citation`). |
+| 3 | `document_id` | `TEXT` | `NOT NULL` | Mã tài liệu chứa trích dẫn (`idx_override_doc`). |
+| 4 | `document_filename` | `TEXT` | `NOT NULL` | Tên tệp tài liệu tại thời điểm ghi đè. |
+| 5 | `original_status` | `TEXT` | `NOT NULL` | Nhãn trạng thái gốc do bộ máy AI phán quyết. |
+| 6 | `new_status` | `TEXT` | `NOT NULL` | Nhãn trạng thái mới do Quản trị viên chỉ định. |
+| 7 | `reason` | `TEXT` | `NOT NULL` | Lý do giải trình học thuật/kỹ thuật bắt buộc. |
+| 8 | `reviewer_id` | `TEXT` | `NOT NULL` | Mã Quản trị viên thực hiện ghi đè. |
+| 9 | `reviewer_name` | `TEXT` | `NOT NULL` | Họ tên Quản trị viên thực hiện ghi đè. |
+| 10 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm ghi đè. |
 
-**Bảng 4.21: Đặc tả chi tiết bảng `system_settings` (Cấu hình tham số thời gian thực)**
+**Bảng 4.21: Đặc tả chi tiết bảng `system_settings` (`documents.db` – Cấu hình tham số thời gian thực)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)     | Mô tả chi tiết                                                                                   |
-| :-: | :--------------------- | :-------------- | :---------------------------- | :-------------------------------------------------------------------------------------------------- |
-|  1  | `key`                | `TEXT`        | `PRIMARY KEY`               | Tên biến cấu hình (VD: `SIMILARITY_THRESHOLD`, `MAX_WORKERS`).                              |
-|  2  | `value`              | `TEXT`        | `NOT NULL`                  | Giá trị hiện hành được lưu dưới dạng chuỗi ký tự.                                     |
-|  3  | `value_type`         | `TEXT`        | `NOT NULL`                  | Kiểu dữ liệu đích để ép kiểu khi nạp vào RAM (`float`, `int`, `bool`, `string`). |
-|  4  | `category`           | `TEXT`        | `NOT NULL`                  | Nhóm cấu hình: `'thresholds'`, `'pipeline'`, `'cache'`, `'api_keys'`.                    |
-|  5  | `label`              | `TEXT`        | `NOT NULL`                  | Tên hiển thị thân thiện trên giao diện `AdminSettings`.                                    |
-|  6  | `description`        | `TEXT`        | `NULLABLE`                  | Giải thích chi tiết tác động của tham số đối với Pipeline.                               |
-|  7  | `updated_at`         | `TEXT`        | `NOT NULL`                  | Thời điểm chỉnh sửa tham số gần nhất.                                                       |
-|  8  | `updated_by`         | `TEXT`        | `NULLABLE, FK -> users(id)` | Mã Quản trị viên thực hiện chỉnh sửa gần nhất.                                            |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `key` | `TEXT` | `PRIMARY KEY` | Tên nhóm cấu hình (`uploadPolicy`, `analysisDefaults`, `notifications`, `security`, `integrations`). |
+| 2 | `value` | `TEXT` | `NOT NULL` | Đối tượng JSON chứa toàn bộ khóa/giá trị cấu hình của nhóm tương ứng. |
+| 3 | `updated_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm cập nhật gần nhất. |
 
-**Bảng 4.22: Đặc tả chi tiết bảng `audit_logs` (Nhật ký kiểm toán bảo mật bất biến)**
+**Bảng 4.22: Đặc tả chi tiết bảng `audit_logs` (`documents.db` – Nhật ký kiểm toán bảo mật bất biến)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)     | Mô tả chi tiết                                                                                          |
-| :-: | :--------------------- | :-------------- | :---------------------------- | :--------------------------------------------------------------------------------------------------------- |
-|  1  | `id`                 | `INTEGER`     | `PRIMARY KEY AUTOINCREMENT` | Số thứ tự bản ghi nhật ký kiểm toán tự tăng.                                                     |
-|  2  | `timestamp`          | `TEXT`        | `NOT NULL`                  | Thời điểm chính xác diễn ra hành động (đánh chỉ mục `idx_audit_time`).                      |
-|  3  | `actor_id`           | `TEXT`        | `NULLABLE`                  | Mã định danh người thực hiện hành động.                                                          |
-|  4  | `actor_email`        | `TEXT`        | `NULLABLE`                  | Địa chỉ email của người thực hiện tại thời điểm ghi log.                                       |
-|  5  | `action`             | `TEXT`        | `NOT NULL`                  | Mã loại hành động (VD: `USER_ROLE_CHANGE`, `CITATION_OVERRIDE`, `SETTINGS_UPDATE`).             |
-|  6  | `target_type`        | `TEXT`        | `NULLABLE`                  | Loại thực thể bị tác động (`user`, `document`, `citation`, `settings`, `cache`, `job`). |
-|  7  | `target_id`          | `TEXT`        | `NULLABLE`                  | Mã định danh của thực thể bị tác động.                                                           |
-|  8  | `details_json`       | `TEXT`        | `NULLABLE`                  | Chuỗi JSON lưu chi tiết trạng thái trước và sau khi thay đổi (`old_value`, `new_value`).     |
-|  9  | `ip_address`         | `TEXT`        | `NULLABLE`                  | Địa chỉ IP của máy khách gửi yêu cầu HTTP.                                                        |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh bản ghi kiểm toán. |
+| 2 | `user_id` | `TEXT` | `DEFAULT NULL` | Mã người thực hiện hành động (`idx_audit_user`). |
+| 3 | `user_name` | `TEXT` | `DEFAULT NULL` | Tên hiển thị người thực hiện tại thời điểm ghi log. |
+| 4 | `action` | `TEXT` | `NOT NULL` | Mã hành động (`LOGIN_SUCCESS`, `UPLOAD_DOCUMENT`, `OVERRIDE_CITATION`, `UPDATE_SETTINGS`...; `idx_audit_action`). |
+| 5 | `target_type` | `TEXT` | `DEFAULT NULL` | Loại thực thể bị tác động (`USER`, `DOCUMENT`, `CITATION`, `SETTINGS`, `JOB`). |
+| 6 | `target_id` | `TEXT` | `DEFAULT NULL` | Định danh đối tượng tác động. |
+| 7 | `target_label` | `TEXT` | `DEFAULT NULL` | Nhãn dễ đọc của đối tượng tác động (tên file, tên người dùng...). |
+| 8 | `detail` | `TEXT` | `DEFAULT NULL` | Mô tả chi tiết nội dung thao tác hoặc thay đổi. |
+| 9 | `ip` | `TEXT` | `DEFAULT NULL` | Địa chỉ IP của máy khách gửi yêu cầu HTTP. |
+| 10 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm phát sinh sự kiện (`idx_audit_created`). |
 
-**Bảng 4.23: Đặc tả chi tiết bảng `notifications` (Hệ thống thông báo quản trị)**
+**Bảng 4.23: Đặc tả chi tiết bảng `notifications` (`documents.db` – Hệ thống thông báo trong ứng dụng)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints)     | Mô tả chi tiết                                                                           |
-| :-: | :--------------------- | :-------------- | :---------------------------- | :------------------------------------------------------------------------------------------ |
-|  1  | `id`                 | `INTEGER`     | `PRIMARY KEY AUTOINCREMENT` | Mã định danh thông báo tự tăng.                                                      |
-|  2  | `type`               | `TEXT`        | `NOT NULL, DEFAULT 'info'`  | Mức độ thông báo: `'info'`, `'warning'`, `'error'`, `'success'`.               |
-|  3  | `title`              | `TEXT`        | `NOT NULL`                  | Tiêu đề ngắn gọn của thông báo sự kiện hệ thống.                                |
-|  4  | `message`            | `TEXT`        | `NOT NULL`                  | Nội dung chi tiết thông báo (VD: cảnh báo bài báo có điểm rủi ro cao $< 50$). |
-|  5  | `is_read`            | `INTEGER`     | `NOT NULL, DEFAULT 0`       | Trạng thái đọc: `0` (Chưa đọc), `1` (Đã đọc).                                |
-|  6  | `link`               | `TEXT`        | `NULLABLE`                  | Đường dẫn nội bộ giúp Admin nhấp vào để mở nhanh đối tượng liên quan.      |
-|  7  | `created_at`         | `TEXT`        | `NOT NULL`                  | Thời điểm phát sinh thông báo.                                                        |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `TEXT` | `PRIMARY KEY` | Mã định danh thông báo. |
+| 2 | `user_id` | `TEXT` | `NOT NULL` | Mã người dùng nhận thông báo (`idx_notif_user`). |
+| 3 | `type` | `TEXT` | `NOT NULL` | Loại thông báo (phân tích hoàn tất, thất bại, hệ thống). |
+| 4 | `title` | `TEXT` | `NOT NULL` | Tiêu đề ngắn gọn của thông báo. |
+| 5 | `message` | `TEXT` | `NOT NULL` | Nội dung chi tiết thông báo. |
+| 6 | `document_id` | `TEXT` | `NULLABLE` | Mã tài liệu liên quan để điều hướng nhanh tới báo cáo. |
+| 7 | `is_read` | `INTEGER` | `NOT NULL, DEFAULT 0` | Trạng thái đọc: `0` (Chưa đọc), `1` (Đã đọc). |
+| 8 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm tạo thông báo. |
 
-**Bảng 4.24: Đặc tả chi tiết bảng `api_cache` (Bộ nhớ đệm siêu dữ liệu học thuật và Nguồn gốc dữ liệu)**
+**Bảng 4.24: Đặc tả chi tiết bảng `api_cache` (`api_cache.db` – Bộ nhớ đệm siêu dữ liệu học thuật)**
 
-| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết                                                                                 |
-| :-: | :--------------------- | :-------------- | :------------------------ | :------------------------------------------------------------------------------------------------ |
-|  1  | `query_hash`         | `TEXT`        | `PRIMARY KEY`           | Chuỗi băm SHA-256 (64 ký tự hex) của khóa truy vấn chuẩn hóa.                            |
-|  2  | `query_type`         | `TEXT`        | `NOT NULL`              | Phương thức tra cứu: `'doi'` hoặc `'title_search'`.                                      |
-|  3  | `source_api`         | `TEXT`        | `NOT NULL`              | Nguồn dữ liệu phản hồi: `'crossref'`, `'semantic_scholar'`, hoặc `'openalex'`.        |
-|  4  | `external_id`        | `TEXT`        | `NULLABLE`              | Mã định danh gốc trên nguồn quốc tế (DOI, S2 Paper ID, OpenAlex Work ID).                 |
-|  5  | `response_json`      | `TEXT`        | `NOT NULL`              | Chuỗi JSON chứa siêu dữ liệu bài báo và Abstract đã chuẩn hóa.                        |
-|  6  | `fields_retrieved`   | `TEXT`        | `NULLABLE`              | Danh sách các trường dữ liệu có mặt trong phản hồi (phục vụ kiểm toán nguồn gốc). |
-|  7  | `has_abstract`       | `INTEGER`     | `NOT NULL, DEFAULT 0`   | Cờ đánh dấu nhanh: `1` (Có văn bản Abstract), `0` (Không có Abstract).               |
-|  8  | `created_at`         | `TEXT`        | `NOT NULL`              | Thời điểm lưu bản ghi vào bộ nhớ đệm.                                                   |
-|  9  | `expires_at`         | `TEXT`        | `NOT NULL`              | Thời điểm hết hạn tự động (mặc định sau `30` ngày kể từ `created_at`).          |
-| 10 | `hit_count`          | `INTEGER`     | `NOT NULL, DEFAULT 0`   | Bộ đếm số lần bản ghi đệm này được tái sử dụng thành công.                       |
+| STT | Tên trường (Column) | Kiểu dữ liệu | Ràng buộc (Constraints) | Mô tả chi tiết |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Khóa chính tự tăng nội bộ. |
+| 2 | `cache_key` | `TEXT` | `UNIQUE, NOT NULL` | Chuỗi băm SHA-256 kết hợp nguồn API, kiểu tra cứu và truy vấn chuẩn hóa (`idx_cache_key`). |
+| 3 | `api_source` | `TEXT` | `NOT NULL` | Nguồn dữ liệu: `'crossref'`, `'semantic_scholar'`, `'openalex'`, `'doaj'`, `'core'` (`idx_source`). |
+| 4 | `lookup_type` | `TEXT` | `NOT NULL` | Phương thức tra cứu: `'doi'` hoặc `'title_author'`. |
+| 5 | `query_params` | `TEXT` | `NOT NULL` | Chuỗi truy vấn chuẩn hóa gốc. |
+| 6 | `response_data` | `TEXT` | `NOT NULL` | Chuỗi JSON chứa bản ghi `ExternalPaperRecord` đã chuẩn hóa. |
+| 7 | `found` | `INTEGER` | `NOT NULL, DEFAULT 0` | Cờ kết quả: `1` (Tìm thấy bài báo), `0` (Không tìm thấy — tránh gọi lại nhiều lần). |
+| 8 | `created_at` | `TEXT` | `NOT NULL, DEFAULT (datetime('now'))` | Thời điểm lưu bản ghi vào bộ nhớ đệm. |
+| 9 | `expires_at` | `TEXT` | `NOT NULL` | Thời điểm hết hạn tự động theo `CACHE_TTL_DAYS` (`idx_expires`). |
+| 10 | `external_id` | `TEXT` | `NULLABLE` | Mã định danh gốc trên nguồn ngoài (`idx_external_id`). |
+| 11 | `fields_retrieved` | `TEXT` | `NULLABLE` | Danh sách trường dữ liệu thu được (phục vụ kiểm toán nguồn gốc). |
+| 12 | `has_abstract` | `INTEGER` | `NOT NULL, DEFAULT 0` | Cờ đánh dấu nhanh: `1` (Có Abstract), `0` (Khuyết Abstract). |
+
+**Bảng 4.25: Đặc tả tóm tắt các bảng trong chỉ mục học thuật tiếng Việt (`vn_index.db` – SQLite FTS5)**
+
+| Bảng | Loại | Khóa chính / Cơ chế lập chỉ mục | Các cột chính & Mục đích |
+| :--- | :--- | :--- | :--- |
+| **`vn_papers`** | Bảng thường | `id` (`AUTOINCREMENT`), `oai_identifier` (`UNIQUE`), chỉ mục `idx_vn_papers_doi` & `idx_vn_papers_source` | Lưu bản ghi chuẩn hóa từ OAI-PMH 2.0 (`source_repo`, `title`, `alt_title`, `title_folded`, `authors_json`, `authors_folded`, `year`, `doi`, `journal`, `abstract`, `abstract_folded`, `url`, `language`, `datestamp`, `set_spec`, `indexed_at`). |
+| **`vn_papers_fts`** | Bảng ảo `FTS5` | `content='vn_papers'`, `content_rowid='id'`, `tokenize='unicode61'` (tự đồng bộ qua 3 triggers `ai/ad/au`) | Lập chỉ mục tìm kiếm toàn văn không dấu trên 4 cột (`title_folded`, `authors_folded`, `abstract_folded`, `journal`) giúp tra cứu bài báo tiếng Việt dưới `2 ms`. |
+| **`harvest_state`** | Bảng thường | `source_repo` (`PRIMARY KEY`) | Lưu trạng thái thu hoạch tăng dần & khôi phục khi gián đoạn (`oai_base_url`, `last_datestamp`, `resumption_token`, `records_count`, `last_status`, `last_error`, `updated_at`). |
 
 ---
 
@@ -2623,40 +2717,40 @@ Chương này trình bày chi tiết kết quả hiện thực hóa hệ thống
 
 ## 5.1 Phần giao diện (Frontend)
 
-Toàn bộ mã nguồn giao diện được đặt tại thư mục `frontend/src/`, tổ chức theo kiến trúc mô-đun hóa gồm: `components/` (các thành phần giao diện tái sử dụng), `pages/` (các trang nghiệp vụ người dùng và 9 trang quản trị `pages/admin/`), `context/` (`AuthContext.tsx` và `ThemeContext.tsx`), `services/` (`api.ts`) và `types/` (`citation.ts`).
+Toàn bộ mã nguồn giao diện được đặt tại thư mục `frontend/src/`, tổ chức theo kiến trúc mô-đun hóa gồm: `components/` (`analysis/`, `citations/`, `documents/`, `ui/`), `pages/` (7 trang người dùng/xác thực và 9 trang quản trị `pages/admin/`), `layouts/` (`AuthLayout`, `MainLayout`, `AdminLayout` + `AdminGuard`), `contexts/` (`ThemeContext.tsx`), `hooks/` (`useLiveData.ts`), `services/` (`api.ts`, `adminApi.ts`, `adminEvents.ts`) và `types/` (`index.ts`, `admin.ts`).
 
 ```mermaid
 flowchart TD
-    App["App.tsx<br/>(React Router v7 + ThemeProvider + AuthProvider)"]
-  
-    subgraph PublicRoutes["Tuyến đường Công khai (Public Routes)"]
-        Login["LoginPage.tsx (/login)"]
-        Register["RegisterPage.tsx (/register)"]
+    App["App.tsx<br/>(React Router v6 + ThemeProvider)"]
+
+    subgraph PublicRoutes["Tuyến đường Công khai (AuthLayout)"]
+        Login["Login.tsx (/login)"]
+        Register["Register.tsx (/register)"]
     end
 
-    subgraph ProtectedUser["Không gian Người dùng Học thuật (MainLayout + Sidebar)"]
-        Dash["DashboardPage.tsx (/)"]
-        Upload["FileUpload.tsx & RawTextCheck"]
+    subgraph ProtectedUser["Không gian Người dùng Học thuật (MainLayout)"]
+        Dash["Dashboard.tsx (/dashboard)"]
+        Upload["FileUpload.tsx (Drag & Drop PDF ≤ 50 MB)"]
         SSEModal["AnalysisProgressModal.tsx (SSE Stream)"]
-        Report["AnalysisReport.tsx (/report/:id)"]
+        Report["AnalysisReport.tsx (/reports/:id)"]
         Ring["IntegrityRing.tsx"]
-        CitTable["CitationsTable.tsx"]
+        CitTable["CitationTable.tsx"]
         XAIDrawer["CitationDetailDrawer.tsx"]
-        Docs["DocumentsPage.tsx (/documents)"]
-        Hist["HistoryPage.tsx (/history)"]
-        Settings["SettingsPage.tsx (/settings)"]
+        Docs["Documents.tsx (/documents)"]
+        Hist["History.tsx (/history)"]
+        Settings["Settings.tsx (/settings)"]
     end
 
-    subgraph ProtectedAdmin["Không gian Quản trị Hệ thống (AdminLayout - 9 Phân hệ)"]
-        AdmOv["AdminOverview.tsx (/admin)"]
+    subgraph ProtectedAdmin["Không gian Quản trị Hệ thống (AdminGuard + AdminLayout - 9 Phân hệ)"]
+        AdmDash["AdminDashboard.tsx (/admin)"]
+        AdmAna["AdminAnalytics.tsx (/admin/analytics)"]
         AdmUsers["AdminUsers.tsx (/admin/users)"]
+        AdmUDet["AdminUserDetail.tsx (/admin/users/:id)"]
         AdmDocs["AdminDocuments.tsx (/admin/documents)"]
-        AdmCit["AdminCitations.tsx (/admin/citations)"]
-        AdmJobs["AdminJobs.tsx (/admin/jobs)"]
-        AdmCache["AdminCache.tsx (/admin/cache)"]
-        AdmAI["AdminAIModels.tsx (/admin/models)"]
+        AdmRep["AdminReports.tsx (/admin/reports)"]
+        AdmPipe["AdminPipeline.tsx (/admin/pipeline)"]
+        AdmAudit["AdminAuditLogs.tsx (/admin/audit-logs)"]
         AdmSet["AdminSettings.tsx (/admin/settings)"]
-        AdmAudit["AdminAuditLog.tsx (/admin/audit-logs)"]
     end
 
     App --> PublicRoutes
@@ -2670,19 +2764,16 @@ flowchart TD
 
 ### 5.1.1 Hệ thống thiết kế (Design System) và Trang Đăng nhập / Đăng ký
 
-Nhằm tạo dựng cảm giác tin cậy, nghiêm túc của một công cụ kiểm định học thuật chuyên nghiệp, giao diện Veri-Cite được xây dựng trên nền tảng **Hệ thống Thiết kế Biến CSS Động (`index.css`)**. Hệ thống định nghĩa hai bộ bảng màu đối xứng hoàn hảo:
+Nhằm tạo dựng cảm giác tin cậy, nghiêm túc của một công cụ kiểm định học thuật chuyên nghiệp, giao diện Veri-Cite được xây dựng trên nền tảng **Hệ thống Thiết kế Biến CSS Động (`frontend/src/index.css`)**. Hệ thống định nghĩa hai bộ bảng màu đối xứng hoàn hảo theo phong cách *Linear / Vercel*:
 
-- **Chế độ Tối (Dark Mode – Mặc định):** Sử dụng nền chính `--bg-primary: #09090B` (Zinc 950), nền thẻ nổi `--bg-elevated: #121215`, viền mảnh `--border-subtle: rgba(255, 255, 255, 0.08)` và điểm nhấn màu Xanh Chàm học thuật (`--accent-primary: #6366F1` – Indigo 500). Chế độ này giúp giảng viên và nghiên cứu viên làm việc liên tục nhiều giờ với các bảng dữ liệu trích dẫn dài mà không bị mỏi mắt.
-- **Chế độ Sáng (Light Mode):** Sử dụng nền giấy sáng `--bg-primary: #FAFAFA`, nền thẻ trắng tinh khiết `#FFFFFF` và chữ màu mực đậm `#09090B`, phù hợp khi trình chiếu báo cáo trước hội đồng hoặc chụp ảnh minh họa ấn phẩm.
+- **Chế độ Tối (Dark Mode – Mặc định):** Sử dụng nền chính đơn sắc Zinc `--bg-base: #09090B`, bề mặt `--bg-surface: #111113`, thẻ nổi `--bg-elevated: #18181B` / `--bg-card: #1C1C1F`, viền mảnh `--border-subtle: rgba(255, 255, 255, 0.05)`, điểm nhấn tương phản cao màu trắng (`--accent: #FFFFFF`) cho giao diện người dùng và màu vàng hổ phách (`--admin-accent: #F59E0B`) riêng cho không gian Admin Panel.
+- **Chế độ Sáng (Light Mode – `[data-theme="light"]`):** Sử dụng nền trắng sáng `--bg-base: #FFFFFF`, bề mặt `--bg-surface: #FAFAFA`, nền phụ `--bg-elevated: #F4F4F5` và chữ đậm `--text-primary: #09090B`, phù hợp khi trình chiếu báo cáo trước hội đồng hoặc chụp ảnh minh họa ấn phẩm.
 
-Tại màn hình **Đăng nhập (`LoginPage.tsx`)** và **Đăng ký (`RegisterPage.tsx`)**, bố cục được chia thành hai cột cân đối trên màn hình lớn:
-
-- **Cột bên trái (Hero Branding Panel):** Hiển thị biểu trưng khiên bảo vệ liêm chính học thuật của Veri-Cite, khẩu hiệu *"Neuro-Symbolic Scientific Citation Verification Engine"* cùng 3 thẻ tóm tắt năng lực cốt lõi: (1) Xác thực đa nguồn CrossRef, Semantic Scholar, OpenAlex; (2) Kiểm tra tương đồng ngữ nghĩa sâu bằng Sentence-BERT & Cross-Encoder NLI; và (3) Giải thích minh bạch từng phán quyết theo chuẩn XAI.
-- **Cột bên phải (Authentication Card):** Chứa biểu mẫu nhập liệu có kiểm tra lỗi thời gian thực, nút ẩn/hiện mật khẩu, bộ chọn vai trò học thuật (`Student / Researcher` hoặc `Lecturer / Reviewer`) khi đăng ký mới và thông báo phản hồi rõ ràng khi sai thông tin xác thực hoặc khi tài khoản bị khóa.
+Tại màn hình **Đăng nhập (`Login.tsx`)** và **Đăng ký (`Register.tsx`)** (nằm trong `AuthLayout.tsx`), bố cục hiển thị thương hiệu Veri-Cite cùng biểu mẫu xác thực có kiểm tra lỗi thời gian thực, ẩn/hiện mật khẩu, chọn vai trò học thuật (`lecturer` hoặc `student`) khi đăng ký và lưu JWT vào `localStorage` (`auth_token`).
 
 ### 5.1.2 Giao diện Bảng điều khiển người dùng (Dashboard) và Khu vực tải tệp (FileUpload)
 
-Sau khi đăng nhập thành công, người dùng được đưa tới **Bảng điều khiển trung tâm (`DashboardPage.tsx`)**. Giao diện được thiết kế theo bố cục lưới hiện đại gồm 3 khu vực chức năng chính như minh họa tại **Hình 5.2**:
+Sau khi đăng nhập thành công, người dùng được đưa tới **Bảng điều khiển trung tâm (`Dashboard.tsx` – `/dashboard`)**. Giao diện được thiết kế theo bố cục lưới gồm 3 khu vực chức năng chính như minh họa tại **Hình 5.2**:
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -2698,26 +2789,26 @@ Sau khi đăng nhập thành công, người dùng được đưa tới **Bảng
 |  +-----------------------------------------------+ +---------------------------+  |
 |  | KHU VỰC TẢI LÊN & KIỂM CHỨNG TÀI LIỆU (PDF)   | | TÀI LIỆU KIỂM ĐỊNH GẦN ĐÂY|  |
 |  |  +-----------------------------------------+  | | 1. Thesis_Draft_v3.pdf    |  |
-|  |  |        [Biểu tượng Đám mây PDF]         |  | |    Điểm: 92.0 (EXCELLENT) |  |
+|  |  |        [Biểu tượng Đám mây PDF]         |  | |    Điểm: 92 / 100         |  |
 |  |  |   Kéo thả tệp PDF bài báo / khóa luận   |  | | ------------------------- |  |
-|  |  |     hoặc Nhấp để chọn tệp (≤ 20 MB)     |  | | 2. Survey_LLM_2025.pdf    |  |
-|  |  +-----------------------------------------+  | |    Điểm: 64.0 (REVIEW)    |  |
-|  |  Chuẩn trích dẫn: (•) Auto ( ) IEEE ( ) APA 7 | | ------------------------- |  |
-|  |  [      🚀 BẮT ĐẦU KIỂM CHỨNG NGAY      ]  | | 3. AI_Healthcare_VN.pdf   |  |
-|  +-----------------------------------------------+ |    Điểm: 85.0 (GOOD)      |  |
+|  |  |     hoặc Nhấp để chọn tệp (≤ 50 MB)     |  | | 2. Survey_LLM_2025.pdf    |  |
+|  |  +-----------------------------------------+  | |    Điểm: 64 / 100         |  |
+|  |  [      BẮT ĐẦU KIỂM CHỨNG TÀI LIỆU       ]  | | ------------------------- |  |
+|  |                                               | | 3. AI_Healthcare_VN.pdf   |  |
+|  +-----------------------------------------------+ |    Điểm: 85 / 100         |  |
 |                                                    +---------------------------+  |
 +-----------------------------------------------------------------------------------+
 ```
 
-*Hình 5.2: Bố cục khung dây (Wireframe) chi tiết của Bảng điều khiển người dùng và khu vực tải tệp (`DashboardPage`)*
+*Hình 5.2: Bố cục khung dây (Wireframe) chi tiết của Bảng điều khiển người dùng và khu vực tải tệp (`Dashboard.tsx`)*
 
-1. **Hàng Thẻ Chỉ số Nhanh (KPI Summary Row):** Gồm 4 thẻ thống kê tổng hợp dữ liệu thực tế từ lịch sử của người dùng: Tổng số tài liệu đã kiểm tra, Điểm Liêm chính Học thuật trung bình, Tổng số trích dẫn hợp lệ (`VERIFIED`) và Tổng số trích dẫn có dấu hiệu bất thường (`SUSPICIOUS` + `HALLUCINATED`).
-2. **Thành phần Tải tệp التương tác (`FileUpload.tsx`):** Hỗ trợ kéo thả tệp trực tiếp (`Drag-and-Drop` HTML5 API), tự động kiểm tra định dạng `.pdf` và giới hạn kích thước `20 MB`. Người dùng có thể chọn chế độ tự động nhận diện chuẩn trích dẫn (`Auto-detect`) hoặc chỉ định rõ chuẩn `IEEE` / `APA 7`, hoặc chuyển sang tab **"Raw Text Check"** để dán trực tiếp một đoạn văn kèm danh mục tài liệu tham khảo nhằm kiểm tra nhanh một vài câu vừa viết.
-3. **Danh sách Tài liệu Gần đây (Recent Verifications Panel):** Hiển thị 5 bài báo vừa được phân tích gần nhất kèm huy hiệu điểm số màu sắc tương ứng, cho phép nhấp vào để mở lại ngay báo cáo mà không cần chạy lại Pipeline.
+1. **Hàng Thẻ Chỉ số Nhanh (KPI Summary Row):** Gồm 4 thẻ thống kê tổng hợp dữ liệu thực tế từ `GET /api/v1/documents/stats`: Tổng số tài liệu đã kiểm tra, Điểm Liêm chính Học thuật trung bình, Tổng số trích dẫn hợp lệ (`VERIFIED`) và Tổng số trích dẫn có dấu hiệu bất thường (`SUSPICIOUS` + `HALLUCINATED`).
+2. **Thành phần Tải tệp tương tác (`components/documents/FileUpload.tsx`):** Hỗ trợ kéo thả tệp trực tiếp (*Drag-and-Drop* HTML5 API), kiểm tra định dạng `.pdf` và giới hạn kích thước (mặc định `50 MB` theo `uploadPolicy`), sau đó gọi `POST /api/v1/documents/upload-async` và mở hộp thoại theo dõi tiến độ SSE.
+3. **Danh sách Tài liệu Gần đây (Recent Verifications Panel):** Hiển thị các bài báo vừa được phân tích gần nhất kèm điểm liêm chính, cho phép nhấp vào để mở ngay trang `/reports/:id`.
 
 ### 5.1.3 Giao diện Hộp thoại tiến trình phân tích thời gian thực SSE (`AnalysisProgressModal`)
 
-Ngay khi người dùng nhấn nút bắt đầu kiểm chứng và máy chủ trả về mã định danh tác vụ `job_id`, thành phần **`AnalysisProgressModal.tsx`** sẽ xuất hiện dưới dạng lớp phủ kính mờ (`backdrop-blur-md`) ở chính giữa màn hình. Thay vì hiển thị một vòng xoay đơn điệu, hộp thoại này lắng nghe trực tiếp các gói tin JSON từ luồng SSE (`GET /api/v1/jobs/{job_id}/stream`) để trực quan hóa tiến trình đi qua từng tầng của kiến trúc Neuro-Symbolic như minh họa tại **Hình 5.3**.
+Ngay khi người dùng tải tệp PDF và máy chủ trả về mã tác vụ `job_id` (HTTP `202 Accepted`), thành phần **`AnalysisProgressModal.tsx`** xuất hiện dưới dạng lớp phủ kính mờ (`backdrop-blur-md`). Hộp thoại kết nối luồng SSE (`GET /api/v1/jobs/{job_id}/events?token=<jwt>`, có cơ chế tự chuyển sang Polling `GET /api/v1/jobs/{job_id}` mỗi `500 ms` nếu SSE gián đoạn) để trực quan hóa 4 bước `extract -> verify -> compare -> report` như minh họa tại **Hình 5.3**.
 
 ```mermaid
 flowchart LR
@@ -2816,153 +2907,141 @@ Màn hình **Báo cáo Kiểm định Chi tiết (`AnalysisReport.tsx`)** là n�
 
 Bên cạnh luồng kiểm chứng chính, không gian người dùng còn cung cấp 3 trang công cụ hỗ trợ quản lý học thuật cá nhân:
 
-- **Trang Quản lý Tài liệu (`DocumentsPage.tsx`):** Hiển thị toàn bộ kho tài liệu PDF mà người dùng đã tải lên dưới dạng bảng hoặc lưới thẻ. Người dùng có thể tìm kiếm theo tên tệp, lọc theo mức xếp hạng (`EXCELLENT`, `GOOD`, `NEEDS_REVIEW`, `HIGH_RISK`), mở xem lại báo cáo, tải xuống bản báo cáo PDF hoặc xóa các bản nháp không còn sử dụng.
-- **Trang Lịch sử Kiểm chứng (`HistoryPage.tsx`):** Trình bày dòng thời gian (Timeline) các lần kiểm tra tài liệu theo thứ tự thời gian, giúp sinh viên theo dõi sự tiến bộ của Điểm Liêm chính Học thuật qua từng phiên bản sửa đổi khóa luận (ví dụ: từ `62.0` điểm ở bản nháp 1 lên `94.0` điểm ở bản nộp chính thức).
-- **Trang Cài đặt Cá nhân (`SettingsPage.tsx`):** Cho phép người dùng cập nhật họ tên, thay đổi mật khẩu bảo mật, chuyển đổi giao diện Sáng/Tối (`Dark / Light Mode`) và thiết lập chuẩn trích dẫn mặc định ưu tiên cho tài khoản của mình.
+- **Trang Quản lý Tài liệu (`Documents.tsx`):** Hiển thị toàn bộ kho tài liệu PDF mà người dùng đã tải lên, hỗ trợ tải tệp mới, tìm kiếm theo tên tệp, lọc theo trạng thái và mở xem lại báo cáo chi tiết.
+- **Trang Lịch sử Kiểm chứng (`History.tsx`):** Trình bày lịch sử các lần kiểm tra tài liệu theo thứ tự thời gian, giúp sinh viên và giảng viên theo dõi tiến độ cải thiện Điểm Liêm chính Học thuật qua từng phiên bản bài viết.
+- **Trang Cài đặt (`Settings.tsx`):** Tải thông tin tài khoản hiện hành từ `GET /api/v1/auth/me`, đồng thời cho phép cấu hình chuẩn trích dẫn ưu tiên (`APA`, `IEEE`), ngưỡng nhạy cảm Cosine Similarity và tùy chọn thông báo qua `GET/PUT /api/v1/settings`.
 
 ### 5.1.6 Giao diện Quản trị viên (`Admin Panel` – 9 phân hệ chuyên biệt)
 
-Khi đăng nhập bằng tài khoản có vai trò `role == "admin"`, hệ thống mở khóa quyền truy cập vào **Trung tâm Quản trị Hệ thống (`AdminLayout.tsx`)** tại đường dẫn `/admin`. Giao diện quản trị được thiết kế với thanh điều hướng bên trái gồm **9 phân hệ chuyên biệt** (xem **Hình 5.6** và **Hình 5.7**):
+Khi đăng nhập bằng tài khoản có vai trò `role == "admin"`, bộ bảo vệ `AdminGuard` mở khóa quyền truy cập vào **Trung tâm Quản trị Hệ thống (`AdminLayout.tsx`)** tại đường dẫn `/admin`. Tất cả các trang quản trị đều sử dụng dữ liệu thật từ Backend và đồng bộ thời gian thực qua hook `useLiveData.ts` kết hợp kênh SSE chung (`GET /api/v1/admin/events`, `services/adminEvents.ts`) cùng thành phần `RefreshControl.tsx` (xem **Hình 5.6** và **Hình 5.7**):
 
-1. **Tổng quan Hệ thống (`AdminOverview.tsx` – `/admin`):** Hiển thị 6 thẻ KPI toàn cục (Tổng số người dùng, Tổng số tài liệu, Tổng số trích dẫn đã kiểm định, Điểm trung bình toàn hệ thống, Tỷ lệ phát hiện ảo giác và Tỷ lệ trúng bộ nhớ đệm Cache Hit Rate), biểu đồ xu hướng tải lên theo ngày và bảng cảnh báo nhanh các tài liệu có mức rủi ro cao (`HIGH_RISK`).
-2. **Quản lý Người dùng & RBAC (`AdminUsers.tsx` – `/admin/users`):** Cung cấp bảng danh sách người dùng có phân trang, tìm kiếm theo email/họ tên, lọc theo vai trò. Admin có thể đổi vai trò trực tiếp bằng hộp chọn, khóa/mở khóa tài khoản, đặt lại mật khẩu hoặc xóa người dùng kèm hộp thoại chuyển quyền sở hữu tài liệu.
-3. **Quản lý Tài liệu Toàn cục (`AdminDocuments.tsx` – `/admin/documents`):** Cho phép Admin xem tài liệu của mọi người dùng, lọc theo khoảng điểm số, chọn nhiều dòng để xóa hàng loạt (`Bulk Delete`) hoặc kích hoạt phân tích lại (`Re-verify`).
-4. **Thanh tra & Ghi đè Trích dẫn (`AdminCitations.tsx` – `/admin/citations`):** Công cụ chuyên sâu giúp Admin rà soát toàn bộ các trích dẫn trên hệ thống, xuất dữ liệu ra tệp CSV và thực hiện nghiệp vụ **Ghi đè phán quyết (`Citation Override`)** kèm nhập lý do kiểm toán bắt buộc.
-5. **Giám sát Tiến trình & Hàng đợi (`AdminJobs.tsx` – `/admin/jobs`):** Hiển thị trực tiếp các tác vụ trong `JobManager`, biểu đồ phân rã thời gian xử lý trung bình của Tầng 1, Tầng 2, Tầng 3, Tầng 4 và nút hủy tác vụ đang chạy.
-6. **Quản lý Bộ nhớ đệm API (`AdminCache.tsx` – `/admin/cache`):** Thống kê dung lượng tệp `api_cache.db`, phân bố bản ghi theo 3 nguồn (`CrossRef`, `Semantic Scholar`, `OpenAlex`), số lượng bản ghi có Abstract và cung cấp nút xóa các bản ghi hết hạn (`Clear Expired`) hoặc làm sạch theo nguồn.
-7. **Sức khỏe Mô hình AI (`AdminAIModels.tsx` – `/admin/models`):** Giám sát trạng thái nạp trong bộ nhớ (`Loaded` / `Lazy Pending`) của 3 mô hình học sâu (`all-MiniLM-L6-v2`, `paraphrase-multilingual-MiniLM-L12-v2`, `nli-MiniLM2-L6-H768`), dung lượng RAM tiêu thụ và nút bấm **"Run Live Benchmark"** để đo độ trễ suy luận thực tế (tính bằng mili-giây) ngay trên máy chủ.
-8. **Cấu hình Hệ thống Thời gian thực (`AdminSettings.tsx` – `/admin/settings`):** Giao diện điều chỉnh trực tiếp các ngưỡng toán học (`SIMILARITY_THRESHOLD`, `SIMILARITY_HIGH_THRESHOLD`, `YEAR_TOLERANCE`, `MAX_WORKERS`, `CACHE_TTL_DAYS`, `MULTILINGUAL_AUTO_ROUTING`, `GEMINI_API_KEY`) và áp dụng nóng vào `DocumentPipelineService`.
-9. **Nhật ký Kiểm toán Bảo mật (`AdminAuditLog.tsx` – `/admin/audit-logs`):** Bảng tra cứu lịch sử mọi thao tác quản trị theo thời gian thực, hỗ trợ lọc theo loại hành động, người thực hiện, khoảng thời gian và xuất toàn bộ nhật ký ra tệp CSV phục vụ thanh tra bảo mật.
-
-```
-+-----------------------------------------------------------------------------------+
-| 🛡️ VERI-CITE ADMIN PANEL                          [Thông báo 🔔 3] [Admin: Triều An]|
-+----------------------+------------------------------------------------------------+
-| ĐIỀU HƯỚNG QUẢN TRỊ  | PHÂN HỆ 1: TỔNG QUAN HỆ THỐNG (SYSTEM OVERVIEW)            |
-|                      | +----------------+ +----------------+ +------------------+ |
-| [•] 1. Overview      | | Tổng Người dùng| | Tổng Tài liệu  | | Tổng Trích dẫn   | |
-| [ ] 2. Users & RBAC  | |       48       | |      312       | |      6,480       | |
-| [ ] 3. Documents     | +----------------+ +----------------+ +------------------+ |
-| [ ] 4. Citations     | +----------------+ +----------------+ +------------------+ |
-| [ ] 5. Jobs & Queue  | | Điểm TB Hệthống| | Tỷ lệ Ảo giác  | | API Cache Hit    | |
-| [ ] 6. API Cache     | |   84.6 / 100   | |     6.8%       | |     89.4%        | |
-| [ ] 7. AI Models     | +----------------+ +----------------+ +------------------+ |
-| [ ] 8. Configuration |                                                            |
-| [ ] 9. Audit Logs    | HIỆU NĂNG TRUNG BÌNH 4 TẦNG PIPELINE (MS / TÀI LIỆU)       |
-|                      | • Tầng 1 (Parser):   32.2 ms  [███░░░░░░░░░░░░░░░░░] 14.0% |
-| -------------------- | • Tầng 2 (API/Cache): 4.7 ms  [█░░░░░░░░░░░░░░░░░░░]  2.0% |
-| [← Về trang User UI] | • Tầng 3 (SBERT/NLI):191.6 ms [████████████████░░░░] 83.6% |
-|                      | • Tầng 4 (Rules/XAI): 0.8 ms  [░░░░░░░░░░░░░░░░░░░░]  0.4% |
-+----------------------+------------------------------------------------------------+
-```
-
-*Hình 5.6: Bố cục giao diện Trung tâm Quản trị Hệ thống (`AdminOverview` và thanh điều hướng 9 phân hệ)*
+1. **Tổng quan Hệ thống (`AdminDashboard.tsx` – `/admin`):** Hiển thị 4 thẻ KPI toàn hệ thống (`Total Users`, `Total Documents`, `Citations Analyzed`, `Avg Integrity Score`), biểu đồ tròn phân bố chất lượng trích dẫn (`Recharts`), biểu đồ xu hướng tải lên 7 ngày, khối trạng thái sức khỏe Pipeline và danh sách các tài liệu có vấn đề gần đây.
+2. **Phân tích Thống kê (`AdminAnalytics.tsx` – `/admin/analytics`):** Trực quan hóa hoạt động hệ thống bằng biểu đồ `Recharts` theo khung thời gian (`30d`, `90d`, `1y`), thống kê theo khoa/bộ môn và bảng người dùng tích cực.
+3. **Quản lý Người dùng & RBAC (`AdminUsers.tsx` – `/admin/users`):** Bảng người dùng có tìm kiếm, lọc theo vai trò/trạng thái và phân trang; hỗ trợ tạo tài khoản mới, sửa thông tin/vai trò, khóa/mở khóa, đặt lại mật khẩu tạm và xóa tài khoản kèm tùy chọn chuyển giao tài liệu (`transfer_to`). Ràng buộc cứng không cho phép Admin tự khóa, tự xóa hoặc tự hạ quyền của chính mình.
+4. **Hồ sơ Chi tiết Người dùng (`AdminUserDetail.tsx` – `/admin/users/:id`):** Hiển thị thông tin chi tiết, thống kê riêng, danh sách tài liệu đã tải lên và lịch sử hoạt động từ Audit Logs của một tài khoản cụ thể.
+5. **Quản lý Tài liệu Toàn cục (`AdminDocuments.tsx` – `/admin/documents`):** Quản lý mọi tài liệu trên hệ thống kèm cột chủ sở hữu, bộ lọc đa tiêu chí, xóa từng tệp hoặc xóa nhiều tệp đã chọn và gán lại chủ sở hữu (`PUT /api/v1/admin/documents/{id}/owner`).
+6. **Rà soát & Ghi đè Trích dẫn (`AdminReports.tsx` – `/admin/reports`):** Tập hợp toàn bộ trích dẫn bị gắn cờ (`GET /api/v1/admin/citations/flagged`), cho phép mở chi tiết ngữ cảnh và thực hiện **Ghi đè phán quyết (`POST /api/v1/admin/citations/{citation_id}/override`)** kèm lý do kiểm toán bắt buộc.
+7. **Giám sát Pipeline & Hàng đợi (`AdminPipeline.tsx` – `/admin/pipeline`):** Hiển thị sức khỏe thực tế của 4 mô-đun lõi (`PyMuPDF`, `SQLite Cache`, `Sentence-BERT`, `NLI`), độ trễ ping thực tế của các nguồn học thuật mở (`CrossRef`, `OpenAlex`, `Semantic Scholar`, `DOAJ`, `CORE`) và chỉ mục cục bộ `vn_index.db`, thống kê bộ nhớ đệm `api_cache`, cùng danh sách Background Jobs (có nút hủy tác vụ `POST /api/v1/admin/jobs/{job_id}/cancel`).
+8. **Nhật ký Kiểm toán Bảo mật (`AdminAuditLogs.tsx` – `/admin/audit-logs`):** Bảng tra cứu lịch sử thao tác quản trị và đăng nhập có phân trang, tìm kiếm, lọc theo mã hành động và xuất tệp CSV.
+9. **Cấu hình Hệ thống Thời gian thực (`AdminSettings.tsx` – `/admin/settings`):** Giao diện điều chỉnh trực tiếp 5 nhóm cấu hình (`uploadPolicy`, `analysisDefaults` gồm ngưỡng tiếng Anh/đa ngôn ngữ và NLI đa ngôn ngữ, `notifications`, `security`, `integrations` gồm OpenAlex/CrossRef mailto, S2/CORE API key, bật/tắt `VJOL_LOCAL` & `DOAJ`) và áp dụng nóng qua `apply_runtime_settings()`.
 
 ```
 +-----------------------------------------------------------------------------------+
-| PHÂN HỆ 4 & 8: GHI ĐÈ TRÍCH DẪN (OVERRIDE) & CẤU HÌNH THỜI GIAN THỰC (HOT-RELOAD) |
+| VERI-CITE ADMIN PANEL                            [Live (push) ●] [Admin: Phong]  |
++----------------------+------------------------------------------------------------+
+| ĐIỀU HƯỚNG QUẢN TRỊ  | PHÂN HỆ 1: TỔNG QUAN HỆ THỐNG (ADMIN DASHBOARD)            |
+|                      | +--------------+ +--------------+ +--------------+ +------+|
+| [•] 1. Dashboard     | | Total Users  | | Total Docs   | | Citations    | | Avg  ||
+| [ ] 2. Analytics     | |      48      | |     312      | |    6,480     | | 84.6 ||
+| [ ] 3. Users         | +--------------+ +--------------+ +--------------+ +------+|
+| [ ] 4. Documents     |                                                            |
+| [ ] 5. Reports       | CITATION QUALITY BREAKDOWN    | UPLOAD ACTIVITY (7 DAYS)   |
+| [ ] 6. Pipeline      | [Biểu đồ tròn Recharts]       | [Biểu đồ vùng Recharts]    |
+| [ ] 7. Audit Logs    | • Verified / Suspicious       |                            |
+| [ ] 8. Settings      | • Hallucinated / Unverifiable | SYSTEM STATUS (LIVE)       |
+|   (+ User Detail     |                               | • 4 Core Modules + 6 APIs  |
+|      /users/:id)     | RECENT ISSUES                 | • Active Jobs: 0           |
+| -------------------- | • Thesis_52300002.pdf (64/100)|                            |
+| [← Về trang User UI] | • Survey_LLM.pdf      (58/100)|                            |
++----------------------+------------------------------------------------------------+
+```
+
+*Hình 5.6: Bố cục giao diện Trung tâm Quản trị Hệ thống (`AdminDashboard` và thanh điều hướng 9 phân hệ)*
+
+```
++-----------------------------------------------------------------------------------+
+| PHÂN HỆ 6 & 9: GHI ĐÈ TRÍCH DẪN (ADMIN REPORTS) & CẤU HÌNH NÓNG (ADMIN SETTINGS)  |
 +-----------------------------------------+-----------------------------------------+
-| HỘP THOẠI GHI ĐÈ PHÁN QUYẾT TRÍCH DẪN   | CẤU HÌNH NGƯỠNG TOÁN HỌC NEURO-SYMBOLIC |
-| • Tài liệu: Thesis_52300002.pdf         | • Ngưỡng tương đồng thấp (SBERT Low):   |
-| • Ký hiệu trích dẫn: [14]               |   [=======●============] 0.45           |
-| • Trạng thái AI gốc: [⚠️ SUSPICIOUS]     | • Ngưỡng tương đồng cao (SBERT High):   |
-| • Chọn trạng thái mới:                  |   [=============●======] 0.65           |
-|   (•) ✅ VERIFIED (Đã xác thực)          | • Dung sai năm xuất bản (Year Tolerance)|
-|   ( ) ❌ HALLUCINATED                    |   [ ± 1 năm ]                           |
-| • Lý do giải trình kiểm toán (Bắt buộc):| • Tự động định tuyến Đa ngôn ngữ (Việt):|
-|   +-----------------------------------+ |   [ BẬT (Enabled) ✅ ]                  |
-|   | Đã kiểm tra sách giáo trình bản   | | • Số luồng xử lý song song (Workers):   |
-|   | in tại thư viện TDTU, trang 112.  | |   [ 4 luồng ]                           |
+| HỘP THOẠI GHI ĐÈ PHÁN QUYẾT TRÍCH DẪN   | CẤU HÌNH HỆ THỐNG THỜI GIAN THỰC        |
+| • Tài liệu: Thesis_52300002.pdf         | • Upload Policy: Max 50 MB (.pdf)       |
+| • Trích dẫn: citation_id = cit-14       | • Analysis Defaults:                    |
+| • Trạng thái AI gốc: [SUSPICIOUS]       |   - English Similarity:      0.45       |
+| • Chọn trạng thái mới:                  |   - Multilingual Similarity: 0.42       |
+|   (•) VERIFIED (Đã xác thực)            |   - Multilingual NLI:        [TẮT]      |
+|   ( ) HALLUCINATED                      | • Integrations (6 nguồn):               |
+| • Lý do giải trình kiểm toán (Bắt buộc):|   - VN Local FTS5 (VJOL):    [BẬT]      |
+|   +-----------------------------------+ |   - DOAJ Open Access API:    [BẬT]      |
+|   | Đã kiểm tra kỷ yếu bản in tại thư | |   - OpenAlex/CrossRef Mailto / S2/CORE  |
+|   | viện TDTU, trang 112.             | | • Security: Public Signup / JWT TTL     |
 |   +-----------------------------------+ |                                         |
-| [ Hủy bỏ ]   [ Lưu Ghi đè & Tính điểm ] | [ Khôi phục Mặc định ] [ Lưu & Áp dụng ]|
+| [ Hủy bỏ ]          [ Lưu Ghi đè ]      | [ Làm mới ]           [ Lưu cấu hình ]  |
 +-----------------------------------------+-----------------------------------------+
 ```
 
-*Hình 5.7: Giao diện Hộp thoại Ghi đè phán quyết (`Citation Override`) và Bảng Cấu hình thời gian thực (`AdminSettings`)*
+*Hình 5.7: Giao diện Hộp thoại Ghi đè phán quyết (`AdminReports`) và Bảng Cấu hình thời gian thực (`AdminSettings`)*
 
 ---
 
 ## 5.2 Phần hệ thống (Backend & Core Engine Services)
 
-Toàn bộ tầng máy chủ của Veri-Cite được đặt tại thư mục `backend/app/`, được thiết kế theo kiến trúc hướng dịch vụ (Service-Oriented Architecture) với sự phân tách rạch ròi giữa các bộ định tuyến API (`api/v1/endpoints/`), tầng điều phối (`services/`), 4 mô-đun lõi Neuro-Symbolic (`modules/`) và tầng lưu trữ (`db/`). Sơ đồ cấu trúc gói phần mềm của Back-end được minh họa tại **Hình 5.8**.
+Toàn bộ tầng máy chủ của Veri-Cite được khởi chạy từ `backend/main.py` và tổ chức trong `backend/app/` theo kiến trúc hướng dịch vụ với 6 bộ định tuyến API (`api/v1/endpoints/`), tầng dịch vụ điều phối (`services/`), 4 mô-đun lõi Neuro-Symbolic (`modules/`), tầng định kiểu (`schemas/`) và tầng lưu trữ 3 cơ sở dữ liệu SQLite (`db/`). Sơ đồ cấu trúc gói phần mềm của Back-end được minh họa tại **Hình 5.8**.
 
 ```mermaid
 flowchart TB
-    Main["main.py<br/>(FastAPI App Factory, CORS, Lifespan Startup)"]
-    Router["api/v1/router.py<br/>(Hợp nhất toàn bộ tiền tố /api/v1)"]
+    Main["backend/main.py<br/>(FastAPI App Factory, CORS, GZip, Lifespan Pre-warm)"]
+    Router["api/v1/router.py<br/>(Hợp nhất 6 Router dưới tiền tố /api/v1 — 37 Endpoints)"]
 
     subgraph Endpoints["Tầng Điểm cuối Giao tiếp (api/v1/endpoints/)"]
-        EP_Auth["auth.py<br/>(/auth/*)"]
-        EP_Upload["upload.py<br/>(/upload)"]
-        EP_Analysis["analysis.py<br/>(/analysis/*)"]
-        EP_Reports["reports.py<br/>(/reports/*)"]
-        EP_Jobs["jobs.py<br/>(/jobs/* & SSE)"]
-        EP_Admin["admin.py<br/>(/admin/* - 28 APIs)"]
+        EP_Upload["upload.py<br/>(/health/pipeline, /documents/upload, /upload-async)"]
+        EP_Jobs["jobs.py<br/>(/jobs/{id}, /jobs/{id}/events SSE)"]
+        EP_Notif["notifications.py<br/>(/notifications, /notifications/read)"]
+        EP_Reports["reports.py<br/>(/reports/{id}, /reports/{id}/export-pdf)"]
+        EP_Analysis["analysis.py<br/>(/documents/*, /history, /settings, /auth/*)"]
+        EP_Admin["admin.py<br/>(/admin/* — 19 Admin APIs + /admin/events SSE)"]
     end
 
     subgraph Services["Tầng Dịch vụ Điều phối (services/)"]
-        PipeSvc["pipeline_service.py<br/>(DocumentPipelineService)"]
-        JobSvc["job_manager.py<br/>(JobManager & ThreadPool)"]
+        PipeSvc["pipeline_service.py & job_manager.py"]
+        AuxSvc["pdf_report_generator.py, pipeline_health.py, runtime_config.py, event_bus.py"]
     end
 
     subgraph CoreModules["4 Mô-đun Lõi Neuro-Symbolic (modules/)"]
-        M1["parser/<br/>(PDFExtractor, RefParser, InTextParser, CitationMapper)"]
-        M2["validator/<br/>(VerificationService, CrossRef, S2, OpenAlex, FuzzyMatcher, CacheManager)"]
+        M1["parser/<br/>(PDFExtractor, RefListParser, InTextParser, CitationMapper, unicode_patterns)"]
+        M2["validator/<br/>(VerificationService, CrossRef, OpenAlex, S2, DOAJ, CORE, VNLocal, OaiPmhHarvester, FuzzyMatcher)"]
         M3["neuro_checker/<br/>(TextEmbedder, SimilarityChecker, NLIChecker)"]
-        M4["decision_engine/<br/>(NeuroSymbolicRuleEngine, ScoreCalculator, ExplanationGenerator, PDFGen)"]
+        M4["decision_engine/<br/>(NeuroSymbolicRuleEngine, ScoreCalculator, ExplanationGenerator)"]
     end
 
-    subgraph DataLayer["Tầng Cơ sở dữ liệu & Cấu hình (db/ & core/)"]
-        DocStore["db/document_store.py<br/>(SQLite WAL DocumentStore)"]
-        Config["core/config.py & security.py<br/>(Pydantic Settings, JWT, Bcrypt)"]
+    subgraph DataLayer["Tầng Lưu trữ & Cấu hình (db/ & core/)"]
+        Stores["db/document_store.py, db/session.py (CacheManager), db/vn_index_store.py (FTS5)"]
+        Config["core/config.py, core/security.py, core/constants.py, core/text_utils.py"]
     end
 
     Main --> Router --> Endpoints
     Endpoints --> Services & DataLayer
     PipeSvc --> M1 & M2 & M3 & M4
-    PipeSvc --> DataLayer
+    PipeSvc & AuxSvc --> DataLayer
 ```
 
-*Hình 5.8: Cấu trúc tổ chức mô-đun dịch vụ trong `backend/app/` của hệ thống Veri-Cite*
+*Hình 5.8: Cấu trúc tổ chức mô-đun dịch vụ trong `backend/` của hệ thống Veri-Cite*
 
-Trước khi đi vào chi tiết từng dịch vụ, **Bảng 5.1** tổng hợp danh mục đầy đủ các điểm cuối RESTful API (API Endpoints) được hiện thực hóa trong hệ thống.
+Trước khi đi vào chi tiết từng dịch vụ, **Bảng 5.1** tổng hợp danh mục đầy đủ **38 điểm cuối RESTful API** (`GET /health` + `37` điểm cuối dưới tiền tố `/api/v1`) được hiện thực hóa trực tiếp trong mã nguồn.
 
-**Bảng 5.1: Tổng hợp toàn bộ các điểm cuối RESTful API (API Endpoints) của hệ thống Veri-Cite**
+**Bảng 5.1: Tổng hợp toàn bộ các điểm cuối RESTful API (API Endpoints) thực tế của hệ thống Veri-Cite**
 
-| Nhóm dịch vụ                | Phương thức | Đường dẫn Endpoint (URL Path)                         | Quyền hạn | Mô tả chức năng nghiệp vụ                                                |
-| :----------------------------- | :------------: | :-------------------------------------------------------- | :---------: | :----------------------------------------------------------------------------- |
-| **1. Auth Service**      |    `POST`    | `/api/v1/auth/register`                                 |   Public   | Đăng ký tài khoản mới và nhận mã thông báo JWT.                     |
-| **1. Auth Service**      |    `POST`    | `/api/v1/auth/login`                                    |   Public   | Xác thực Email/Mật khẩu và cấp phát mã thông báo JWT.                |
-| **1. Auth Service**      |    `GET`    | `/api/v1/auth/me`                                       | User/Admin | Lấy thông tin hồ sơ của người dùng đang đăng nhập.                 |
-| **1. Auth Service**      |    `PUT`    | `/api/v1/auth/me`                                       | User/Admin | Cập nhật họ tên hoặc đổi mật khẩu cá nhân.                          |
-| **2. Upload & Pipeline** |    `POST`    | `/api/v1/upload`                                        | User/Admin | Tải tệp PDF lên máy chủ và khởi tạo Job kiểm chứng 4 tầng.          |
-| **2. Upload & Pipeline** |    `POST`    | `/api/v1/analysis/verify-text`                          | User/Admin | Kiểm chứng trực tiếp văn bản thô (Body + References) đồng bộ.        |
-| **3. Modular Tier APIs** |    `POST`    | `/api/v1/analysis/parse`                                | User/Admin | Chạy độc lập Tầng 1 (Bóc tách & Ánh xạ trích dẫn).                  |
-| **3. Modular Tier APIs** |    `POST`    | `/api/v1/analysis/validate`                             | User/Admin | Chạy độc lập Tầng 2 (Xác thực siêu dữ liệu qua 3 cổng API).         |
-| **3. Modular Tier APIs** |    `POST`    | `/api/v1/analysis/similarity`                           | User/Admin | Chạy độc lập Tầng 3 (Đo tương đồng SBERT & suy diễn NLI).           |
-| **4. Jobs & SSE**        |    `GET`    | `/api/v1/jobs/{job_id}`                                 | User/Admin | Truy vấn trạng thái và phần trăm tiến độ hiện tại của một Job.    |
-| **4. Jobs & SSE**        |    `GET`    | `/api/v1/jobs/{job_id}/stream`                          | User/Admin | Mở luồng sự kiện thời gian thực (`text/event-stream` – SSE).          |
-| **5. Reports Service**   |    `GET`    | `/api/v1/reports`                                       | User/Admin | Lấy danh sách tài liệu và điểm số của người dùng hiện tại.       |
-| **5. Reports Service**   |    `GET`    | `/api/v1/reports/stats`                                 | User/Admin | Lấy số liệu thống kê tổng hợp trên Dashboard người dùng.            |
-| **5. Reports Service**   |    `GET`    | `/api/v1/reports/{doc_id}`                              | User/Admin | Lấy toàn bộ báo cáo JSON chi tiết 4 tầng của một tài liệu.          |
-| **5. Reports Service**   |    `GET`    | `/api/v1/reports/{doc_id}/export-pdf`                   | User/Admin | Kết xuất báo cáo kiểm định ra tệp PDF (`summary` hoặc `full`).    |
-| **5. Reports Service**   |   `DELETE`   | `/api/v1/reports/{doc_id}`                              | User/Admin | Xóa một tài liệu và báo cáo của người dùng.                         |
-| **6. Admin Users**       |    `GET`    | `/api/v1/admin/overview`                                | Admin Only | Lấy toàn bộ chỉ số KPI và thống kê tổng quan hệ thống.              |
-| **6. Admin Users**       |    `GET`    | `/api/v1/admin/users`                                   | Admin Only | Liệt kê, tìm kiếm và lọc danh sách người dùng có phân trang.       |
-| **6. Admin Users**       |   `PATCH`   | `/api/v1/admin/users/{id}/role`                         | Admin Only | Thay đổi vai trò RBAC (`student`, `lecturer`, `admin`).               |
-| **6. Admin Users**       |   `PATCH`   | `/api/v1/admin/users/{id}/status`                       | Admin Only | Khóa hoặc mở khóa tài khoản người dùng (`is_active`).               |
-| **6. Admin Users**       |    `POST`    | `/api/v1/admin/users/{id}/reset-password`               | Admin Only | Đặt lại mật khẩu mới cho người dùng.                                  |
-| **6. Admin Users**       |   `DELETE`   | `/api/v1/admin/users/{id}`                              | Admin Only | Xóa tài khoản kèm tùy chọn chuyển giao tài liệu (`transfer_to`).    |
-| **7. Admin Content/Ops** |    `GET`    | `/api/v1/admin/documents`                               | Admin Only | Quản lý toàn bộ tài liệu trên hệ thống theo bộ lọc đa chiều.      |
-| **7. Admin Content/Ops** |    `POST`    | `/api/v1/admin/documents/bulk-delete`                   | Admin Only | Xóa hàng loạt nhiều tài liệu cùng lúc.                                 |
-| **7. Admin Content/Ops** |    `POST`    | `/api/v1/admin/documents/{id}/reverify`                 | Admin Only | Kích hoạt chạy lại Pipeline kiểm chứng cho tài liệu.                   |
-| **7. Admin Content/Ops** |    `GET`    | `/api/v1/admin/citations`                               | Admin Only | Tra cứu trích dẫn toàn cục và xuất dữ liệu CSV.                       |
-| **7. Admin Content/Ops** |    `POST`    | `/api/v1/admin/documents/{id}/citations/{idx}/override` | Admin Only | Ghi đè trạng thái trích dẫn và tự động tính lại điểm tài liệu. |
-| **7. Admin Content/Ops** |  `GET/POST`  | `/api/v1/admin/jobs` & `.../cancel`                   | Admin Only | Giám sát hàng đợi tác vụ, xem độ trễ 4 tầng và hủy tác vụ.      |
-| **7. Admin Content/Ops** |  `GET/DEL`  | `/api/v1/admin/cache/stats` & `/clear`                | Admin Only | Xem thống kê bộ nhớ đệm `api_cache.db` và dọn dẹp Cache.            |
-| **7. Admin Content/Ops** |  `GET/POST`  | `/api/v1/admin/models/status` & `/test`               | Admin Only | Kiểm tra trạng thái nạp RAM và chạy Benchmark 3 mô hình AI.            |
-| **7. Admin Content/Ops** |  `GET/PUT`  | `/api/v1/admin/settings`                                | Admin Only | Đọc và cập nhật nóng các ngưỡng cấu hình hệ thống.                |
-| **7. Admin Content/Ops** |    `GET`    | `/api/v1/admin/audit-logs`                              | Admin Only | Truy vấn và xuất nhật ký kiểm toán bảo mật bất biến.                |
+| Nhóm dịch vụ (Router) | Phương thức | Đường dẫn Endpoint (URL Path) | Quyền hạn | Mô tả chức năng nghiệp vụ |
+| :--- | :---: | :--- | :---: | :--- |
+| **1. System & Health** (`main.py`, `upload.py`) | `GET` | `/health` & `/api/v1/health/pipeline` | Public | Kiểm tra tình trạng API và chẩn đoán 4 thành phần lõi (PyMuPDF, SQLite Cache, Embedder, NLI). |
+| **2. Auth** (`analysis.py`) | `POST` | `/api/v1/auth/register` & `/api/v1/auth/login` | Public | Đăng ký tài khoản (bcrypt) và đăng nhập cấp phát JWT Bearer Token (`HS256`). |
+| **2. Auth** (`analysis.py`) | `GET` | `/api/v1/auth/me` | User/Admin | Lấy thông tin hồ sơ người dùng đang đăng nhập từ JWT. |
+| **3. Upload & Pipeline** (`upload.py`) | `POST` | `/api/v1/documents/upload` | User/Admin | Tải PDF và phân tích đồng bộ (hỗ trợ `?async_mode=true` trả về HTTP `202`). |
+| **3. Upload & Pipeline** (`upload.py`) | `POST` | `/api/v1/documents/upload-async` | User/Admin | Tải PDF, kiểm tra `%PDF-` / dung lượng và khởi tạo tác vụ nền (HTTP `202`). |
+| **4. Jobs & SSE** (`jobs.py`) | `GET` | `/api/v1/jobs/{job_id}` | User/Admin | Tra cứu trạng thái, bước xử lý và phần trăm tiến độ của Job (Polling fallback). |
+| **4. Jobs & SSE** (`jobs.py`) | `GET` | `/api/v1/jobs/{job_id}/events` | User/Admin | Mở luồng sự kiện thời gian thực `text/event-stream` (SSE, hỗ trợ `?token=`). |
+| **5. Documents & History** (`analysis.py`) | `GET` | `/api/v1/documents`, `/documents/stats`, `/documents/{document_id}` | User/Admin | Liệt kê tài liệu cá nhân, thống kê tổng hợp KPI và lấy chi tiết 1 tài liệu. |
+| **5. Documents & History** (`analysis.py`) | `GET` | `/api/v1/history` | User/Admin | Lấy danh sách lịch sử kiểm định tài liệu của người dùng hiện tại. |
+| **5. User Settings** (`analysis.py`) | `GET` / `PUT` | `/api/v1/settings` | User/Admin | Đọc và cập nhật cấu hình phân tích cá nhân (`citationStyle`, `similarityThreshold`, thông báo). |
+| **6. Reports & PDF** (`reports.py`) | `GET` | `/api/v1/reports/{report_id}` | User/Admin | Lấy toàn bộ báo cáo JSON chi tiết 4 tầng (`AnalysisReportResponse`). |
+| **6. Reports & PDF** (`reports.py`) | `GET` | `/api/v1/reports/{report_id}/export-pdf` | User/Admin | Kết xuất báo cáo kiểm toán PDF Unicode (`?mode=summary` hoặc `?mode=full`). |
+| **7. Notifications** (`notifications.py`) | `GET` / `POST` | `/api/v1/notifications` & `/api/v1/notifications/read` | User/Admin | Lấy danh sách thông báo trong ứng dụng và đánh dấu đã đọc. |
+| **8. Admin Overview & Analytics** (`admin.py`) | `GET` | `/api/v1/admin/stats` & `/api/v1/admin/analytics` | Admin Only | Lấy KPI toàn hệ thống và dữ liệu biểu đồ phân tích theo giai đoạn (`30d`/`90d`/`1y`). |
+| **8. Admin Users** (`admin.py`) | `GET` / `POST` | `/api/v1/admin/users` | Admin Only | Liệt kê người dùng có lọc/phân trang và tạo tài khoản mới. |
+| **8. Admin Users** (`admin.py`) | `GET` / `PUT` / `DELETE` | `/api/v1/admin/users/{user_id}` | Admin Only | Xem chi tiết người dùng, cập nhật thông tin/vai trò/khóa, hoặc xóa kèm `?transfer_to=`. |
+| **8. Admin Users** (`admin.py`) | `POST` | `/api/v1/admin/users/{user_id}/reset-password` | Admin Only | Cấp mật khẩu tạm thời mới được băm bcrypt an toàn. |
+| **8. Admin Documents** (`admin.py`) | `GET` / `DELETE` / `PUT` | `/api/v1/admin/documents`, `.../{document_id}`, `.../{document_id}/owner` | Admin Only | Quản lý tài liệu toàn cục, xóa tài liệu (cascade report) và gán lại chủ sở hữu. |
+| **8. Admin Citations** (`admin.py`) | `GET` / `POST` | `/api/v1/admin/citations/flagged` & `/api/v1/admin/citations/{citation_id}/override` | Admin Only | Liệt kê các trích dẫn bị gắn cờ và ghi đè phán quyết kèm lý do kiểm toán. |
+| **8. Admin Pipeline & Jobs** (`admin.py`) | `GET` / `POST` | `/api/v1/admin/pipeline` & `/api/v1/admin/jobs/{job_id}/cancel` | Admin Only | Kiểm tra sức khỏe 4 module + ping 6 nguồn học thuật + cache + danh sách/hủy Job. |
+| **8. Admin Settings, Logs & SSE** (`admin.py`) | `GET` / `PUT` | `/api/v1/admin/settings`, `/api/v1/admin/audit-logs`, `/api/v1/admin/events` | Admin Only | Đọc/cập nhật nóng 5 nhóm cấu hình, tra cứu Audit Logs và luồng đẩy SSE quản trị. |
 
 Dưới đây là đặc tả kỹ thuật chi tiết, cấu trúc gói tin Request/Response và luồng thực thi của từng dịch vụ.
 
@@ -2970,7 +3049,7 @@ Dưới đây là đặc tả kỹ thuật chi tiết, cấu trúc gói tin Requ
 
 ### 5.2.1 Dịch vụ Xác thực và Phân quyền (Auth & Security Service)
 
-Dịch vụ Xác thực được hiện thực hóa tại tệp `backend/app/api/v1/endpoints/auth.py` và `backend/app/core/security.py`, chịu trách nhiệm quản lý danh tính người dùng, băm mật khẩu bằng Bcrypt và cấp phát/kiểm tra chữ ký số của mã thông báo JWT (`HS256`).
+Dịch vụ Xác thực được hiện thực hóa trong tệp `backend/app/api/v1/endpoints/analysis.py` (`/auth/login`, `/auth/register`, `/auth/me`) kết hợp với `backend/app/core/security.py` và `backend/app/api/deps.py`, chịu trách nhiệm quản lý danh tính người dùng, băm mật khẩu bằng Bcrypt và cấp phát/kiểm tra chữ ký số của mã thông báo JWT (`HS256`).
 
 - **Endpoint tiêu biểu:** `POST /api/v1/auth/login`
 - **Phương thức:** `POST`
@@ -2979,348 +3058,196 @@ Dịch vụ Xác thực được hiện thực hóa tại tệp `backend/app/api
 
 ```json
 {
-  "email": "levantrieuan@tdtu.edu.vn",
-  "password": "SecurePassword@2026"
+  "email": "admin@vericite.edu",
+  "password": "********"
 }
 ```
 
-- **Response Status Code:** `200 OK` (hoặc `401 Unauthorized` nếu sai mật khẩu, `403 Forbidden` nếu tài khoản bị khóa).
-- **Response Body JSON:**
+- **Response Status Code:** `200 OK` (hoặc `401 Unauthorized` nếu sai mật khẩu, `403 Forbidden` nếu tài khoản bị khóa `status == "locked"`).
+- **Response Body JSON (`UserResponse`):**
 
 ```json
 {
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZjhiM2MxMi00ZTVhLTExZWYtYWIxMi0wMjQyYWMxMjAwMDIiLCJlbWFpbCI6ImxldmFudHJpZXVhbkB0ZHR1LmVkdS52biIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTc2MjY5OTIwMH0.8K9v_xYz...",
-  "token_type": "bearer",
-  "user": {
-    "id": "9f8b3c12-4e5a-11ef-ab12-0242ac120002",
-    "email": "levantrieuan@tdtu.edu.vn",
-    "full_name": "Lê Văn Triều An",
-    "role": "admin",
-    "is_active": true,
-    "created_at": "2026-09-01T08:00:00Z"
-  }
+  "id": "admin-001",
+  "name": "System Administrator",
+  "email": "admin@vericite.edu",
+  "avatar": "https://ui-avatars.com/api/?name=Admin&background=dc2626&color=fff&size=128",
+  "role": "admin",
+  "department": "System Administration",
+  "status": "active",
+  "last_login": "2026-11-25T03:00:00+00:00",
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "bearer"
 }
 ```
 
 - **Luồng thực thi chi tiết tại Back-end:**
-  1. Hàm xử lý `login()` tiếp nhận đối tượng `LoginRequest` đã được Pydantic chuẩn hóa.
-  2. Gọi `document_store.get_user_by_email(request.email.lower().strip())` để truy vấn bản ghi người dùng từ bảng `users` trong `documents.db`.
-  3. Nếu bản ghi không tồn tại hoặc hàm `bcrypt.checkpw(request.password.encode('utf-8'), user['password_hash'].encode('utf-8'))` trả về `False`, hệ thống ném ngoại lệ `HTTPException(status_code=401, detail="Invalid email or password")`.
-  4. Kiểm tra trường `user["is_active"]`: nếu bằng `0`, ném ngoại lệ `HTTPException(status_code=403, detail="Account is locked by administrator")`.
-  5. Gọi hàm `create_access_token(data={"sub": user["id"], "email": user["email"], "role": user["role"]})` sử dụng thư viện `PyJWT` (`jwt.encode`) với khóa bí mật `settings.JWT_SECRET_KEY` và thời hạn hiệu lực `ACCESS_TOKEN_EXPIRE_MINUTES`.
-  6. Cập nhật cột `last_login` bằng thời gian UTC hiện tại, ghi bản ghi `USER_LOGIN` vào bảng `audit_logs` và trả về đối tượng phản hồi JSON.
+  1. Hàm xử lý `login()` tiếp nhận `LoginRequest` (`email`, `password`).
+  2. Gọi `store.get_user_by_email(body.email)` để truy vấn bảng `users` trong `documents.db`.
+  3. Nếu không tìm thấy hoặc `verify_password(body.password, user.hashed_password)` trả về `False`, hệ thống ghi log `LOGIN_FAIL` vào `audit_logs` và ném `HTTPException(status_code=401, detail="Incorrect email or password")`.
+  4. Kiểm tra `user.status == "locked"`: nếu tài khoản bị khóa, ghi log `LOGIN_FAIL` và ném `HTTPException(status_code=403)`.
+  5. Cập nhật `last_login`, ghi bản ghi `LOGIN_SUCCESS` vào `audit_logs`, gọi `create_access_token()` (đọc thời hạn từ `system_settings.security.jwtExpireMinutes`) và trả về `UserResponse` kèm `access_token`.
 
 ---
 
 ### 5.2.2 Dịch vụ Bóc tách PDF và Ánh xạ Trích dẫn (Tầng 1 – Parser Service)
 
-Dịch vụ Tầng 1 được cài đặt trong gói `backend/app/modules/parser/` (bao gồm `pdf_extractor.py`, `ref_list_parser.py`, `intext_parser.py`, `citation_mapper.py`) và được phơi bày qua endpoint `/api/v1/analysis/parse` cũng như được gọi trực tiếp làm bước đầu tiên trong `DocumentPipelineService`.
+Dịch vụ Tầng 1 được cài đặt trong gói `backend/app/modules/parser/` (`pdf_extractor.py`, `ref_list_parser.py`, `intext_parser.py`, `citation_mapper.py`, `unicode_patterns.py`) và được gọi trực tiếp ở bước đầu tiên (`step = "extract"`) của `DocumentPipelineService.process_extracted_document()` khi tiếp nhận tệp PDF từ `POST /api/v1/documents/upload` hoặc `POST /api/v1/documents/upload-async`.
 
-- **Endpoint tiêu biểu:** `POST /api/v1/analysis/parse`
-- **Phương thức:** `POST`
-- **Request Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`
-- **Request Body JSON:**
-
-```json
-{
-  "body_text": "Kiến trúc Transformer đã thay thế hoàn toàn mạng hồi quy trong dịch máy (Vaswani và cs., 2017). Ngoài ra, phương pháp lượng tử hóa ảo giác cũng được đề cập (GhostAuthor, 2025).",
-  "references_text": "Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., & Polosukhin, I. (2017). Attention is all you need. Advances in Neural Information Processing Systems, 30.",
-  "style": "apa"
-}
-```
-
-- **Response Status Code:** `200 OK`
-- **Response Body JSON:**
-
-```json
-{
-  "detected_style": "apa",
-  "total_references": 1,
-  "total_intext_citations": 2,
-  "mapped_pairs_count": 1,
-  "ghost_citations_count": 1,
-  "orphan_references_count": 0,
-  "references": [
-    {
-      "index": 1,
-      "raw_text": "Vaswani, A., Shazeer, N., ... (2017). Attention is all you need...",
-      "authors": ["Vaswani, A.", "Shazeer, N."],
-      "first_author_surname": "Vaswani",
-      "year": 2017,
-      "title": "Attention is all you need",
-      "doi": null,
-      "is_orphan": false
-    }
-  ],
-  "intext_citations": [
-    {
-      "marker": "(Vaswani và cs., 2017)",
-      "author_hint": "Vaswani",
-      "year_hint": 2017,
-      "sentence_context": "Kiến trúc Transformer đã thay thế hoàn toàn mạng hồi quy trong dịch máy (Vaswani và cs., 2017).",
-      "mapped_ref_index": 1,
-      "is_ghost": false
-    },
-    {
-      "marker": "(GhostAuthor, 2025)",
-      "author_hint": "GhostAuthor",
-      "year_hint": 2025,
-      "sentence_context": "Ngoài ra, phương pháp lượng tử hóa ảo giác cũng được đề cập (GhostAuthor, 2025).",
-      "mapped_ref_index": null,
-      "is_ghost": true
-    }
-  ]
-}
-```
-
-- **Luồng thực thi chi tiết tại Back-end:**
-  1. Nếu đầu vào là tệp PDF, lớp `PDFExtractor` mở tệp bằng `fitz.open(pdf_path)`, duyệt qua từng trang để trích xuất các khối văn bản theo thứ tự đọc tự nhiên, khử từ gạch nối cuối dòng và tách phần thân bài (`body_text`) khỏi phần danh mục tài liệu tham khảo (`references_text`).
-  2. Lớp `ReferenceListParser` nhận diện chuẩn trích dẫn (`ieee` hoặc `apa`), tách từng mục tài liệu tham khảo và dùng các biểu thức chính quy chuyên biệt (hỗ trợ cả tiếng Anh và bảng chữ cái tiếng Việt Unicode) để bóc tách mảng `authors`, `year`, `title`, `doi`, `arxiv_id` và `url`.
-  3. Lớp `InTextParser` quét toàn bộ các câu trong `body_text`, nhận diện các ký hiệu trích dẫn (như `[1-3]` hoặc `(Vaswani và cs., 2017)`), lọc bỏ các tiền tố tiếng Việt (`theo`, `xem thêm`) và học hàm/học vị (`PGS.`, `TS.`), đồng thời trích xuất câu văn chứa trích dẫn làm ngữ cảnh khẳng định (`sentence_context`).
-  4. Lớp `CitationMapper` thực thi thuật toán khớp nối song phương: chuẩn hóa chuỗi bằng hàm gấp dấu `_fold_diacritics()`, nối câu trích dẫn `(Vaswani và cs., 2017)` vào mục tham khảo số `1`, đồng thời phát hiện `(GhostAuthor, 2025)` không có trong danh mục cuối bài để gắn cờ `is_ghost = True`.
+- **Luồng thực thi chi tiết tại Tầng 1:**
+  1. Lớp `PDFExtractor` mở dữ liệu PDF bằng `pymupdf` (`extract_from_bytes` / `extract_from_file`), trích xuất văn bản theo khối bố cục bảo toàn đa cột, lọc Header/Footer, nối từ gạch nối cuối dòng và tách phần thân bài (`body_text`) khỏi danh mục tài liệu tham khảo (`references_raw_text`).
+  2. Lớp `ReferenceListParser` nhận diện chuẩn trích dẫn (`IEEE`, `APA 7`, `Natbib/AAAI`, `Springer LNCS`), loại bỏ tiêu đề phân mục tiếng Việt (như *Tài liệu tiếng Việt / tiếng Anh*) và trích xuất mảng `ReferenceEntry` (`authors`, `year`, `title`, `doi`, `arxiv_id`, `url`).
+  3. Lớp `InTextParser` quét toàn bộ câu trong `body_text`, nhận diện ký hiệu trích dẫn (`[1-3]`, `(Vaswani và cs., 2017)`), lọc tiền tố tiếng Việt (`theo`, `xem thêm`) và học hàm/học vị (`PGS.`, `TS.`, `GS.`), trích xuất câu khẳng định (`claim_sentence`).
+  4. Lớp `CitationMapper` thực thi khớp nối song phương kèm hàm gấp dấu `fold_diacritics()`, tự động gắn cờ `ghost_citations` (Type 4 Forward) và `orphan_references` (Type 4 Backward).
 
 ---
 
 ### 5.2.3 Dịch vụ Xác thực Siêu dữ liệu Đa nguồn và Bộ nhớ đệm (Tầng 2 – Validator Service)
 
-Dịch vụ Tầng 2 được hiện thực hóa tại `backend/app/modules/validator/` (gồm `verification_service.py`, `crossref_client.py`, `semantic_scholar.py`, `openalex_client.py`, `fuzzy_matcher.py` và `cache_manager.py`).
+Dịch vụ Tầng 2 được hiện thực hóa tại `backend/app/modules/validator/` (`verification_service.py`, `crossref_client.py`, `openalex_client.py`, `semantic_scholar.py`, `doaj_client.py`, `core_client.py`, `vn_local_client.py`, `oai_pmh_harvester.py`, `fuzzy_matcher.py`) kết hợp tầng lưu trữ `CacheManager` (`backend/app/db/session.py`) và `VNIndexStore` (`backend/app/db/vn_index_store.py`).
 
-- **Endpoint tiêu biểu:** `POST /api/v1/analysis/validate`
-- **Phương thức:** `POST`
-- **Request Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`
-- **Request Body JSON:**
-
-```json
-{
-  "title": "Attention is all you need",
-  "authors": ["Vaswani", "Shazeer"],
-  "year": 2017,
-  "doi": null
-}
-```
-
-- **Response Status Code:** `200 OK`
-- **Response Body JSON:**
-
-```json
-{
-  "metadata_status": "VERIFIED",
-  "match_type": "FULL_MATCH",
-  "confidence_score": 0.985,
-  "source_api": "semantic_scholar",
-  "cache_hit": true,
-  "matched_metadata": {
-    "title": "Attention is All you Need",
-    "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit"],
-    "year": 2017,
-    "doi": "10.48550/arXiv.1706.03762",
-    "venue": "Neural Information Processing Systems",
-    "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely..."
-  },
-  "discrepancies": []
-}
-```
-
-- **Luồng thực thi chi tiết tại Back-end:**
-  1. `VerificationService` tạo khóa truy vấn chuẩn hóa từ `doi` (nếu có) hoặc chuỗi `title` viết thường đã loại bỏ dấu câu, sau đó băm bằng `hashlib.sha256` và gọi `cache_manager.get(query_hash)`.
-  2. Nếu bản ghi tồn tại trong `api_cache.db` và chưa vượt quá thời점 `expires_at` (`30` ngày), hệ thống tăng bộ đếm `hit_count` lên 1 và lấy ngay dữ liệu phản hồi mà không cần gọi mạng.
-  3. Nếu chưa có trong bộ nhớ đệm (*Cache Miss*), hệ thống kích hoạt truy vấn thác nước:
-     - Gọi `CrossRefClient.search_by_title()` hoặc `get_by_doi()`.
-     - Nếu CrossRef không tìm thấy bài báo hoặc bản ghi trả về không có trường `abstract`, hệ thống tự động gọi tiếp `SemanticScholarClient` để lấy văn bản Abstract.
-     - Nếu vẫn thiếu Abstract, hệ thống gọi `OpenAlexClient` và giải mã cấu trúc `abstract_inverted_index` thành chuỗi văn bản hoàn chỉnh.
-  4. Kết quả thu thập được chuyển qua `FuzzyMatcher.evaluate()` để tính điểm tương đồng tiêu đề (kết hợp Jaro-Winkler và Token Jaccard), kiểm tra họ tác giả đầu và kiểm tra độ lệch năm xuất bản với dung sai `±1 năm`.
-  5. Lưu kết quả chuẩn hóa cùng thông tin truy xuất nguồn gốc (`source_api`, `external_id`, `has_abstract`) vào `api_cache.db` và trả về đối tượng `ValidationResult`.
+- **Luồng thực thi chi tiết tại Tầng 2:**
+  1. `VerificationService.verify_reference()` xác định ngôn ngữ (`is_vietnamese_text`) và mã DOI để sắp xếp thứ tự 6 nguồn (`VJOL_LOCAL`, `CrossRef`, `OpenAlex`, `DOAJ`, `CORE`, `Semantic Scholar`).
+  2. Với các nguồn API ngoài, hệ thống băm khóa SHA-256 và kiểm tra bảng `api_cache` trong `api_cache.db`: nếu còn hạn (`expires_at > now`, TTL mặc định `30` ngày) thì tái sử dụng ngay lập tức; riêng `VJOL_LOCAL` tra cứu trực tiếp SQLite FTS5 (`vn_index.db`) trong `< 2 ms`.
+  3. Khi xảy ra *Cache Miss*, hệ thống truy vấn thác nước song song qua `ThreadPoolExecutor` (`MAX_CONCURRENT_API_CALLS = 3`), ưu tiên tra cứu DOI rồi fallback sang Title + Author, và tự động gọi bổ sung Abstract (*Abstract Enrichment*) nếu nguồn tìm thấy đầu tiên khuyết tóm tắt (bao gồm giải mã `abstract_inverted_index` của OpenAlex).
+  4. `FuzzyMatcher.compare_metadata()` chấm điểm đối sánh theo trọng số $0.55 \cdot S_{\text{title}} + 0.30 \cdot S_{\text{author}} + 0.15 \cdot S_{\text{year}}$ và lưu kết quả kèm metadata truy xuất nguồn gốc (`external_id`, `fields_retrieved`, `has_abstract`) vào `api_cache.db`.
 
 ---
 
 ### 5.2.4 Dịch vụ Kiểm chứng Ngữ nghĩa Sentence-BERT và NLI (Tầng 3 – Neuro Service)
 
-Dịch vụ Tầng 3 được cài đặt tại `backend/app/modules/neuro_checker/` (gồm `embedder.py`, `similarity.py` và `nli_checker.py`), chịu trách nhiệm đo lường sự tương đồng ngữ nghĩa sâu và kiểm tra mâu thuẫn logic giữa câu trích dẫn trong bài và Abstract gốc.
+Dịch vụ Tầng 3 được cài đặt tại `backend/app/modules/neuro_checker/` (`embedder.py`, `similarity.py`, `nli_checker.py`), chạy hoàn toàn cục bộ trên máy chủ ở bước `step = "compare"` của `DocumentPipelineService` đối với mọi trích dẫn đã xác thực tồn tại và có Abstract.
 
-- **Endpoint tiêu biểu:** `POST /api/v1/analysis/similarity`
-- **Phương thức:** `POST`
-- **Request Headers:** `Authorization: Bearer <token>`, `Content-Type: application/json`
-- **Request Body JSON:**
-
-```json
-{
-  "claim_context": "Kiến trúc mạng Transformer chỉ dựa trên cơ chế chú ý (attention) và loại bỏ hoàn toàn các phép tích chập cũng như mạng hồi quy.",
-  "abstract_text": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely."
-}
-```
-
-- **Response Status Code:** `200 OK`
-- **Response Body JSON:**
-
-```json
-{
-  "similarity_score": 0.6842,
-  "similarity_tier": "HIGH_SIMILARITY",
-  "multilingual_routed": true,
-  "model_used": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-  "best_matching_sentence": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
-  "nli_result": {
-    "label": "ENTAILMENT",
-    "scores": {
-      "entailment": 0.8715,
-      "neutral": 0.1142,
-      "contradiction": 0.0143
-    }
-  }
-}
-```
-
-- **Luồng thực thi chi tiết tại Back-end:**
-  1. Phương thức `SimilarityChecker.check_similarity()` gọi hàm `_detect_language()` trên cả `claim_context` và `abstract_text`. Do `claim_context` chứa các ký tự tiếng Việt có dấu (`Kiến trúc`, `chú ý`, `loại bỏ`), hàm trả về `"vi"`.
-  2. Vì cờ `MULTILINGUAL_AUTO_ROUTING` đang bật, lớp `TextEmbedder` tự động chọn mô hình đa ngôn ngữ `paraphrase-multilingual-MiniLM-L12-v2` (được nạp một lần duy nhất vào bộ nhớ theo mẫu thiết kế Singleton) để mã hóa cả câu tiếng Việt và bản Abstract tiếng Anh về cùng không gian vector 384 chiều.
-  3. Bản Abstract được hàm `_split_into_sentences()` tách thành các câu đơn (có bảo vệ các từ viết tắt học thuật). Hệ thống tính tích vô hướng chuẩn hóa (Cosine Similarity) giữa vector câu Claim và từng vector câu trong Abstract, tìm ra câu khớp nhất đạt điểm `0.6842` (vượt ngưỡng cao `0.65`).
-  4. Tiếp theo, mô-đun `NLIChecker` đưa cặp `(best_matching_sentence, claim_context)` qua mạng `cross-encoder/nli-MiniLM2-L6-H768`, áp dụng hàm Softmax lên 3 đầu ra logits và xác nhận quan hệ `ENTAILMENT` (`87.15%`).
+- **Luồng thực thi chi tiết tại Tầng 3:**
+  1. `SimilarityChecker.compute_similarity_chunked()` gọi `_detect_language()` trên cả câu khẳng định (`claim`) và bản tóm tắt (`abstract`). Nếu phát hiện tiếng Việt hoặc đa ngôn ngữ và `MULTILINGUAL_AUTO_ROUTING = True`, `TextEmbedder` tự động chọn `paraphrase-multilingual-MiniLM-L12-v2` (ngưỡng thấp `0.42`); ngược lại dùng `all-MiniLM-L6-v2` (ngưỡng thấp `0.45`).
+  2. Bản Abstract được tách câu có bảo vệ từ viết tắt học thuật, mã hóa vector 384 chiều (có lưu đệm LRU) và tính Cosine Similarity cực đại tìm ra câu bằng chứng khớp nhất (`best_matching_chunk`).
+  3. Khi độ tương đồng vượt ngưỡng thấp và ngôn ngữ được NLI hỗ trợ (`should_run_for_language`), `NLIChecker` đưa cặp `(best_matching_chunk, claim)` qua `cross-encoder/nli-MiniLM2-L6-H768` để thu 3 xác suất (`contradiction`, `entailment`, `neutral`), phát hiện chính xác các câu trích dẫn đảo ngược hoặc mâu thuẫn với Abstract.
 
 ---
 
-### 5.2.5 Dịch vụ Suy diễn Luật, Tính điểm và Xuất báo cáo PDF (Tầng 4 – Decision Engine Service)
+### 5.2.5 Dịch vụ Suy diễn Luật, Tính điểm và Xuất báo cáo PDF (Tầng 4 – Decision Engine & Report Service)
 
-Dịch vụ Tầng 4 được cài đặt tại `backend/app/modules/decision_engine/` (`rules.py`, `score_calculator.py`, `explainability.py`, `pdf_report_generator.py`) và được phơi bày thông qua các điểm cuối trong `backend/app/api/v1/endpoints/reports.py`.
+Dịch vụ Tầng 4 được cài đặt tại `backend/app/modules/decision_engine/` (`rules.py`, `score_calculator.py`, `explainability.py`), dịch vụ kết xuất PDF tại `backend/app/services/pdf_report_generator.py` và cung cấp qua `backend/app/api/v1/endpoints/reports.py`.
 
-- **Endpoint tiêu biểu:** `GET /api/v1/reports/{doc_id}`
-- **Phương thức:** `GET`
-- **Request Headers:** `Authorization: Bearer <token>`
-- **Response Status Code:** `200 OK`
-- **Response Body JSON (Trích lược cấu trúc báo cáo hoàn chỉnh):**
+- **Endpoint tiêu biểu:** `GET /api/v1/reports/{report_id}` và `GET /api/v1/reports/{report_id}/export-pdf?mode=summary|full`
+- **Phương thức:** `GET` | **Header:** `Authorization: Bearer <token>` | **Status:** `200 OK`
+- **Response Body JSON mẫu (`AnalysisReportResponse`):**
 
 ```json
 {
-  "document_id": "doc-88a12b3c-2026",
+  "id": "rep-88a12b3c",
+  "documentId": "rep-88a12b3c",
   "filename": "Bao_Cao_Khoa_Luan_TDTU.pdf",
-  "overall_score": 85.0,
-  "grade": "GOOD",
-  "processing_time_sec": 1.84,
-  "citation_style": "ieee",
-  "summary": {
-    "total_citations": 32,
-    "verified_count": 26,
-    "suspicious_count": 3,
-    "hallucinated_count": 1,
-    "unverifiable_count": 2
-  },
+  "fileSize": "1.2 MB",
+  "uploadDate": "2026-11-25",
+  "status": "COMPLETED",
+  "totalCitations": 32,
+  "verified": 26,
+  "suspicious": 3,
+  "hallucinated": 1,
+  "metadataMismatch": 0,
+  "unverifiable": 2,
+  "unverified": 0,
+  "integrityScore": 85,
   "citations": [
     {
-      "citation_index": 0,
+      "id": "cit-1",
+      "ref_id": "1",
       "marker": "[1]",
-      "claim_context": "Mô hình Transformer giúp tăng tốc độ huấn luyện song song vượt trội so với LSTM [1].",
-      "final_status": "VERIFIED",
-      "triggered_rule": "RULE_07_VERIFIED",
-      "similarity_score": 0.742,
-      "best_matching_sentence": "The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality.",
-      "nli_label": "ENTAILMENT",
-      "explanation": {
-        "summary": "Trích dẫn hợp lệ: Bài báo gốc được xác thực qua CrossRef/Semantic Scholar và nội dung câu trích dẫn hoàn toàn tương thích với Abstract gốc (Cosine = 0.742).",
-        "reasoning_steps": [
-          "Tầng 1 (Parser): Ánh xạ thành công ký hiệu [1] tới mục tài liệu tham khảo số 1.",
-          "Tầng 2 (Validator): Xác thực thành công bài báo 'Attention Is All You Need' (2017) của Vaswani et al.",
-          "Tầng 3 (Neuro-Semantic): Độ tương đồng ngữ nghĩa đạt 0.742 (≥ ngưỡng 0.45) và NLI xác nhận ENTAILMENT.",
-          "Tầng 4 (Decision Engine): Kích hoạt RULE_07_VERIFIED -> Gán nhãn VERIFIED."
-        ],
-        "recommendation": "Không cần chỉnh sửa."
-      }
+      "title": "Attention Is All You Need",
+      "authors": ["Vaswani, A.", "Shazeer, N."],
+      "year": 2017,
+      "status": "VERIFIED",
+      "apiSource": "crossref",
+      "semanticSimilarity": 0.742,
+      "nliLabel": "entailment",
+      "decisionRule": "RULE_07_VERIFIED",
+      "explanation": "Nguồn tài liệu tồn tại thật trên cơ sở dữ liệu học thuật và nội dung trích dẫn hoàn toàn phù hợp."
     }
   ]
 }
 ```
 
 - **Luồng thực thi chi tiết tại Back-end:**
-  1. Đối với mỗi trích dẫn sau khi đi qua 3 tầng đầu, `NeuroSymbolicRuleEngine.evaluate_citation()` kiểm tra tuần tự 8 luật ưu tiên từ `RULE_02_GHOST_FORWARD` đến `RULE_07_VERIFIED` (như đã thiết kế tại Bảng 4.14). Luật đầu tiên thỏa mãn điều kiện sẽ quyết định `final_status` và `triggered_rule`.
-  2. Lớp `ExplanationGenerator` nhận kết quả từ Rule Engine để lắp ghép chuỗi giải thích `reasoning_steps` và khuyến nghị sửa lỗi `recommendation` tương ứng với từng mã luật.
-  3. Lớp `ScoreCalculator` tổng hợp toàn bộ danh sách trích dẫn của tài liệu, áp dụng công thức trừ điểm có trần phạt (Capped Penalty) để tính `overall_score` và xếp hạng `grade`.
-  4. Khi người dùng gọi thêm endpoint `GET /api/v1/reports/{doc_id}/export-pdf?mode=full`, hàm `generate_report_pdf()` sử dụng thư viện tạo PDF kết hợp phông chữ Unicode `DejaVuSans.ttf` (`backend/app/assets/fonts/DejaVuSans.ttf`) để vẽ báo cáo tiếng Việt sắc nét và trả về dưới dạng `StreamingResponse` (`application/pdf`).
+  1. `NeuroSymbolicRuleEngine.evaluate()` kiểm tra tuần tự 8 luật ưu tiên (`RULE_02_GHOST_FORWARD` $\to$ `RULE_07_VERIFIED` theo Bảng 4.14) và gán nhãn phán quyết cuối cùng.
+  2. `ExplanationGenerator` lắp ghép chuỗi lý giải XAI bằng tiếng Việt và khuyến nghị chỉnh sửa; `ScoreCalculator.calculate_score()` áp dụng công thức trừ điểm có trần phạt (Bảng 4.15) tính `integrityScore` (`0–100`), `grade_tier` và `verdict_status`.
+  3. Khi gọi `GET /api/v1/reports/{report_id}/export-pdf?mode=full`, hàm `generate_report_pdf()` trong `backend/app/services/pdf_report_generator.py` sử dụng trực tiếp **`PyMuPDF`** kết hợp phông chữ TrueType Unicode đi kèm (`backend/app/assets/fonts/DejaVuSans.ttf`, `DejaVuSans-Bold.ttf`, `DejaVuSans-Oblique.ttf`) để kết xuất báo cáo PDF giữ nguyên dấu tiếng Việt.
 
 ---
 
 ### 5.2.6 Dịch vụ Điều phối Bất đồng bộ và Truyền phát SSE (Job Manager & Pipeline Service)
 
-Dịch vụ này được hiện thực hóa tại `backend/app/services/job_manager.py`, `backend/app/services/pipeline_service.py` và các điểm cuối `upload.py`, `jobs.py`. Đây là trái tim vận hành giúp hệ thống xử lý các tệp PDF nặng mà không làm nghẽn luồng giao tiếp HTTP.
+Dịch vụ này được hiện thực hóa tại `backend/app/services/job_manager.py`, `backend/app/services/pipeline_service.py` và các điểm cuối `upload.py`, `jobs.py`.
 
-- **Endpoint tiêu biểu 1 (Khởi tạo Job):** `POST /api/v1/upload` (`multipart/form-data` chứa tệp `file` và trường `citation_style`).
-- **Response JSON của `/api/v1/upload`:**
+- **Endpoint tiêu biểu 1 (Khởi tạo Job bất đồng bộ):** `POST /api/v1/documents/upload-async` (`multipart/form-data` chứa tệp `file`), trả về ngay `HTTP 202 Accepted`:
 
 ```json
 {
-  "job_id": "job-550e8400-e29b-41d4-a716-446655440000",
-  "document_id": "doc-88a12b3c-2026",
+  "job_id": "job-550e8400",
+  "filename": "Bao_Cao_Khoa_Luan_TDTU.pdf",
   "status": "pending",
-  "message": "Verification job started successfully."
+  "step": "extract",
+  "progress": 0,
+  "message": "Queued for analysis...",
+  "poll_url": "/api/v1/jobs/job-550e8400",
+  "stream_url": "/api/v1/jobs/job-550e8400/events"
 }
 ```
 
-- **Endpoint tiêu biểu 2 (Luồng sự kiện SSE):** `GET /api/v1/jobs/{job_id}/stream`
-- **Response Headers:** `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `Connection: keep-alive`
-- **Dữ liệu phát qua luồng SSE (Event Stream Payload):**
+- **Endpoint tiêu biểu 2 (Luồng sự kiện SSE):** `GET /api/v1/jobs/{job_id}/events` (`Content-Type: text/event-stream`):
 
 ```text
-data: {"job_id": "job-550e...", "status": "running", "progress": 15, "current_stage": "tier1_parsing", "message": "Extracting text and mapping citations..."}
+data: {"job_id": "job-550e8400", "status": "processing", "step": "extract", "progress": 25, "message": "Extracted 32 references and 40 in-text citations"}
 
-data: {"job_id": "job-550e...", "status": "running", "progress": 50, "current_stage": "tier2_validation", "message": "Validating 32 references against CrossRef, S2 & OpenAlex..."}
+data: {"job_id": "job-550e8400", "status": "processing", "step": "verify", "progress": 60, "message": "Verified [32/32]: Attention Is All You Need"}
 
-data: {"job_id": "job-550e...", "status": "running", "progress": 80, "current_stage": "tier3_neuro", "message": "Computing Sentence-BERT embeddings and NLI inference..."}
+data: {"job_id": "job-550e8400", "status": "processing", "step": "compare", "progress": 85, "message": "Context checked [26/26]"}
 
-data: {"job_id": "job-550e...", "status": "completed", "progress": 100, "current_stage": "completed", "document_id": "doc-88a12b3c-2026"}
+data: {"job_id": "job-550e8400", "status": "completed", "step": "report", "progress": 100, "result": {"id": "rep-88a12b3c", "integrityScore": 85}}
 ```
 
 - **Luồng thực thi chi tiết tại Back-end:**
-  1. Khi nhận tệp PDF tại `/api/v1/upload`, máy chủ lưu tệp vào thư mục tạm an toàn, khởi tạo bản ghi trong bảng `documents` và `jobs`, sau đó gọi `job_manager.submit_job()` để đưa tác vụ vào `ThreadPoolExecutor`.
-  2. Trong quá trình `DocumentPipelineService.process_pdf()` chạy trên luồng Worker, tại mỗi điểm chuyển giao giữa 4 tầng, dịch vụ gọi hàm callback `progress_callback(progress, stage_name)` để cập nhật phần trăm tiến độ vào bộ nhớ của `JobManager` và bảng `jobs`.
-  3. Tại endpoint `/api/v1/jobs/{job_id}/stream`, một hàm sinh bất đồng bộ (`async generator`) đọc trạng thái mới nhất của `job_id` mỗi `300 ms`, đóng gói theo định dạng chuẩn SSE (`data: {...}\n\n`) và đẩy xuống trình duyệt cho đến khi trạng thái chuyển sang `completed`, `failed` hoặc `cancelled`.
+  1. `_validate_and_read_pdf()` kiểm tra phần mở rộng `.pdf`, giới hạn dung lượng theo `uploadPolicy.maxFileSizeMB` (mặc định `50 MB`) và chữ ký 5 byte đầu `%PDF-`.
+  2. `JobManager` lưu trạng thái Job vào bảng `jobs` (`documents.db`) và gửi tác vụ `DocumentPipelineService.process_pdf_bytes()` vào `ThreadPoolExecutor`, cập nhật tiến độ qua `progress_callback(step, percent, msg)` và phát sự kiện sang `event_bus` khi hoàn tất.
+  3. Endpoint `/api/v1/jobs/{job_id}/events` phát sự kiện theo chuẩn W3C SSE (`StreamingResponse`) kèm header `X-Accel-Buffering: no`; phía trình duyệt tự động chuyển sang Polling `/api/v1/jobs/{job_id}` nếu kết nối SSE gián đoạn.
 
 ---
 
 ### 5.2.7 Dịch vụ Quản trị Hệ thống và Cấu hình Thời gian thực (Admin Service)
 
-Toàn bộ 28 điểm cuối phục vụ 9 phân hệ quản trị được tập trung tại tệp `backend/app/api/v1/endpoints/admin.py`, được bảo vệ nghiêm ngặt bởi Dependency `Depends(require_admin)`.
+Toàn bộ **19 điểm cuối** phục vụ 9 phân hệ quản trị được tập trung tại `backend/app/api/v1/endpoints/admin.py`, được bảo vệ bởi Dependency `Depends(get_current_admin_user)`.
 
-- **Endpoint tiêu biểu 1 (Ghi đè phán quyết trích dẫn):** `POST /api/v1/admin/documents/{doc_id}/citations/{citation_index}/override`
-- **Request Body JSON:**
+- **Endpoint tiêu biểu 1 (Ghi đè phán quyết trích dẫn):** `POST /api/v1/admin/citations/{citation_id}/override`
 
 ```json
 {
-  "new_status": "VERIFIED",
+  "newStatus": "VERIFIED",
   "reason": "Đã kiểm tra trực tiếp bản in kỷ yếu hội nghị quốc gia năm 2024 tại thư viện."
 }
 ```
 
-- **Response Body JSON (`200 OK`):**
-
-```json
-{
-  "status": "success",
-  "document_id": "doc-88a12b3c-2026",
-  "citation_index": 4,
-  "previous_status": "UNVERIFIABLE",
-  "new_status": "VERIFIED",
-  "recalculated_overall_score": 87.0,
-  "recalculated_grade": "GOOD"
-}
-```
-
 - **Endpoint tiêu biểu 2 (Cập nhật nóng cấu hình hệ thống):** `PUT /api/v1/admin/settings`
-- **Request Body JSON:**
 
 ```json
 {
-  "settings": {
-    "SIMILARITY_THRESHOLD": "0.45",
-    "SIMILARITY_HIGH_THRESHOLD": "0.65",
-    "YEAR_TOLERANCE": "1",
-    "MULTILINGUAL_AUTO_ROUTING": "true",
-    "MAX_WORKERS": "4"
+  "analysisDefaults": {
+    "similarityThreshold": 0.45,
+    "multilingualSimilarityThreshold": 0.42,
+    "multilingualNliEnabled": false,
+    "citationStyle": "UNKNOWN"
+  },
+  "integrations": {
+    "vnLocalEnabled": true,
+    "doajEnabled": true,
+    "openAlexMailto": "research@vericite.org"
   }
 }
 ```
 
 - **Luồng thực thi chi tiết tại Back-end:**
-  1. Khi Admin gọi API Ghi đè trích dẫn, máy chủ lưu bản ghi kiểm toán vào bảng `citation_overrides`, giải tuần tự hóa chuỗi `report_json` của tài liệu từ bảng `reports`, cập nhật trường `final_status` và gắn thêm thuộc tính `override_info` vào đúng phần tử trích dẫn thứ `citation_index`.
-  2. Máy chủ lập tức gọi lại `ScoreCalculator.calculate_score()` trên mảng trích dẫn đã cập nhật để tính lại `overall_score`, `grade` và bộ đếm 4 nhóm trạng thái, sau đó lưu đồng bộ vào cả bảng `reports` và `documents`.
-  3. Khi Admin gọi API Cập nhật cấu hình (`PUT /api/v1/admin/settings`), sau khi kiểm tra tính hợp lệ của các con số ngưỡng, máy chủ lưu cấu hình vào bảng `system_settings` và gọi trực tiếp `pipeline_service.reconfigure()` để cập nhật nóng các thuộc tính ngưỡng bên trong `FuzzyMatcher`, `SimilarityChecker` và `NeuroSymbolicRuleEngine` đang nằm trong RAM mà không cần khởi động lại tiến trình Uvicorn.
-  4. Mọi thao tác trong `admin.py` đều kết thúc bằng lời gọi `document_store.create_audit_log(...)` để lưu giữ bằng chứng không thể chối bỏ vào bảng `audit_logs`.
+  1. Khi Admin gọi `POST /api/v1/admin/citations/{citation_id}/override`, hệ thống lưu bản ghi kiểm toán vào bảng `citation_overrides` (bảo toàn kết quả AI ban đầu), ghi nhật ký `OVERRIDE_CITATION` vào `audit_logs` và phát chủ đề `"documents"` qua Admin SSE (`/api/v1/admin/events`).
+  2. Khi Admin gọi `PUT /api/v1/admin/settings`, máy chủ lưu 5 nhóm cấu hình JSON vào bảng `system_settings` và gọi `runtime_config.apply_runtime_settings()` -> `pipeline.reconfigure()` để cập nhật nóng ngưỡng tương đồng tiếng Anh/đa ngôn ngữ, tùy chọn NLI và cấu hình 6 nguồn Tầng 2 ngay trong RAM mà không cần khởi động lại Uvicorn hay nạp lại mô hình SBERT.
+  3. Mọi thao tác quản trị đều gọi `store.log_audit(...)` để ghi nhận dấu vết bảo mật kèm địa chỉ IP vào `audit_logs`.
 
 ---
 
@@ -3438,10 +3365,10 @@ Trong quá trình phát triển hệ thống qua hai giai đoạn Giữa kỳ v�
    - *Biện pháp khắc phục:* Can thiệp sâu vào tọa độ khung bao (`bbox`) của `PyMuPDF` để lọc bỏ triệt để các khối văn bản sát lề trên/dưới, đồng thời nâng cấp thuật toán hợp nhất dòng liên tục (Line-unwrap heuristic) và khử gạch nối tự động trong `ref_list_parser.py`, giúp đưa chỉ số Recall bóc tách References ở cuối kỳ đạt tuyệt đối **`100.0%`**.
 4. **Sự cố 4 – Hiện tượng nghẽn luồng HTTP và Trình duyệt Timeout khi chạy đồng bộ:**
    - *Hiện tượng:* Ở phiên bản thử nghiệm đầu tiên, API phân tích được thiết kế dạng đồng bộ (`POST` tệp và giữ kết nối chờ trả về JSON). Với các bài báo dài cần nhúng hàng chục câu qua Sentence-BERT và truy vấn mạng quốc tế mất từ 3 – 10 giây, kết nối HTTP trên trình duyệt bị treo và ngắt kết nối (Timeout).
-   - *Biện pháp khắc phục:* Tái cấu trúc toàn bộ luồng phân tích sang mô hình **Bất đồng bộ (`JobManager` + `ThreadPoolExecutor`)** kết hợp truyền phát sự kiện thời gian thực **Server-Sent Events (SSE)** tại endpoint `/api/v1/jobs/{job_id}/stream`, cập nhật từng phần trăm tiến độ (`20% -> 50% -> 80% -> 100%`) trực tiếp lên giao diện React.
+   - *Biện pháp khắc phục:* Tái cấu trúc toàn bộ luồng phân tích sang mô hình **Bất đồng bộ (`JobManager` + `ThreadPoolExecutor`)** với endpoint `POST /api/v1/documents/upload-async` (HTTP `202`) kết hợp truyền phát sự kiện thời gian thực **Server-Sent Events (SSE)** tại `/api/v1/jobs/{job_id}/events` (và Polling dự phòng `/api/v1/jobs/{job_id}`), cập nhật trực tiếp tiến độ 4 bước (`extract -> verify -> compare -> report`) lên giao diện React.
 5. **Sự cố 5 – Lỗi vỡ phông chữ tiếng Việt (`Mojibake`) khi xuất báo cáo kiểm định PDF:**
    - *Hiện tượng:* Khi kết xuất báo cáo PDF bằng phông chữ mặc định (Helvetica/Times chuẩn Latin-1), các ký tự tiếng Việt có dấu nặng, dấu ngã hoặc chữ `đ` bị biến thành các ô vuông đen/trắng lỗi mã hóa.
-   - *Biện pháp khắc phục:* Nhúng trực tiếp tệp phông chữ TrueType Unicode (`DejaVuSans.ttf` / `Roboto-Regular.ttf`) vào bộ đệm nạp trang của `pdf_report_generator.py`, đảm bảo báo cáo PDF hiển thị chuẩn xác 100% tiếng Việt ở cả chế độ Tóm tắt (`Summary`) và Đầy đủ (`Full Audit`).
+   - *Biện pháp khắc phục:* Đóng gói trực tiếp bộ phông chữ TrueType Unicode mã nguồn mở (`backend/app/assets/fonts/DejaVuSans.ttf`, `DejaVuSans-Bold.ttf`, `DejaVuSans-Oblique.ttf`) vào `backend/app/services/pdf_report_generator.py` (kết xuất bằng `PyMuPDF`), đảm bảo báo cáo PDF hiển thị chuẩn xác 100% tiếng Việt và ký tự châu Âu ở cả hai chế độ Tóm tắt (`Summary`) và Đầy đủ (`Full Audit`).
 6. **Sự cố 6 – Suy giảm điểm tương đồng ngữ nghĩa xuyên ngôn ngữ Việt – Anh (*Cross-Lingual Semantic Gap*):**
    - *Hiện tượng:* Khi sinh viên viết tiểu luận bằng **Tiếng Việt** nhưng trích dẫn một bài báo quốc tế có Abstract bằng **Tiếng Anh**, mô hình đơn ngữ `all-MiniLM-L6-v2` không hiểu được từ vựng tiếng Việt nên luôn chấm điểm Cosine Similarity rất thấp ($< 0.25$), gây cảnh báo nhầm hàng loạt là *Sai ngữ cảnh (Type 3)*.
    - *Biện pháp khắc phục:* Thiết kế kiến trúc **Dual-Model Lazy Loading** trong `TextEmbedder` kết hợp hàm nhận diện dấu tiếng Việt `_detect_language()`. Ngay khi phát hiện câu trích dẫn có tiếng Việt, hệ thống tự động định tuyến cả câu tiếng Việt và bản Abstract tiếng Anh sang mô hình đa ngôn ngữ `paraphrase-multilingual-MiniLM-L12-v2`, nâng điểm tương đồng của các trích dẫn hợp lệ Việt–Anh lên mức `0.58 – 0.75` và loại bỏ hoàn toàn cảnh báo giả.
@@ -3462,131 +3389,174 @@ Do hệ thống Veri-Cite tích hợp nhiều thư viện xử lý tài liệu c
 
 Tệp cấu hình `backend/Dockerfile` được thiết kế tối ưu hóa kích thước ảnh (Image Size) và thời gian khởi động dựa trên ảnh nền chính thức `python:3.11-slim`:
 
-1. **Lớp hệ điều hành và thư viện nền:** Cài đặt các gói hệ thống thiết yếu (`build-essential`, `curl`) và dọn dẹp bộ nhớ đệm `apt` ngay trong cùng một lớp lệnh `RUN`.
-2. **Tối ưu hóa cài đặt PyTorch CPU-only:** Thay vì tải bản PyTorch mặc định có đính kèm hàng Gigabyte thư viện CUDA GPU không cần thiết, `Dockerfile` chỉ định cài đặt phiên bản `torch` tối ưu riêng cho CPU từ kho `--index-url https://download.pytorch.org/whl/cpu`, giúp giảm hơn `2.5 GB` dung lượng Docker Image.
-3. **Cài đặt phụ thuộc Python và Mã nguồn:** Sao chép tệp `requirements.txt`, cài đặt các gói `fastapi`, `uvicorn[standard]`, `PyMuPDF`, `sentence-transformers`, `bcrypt`, `PyJWT`, sau đó sao chép thư mục mã nguồn `app/` và phông chữ tiếng Việt `DejaVuSans.ttf`.
-4. **Cấu hình cổng và Kiểm tra sức khỏe tự động (`HEALTHCHECK`):** Mở cổng `8000` và thiết lập lệnh kiểm tra sức khỏe tự động mỗi 30 giây tới điểm cuối `/health` trước khi khởi chạy máy chủ `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+1. **Lớp hệ điều hành và phông chữ Unicode:** Cài đặt các gói hệ thống thiết yếu (`gcc`, `g++`, `curl`, `fonts-dejavu-core`, `fonts-liberation`) để biên dịch phụ thuộc Python, phục vụ lệnh `HEALTHCHECK` và đảm bảo phông chữ TrueType tiếng Việt, đồng thời dọn sạch bộ nhớ đệm `apt` ngay trong cùng một lớp lệnh `RUN`.
+2. **Tối ưu hóa cài đặt PyTorch CPU-only:** Thay vì tải bản PyTorch mặc định có đính kèm hàng Gigabyte thư viện CUDA GPU không cần thiết, `Dockerfile` chỉ định cài đặt phiên bản `torch` tối ưu riêng cho CPU từ kho `--index-url https://download.pytorch.org/whl/cpu` trước khi cài `requirements.txt`, giúp giảm khoảng `2.5 GB` dung lượng Docker Image.
+3. **Đóng gói mã nguồn và thư mục bền vững:** Sao chép toàn bộ thư mục `backend/` vào `/app/backend`, tạo sẵn `/app/backend/data` và `/root/.cache/huggingface` (khớp biến môi trường `HF_HOME` và `SENTENCE_TRANSFORMERS_HOME`).
+4. **Khởi chạy Uvicorn có chọn lọc tệp theo dõi:** Mở cổng `8000` và khởi chạy `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload`, loại trừ rõ thư mục `data/*`, `tests/*` và `__pycache__` khỏi bộ giám sát tải lại để tránh khởi động lại ngoài ý muốn khi SQLite ghi dữ liệu.
 
 ```dockerfile
 # Trích lược cấu hình backend/Dockerfile của hệ thống Veri-Cite
 FROM python:3.11-slim
 
-WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/app/hf_cache
+    PIP_NO_CACHE_DIR=1 \
+    TOKENIZERS_PARALLELISM=false \
+    HF_HOME=/root/.cache/huggingface \
+    SENTENCE_TRANSFORMERS_HOME=/root/.cache/huggingface
+
+WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl build-essential && rm -rf /var/lib/apt/lists/*
+    gcc g++ curl fonts-dejavu-core fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+RUN pip install --upgrade pip && \
+    pip install torch --index-url https://download.pytorch.org/whl/cpu && \
+    pip install -r requirements.txt
 
-COPY ./app ./app
-RUN mkdir -p /app/data /app/hf_cache
+COPY . /app/backend
+RUN mkdir -p /app/backend/data /root/.cache/huggingface
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD [ \
+    "python", "-m", "uvicorn", "backend.main:app", \
+    "--host", "0.0.0.0", "--port", "8000", "--reload", \
+    "--reload-dir", "backend", \
+    "--reload-exclude", "data/*", "--reload-exclude", "tests/*" \
+]
 ```
 
 ### 6.1.2 Đóng gói dịch vụ Front-end (`frontend/Dockerfile`)
 
 Dịch vụ giao diện người dùng được đóng gói tại `frontend/Dockerfile` sử dụng ảnh nền nhẹ `node:20-alpine`:
 
-1. Sao chép cặp tệp `package.json` và `package-lock.json` để tận dụng cơ chế lưu đệm tầng (Layer Caching) của Docker khi chạy lệnh `npm ci`.
-2. Sao chép toàn bộ mã nguồn TypeScript/React (`src/`, `public/`, `index.html`, `vite.config.ts`, `tsconfig.json`).
-3. Mở cổng `5173` và khởi chạy máy chủ giao diện với cờ `--host 0.0.0.0` để cho phép truy cập từ bên ngoài bộ chứa (Container).
+1. Sao chép cặp tệp `package.json` và `package-lock.json` để tận dụng cơ chế lưu đệm tầng (Layer Caching) của Docker khi chạy lệnh `npm ci --no-audit --no-fund && npm cache clean --force`.
+2. Sao chép mã nguồn TypeScript/React vào `/app` (trong chế độ phát triển có gắn bind mount `./frontend:/app` kèm anonymous volume `/app/node_modules` để bảo vệ các gói nhị phân Linux trong container).
+3. Mở cổng `5173` và khởi chạy máy chủ Vite (`npm run dev -- --host 0.0.0.0`) hỗ trợ Hot Module Replacement (HMR).
 
 ### 6.1.3 Điều phối đa container và lưu trữ bền vững (`docker-compose.yml`)
 
-Tại thư mục gốc của dự án (`d:\veri-cite\docker-compose.yml`), tệp cấu hình **Docker Compose** định nghĩa sự phối hợp nhịp nhàng giữa hai dịch vụ `vericite-backend` và `vericite-frontend`, đồng thời giải quyết bài toán **lưu trữ bền vững (Persistent Storage)** thông qua 2 Docker Volumes chuyên biệt:
+Tại thư mục gốc của dự án (`docker-compose.yml`), tệp cấu hình **Docker Compose** định nghĩa sự phối hợp giữa hai dịch vụ `vericite-backend` và `vericite-frontend` trên mạng cầu nối riêng `vericite-net`, kèm `healthcheck` tự động cho cả hai container (`curl -fsS http://localhost:8000/health` với `start_period: 120s` cho bước nạp trước mô hình AI và `wget -q --spider http://127.0.0.1:5173/` cho Front-end), đồng thời giải quyết bài toán **lưu trữ bền vững (Persistent Storage)** thông qua 2 Docker Named Volumes:
 
-- **`vericite_data` (`/app/data`):** Đảm bảo toàn bộ cơ sở dữ liệu nghiệp vụ `documents.db` (chứa tài khoản người dùng, báo cáo kiểm định, nhật ký kiểm toán) và cơ sở dữ liệu bộ nhớ đệm `api_cache.db` được giữ nguyên vẹn trên ổ đĩa máy chủ vật lý ngay cả khi container bị xóa hoặc khởi tạo lại.
-- **`vericite_hf_cache` (`/root/.cache/huggingface`):** Lưu trữ bền vững trọng số của 3 mô hình học sâu (`all-MiniLM-L6-v2`, `paraphrase-multilingual-MiniLM-L12-v2` và `nli-MiniLM2-L6-H768`). Nhờ Volume này, hệ thống chỉ tải trọng số mô hình từ HuggingFace Hub ở lần chạy đầu tiên và khởi động tức thì trong chế độ ngoại tuyến (`local_files_only=True`) ở mọi lần chạy tiếp theo.
+- **`vericite_data` (`/app/backend/data`):** Đảm bảo toàn bộ 3 cơ sở dữ liệu SQLite WAL — gồm `documents.db` (tài khoản, tài liệu, báo cáo, công việc, thông báo, nhật ký kiểm toán, ghi đè, cấu hình), `api_cache.db` (bộ nhớ đệm API 30 ngày) và `vn_index.db` (chỉ mục FTS5 bài báo tiếng Việt OAI-PMH) — được giữ nguyên vẹn ngay cả khi container bị xóa hoặc khởi tạo lại.
+- **`vericite_hf_cache` (alias `hf_cache` gắn vào `/root/.cache/huggingface`):** Lưu trữ bền vững trọng số các mô hình học sâu (`all-MiniLM-L6-v2`, `paraphrase-multilingual-MiniLM-L12-v2` và `nli-MiniLM2-L6-H768`, tổng dung lượng ~900 MB). Nhờ Volume này, hệ thống chỉ cần tải trọng số từ HuggingFace Hub ở lần khởi chạy đầu tiên và tái sử dụng ngay từ ổ đĩa ở các lần chạy tiếp theo.
 
 ```yaml
-# Cấu hình điều phối hệ thống tại tệp docker-compose.yml
+# Trích lược cấu hình điều phối tại tệp docker-compose.yml
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: vericite-backend:latest
     container_name: vericite-backend
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     volumes:
-      - vericite_data:/app/data
-      - vericite_hf_cache:/root/.cache/huggingface
+      - ./backend:/app/backend
+      - vericite_data:/app/backend/data
+      - hf_cache:/root/.cache/huggingface
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
-      - CROSSREF_MAILTO=${CROSSREF_MAILTO:-vericite@tdtu.edu.vn}
-      - S2_API_KEY=${S2_API_KEY:-}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - SIMILARITY_THRESHOLD=${SIMILARITY_THRESHOLD:-0.45}
-      - SIMILARITY_HIGH_THRESHOLD=${SIMILARITY_HIGH_THRESHOLD:-0.65}
-      - CACHE_TTL_DAYS=${CACHE_TTL_DAYS:-30}
+      - PYTHONPATH=/app
+      - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
+      - SQLITE_DOCS_DB_PATH=/app/backend/data/documents.db
+      - HF_HOME=/root/.cache/huggingface
+      - SENTENCE_TRANSFORMERS_HOME=/root/.cache/huggingface
+      - MULTILINGUAL_AUTO_ROUTING=${MULTILINGUAL_AUTO_ROUTING:-true}
+      - OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
+      - MKL_NUM_THREADS=${MKL_NUM_THREADS:-4}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - vericite-net
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: vericite-frontend:latest
     container_name: vericite-frontend
     ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://localhost:8000
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       backend:
         condition: service_healthy
+    environment:
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000/api/v1}
+      - VITE_BACKEND_URL=${VITE_BACKEND_URL:-http://backend:8000}
+      - VITE_USE_MOCK=${VITE_USE_MOCK:-false}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5173/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - vericite-net
     restart: unless-stopped
+
+networks:
+  vericite-net:
+    name: vericite-net
+    driver: bridge
 
 volumes:
   vericite_data:
-  vericite_hf_cache:
+    name: vericite_data
+  hf_cache:
+    name: vericite_hf_cache
 ```
 
-Kiến trúc triển khai tổng thể kết hợp Docker Compose, Persistent Volumes và đường hầm Ngrok được minh họa tại **Hình 6.1**.
+Kiến trúc triển khai tổng thể kết hợp Docker Compose, Persistent Volumes và tùy chọn đường hầm Ngrok được minh họa tại **Hình 6.1**.
 
 ```mermaid
 flowchart LR
-    subgraph ExternalUsers["Môi trường Truy cập Bên ngoài (Internet)"]
+    subgraph ExternalUsers["Môi trường Truy cập (Local / Demo từ xa)"]
         Browser["Trình duyệt Sinh viên / Giảng viên<br/>(Desktop / Laptop / Tablet)"]
-        NgrokCloud["Ngrok Secure Tunnel Gateway<br/>(HTTPS Public Endpoints)"]
+        NgrokCloud["Đường hầm HTTPS tùy chọn (Ngrok)<br/>(Dùng khi Demo ngoài mạng LAN)"]
     end
 
     subgraph HostMachine["Máy chủ Triển khai (Docker Host Engine)"]
-        subgraph DockerNet["Mạng ảo nội bộ Docker Bridge Network"]
+        subgraph DockerNet["Mạng ảo nội bộ Docker Bridge (vericite-net)"]
             FE_Cont["Container: vericite-frontend<br/>(Node 20 Alpine - Cổng 5173)"]
             BE_Cont["Container: vericite-backend<br/>(Python 3.11 FastAPI - Cổng 8000)"]
         end
 
         subgraph Volumes["Docker Persistent Volumes (Ổ đĩa Bền vững)"]
-            VolData[("Volume: vericite_data<br/>(documents.db & api_cache.db)")]
-            VolHF[("Volume: vericite_hf_cache<br/>(3 Mô hình SBERT & NLI ~650MB)")]
+            VolData[("Volume: vericite_data (/app/backend/data)<br/>documents.db, api_cache.db, vn_index.db")]
+            VolHF[("Volume: vericite_hf_cache<br/>(3 Mô hình SBERT & NLI ~900MB)")]
         end
     end
 
-    Browser <== "HTTPS" ==> NgrokCloud
+    Browser <== "HTTP / HTTPS" ==> NgrokCloud
     NgrokCloud <== "Forward Port 5173" ==> FE_Cont
     NgrokCloud <== "Forward Port 8000 (REST/SSE)" ==> BE_Cont
-    FE_Cont -. "Depends on Healthy" .-> BE_Cont
+    FE_Cont -. "depends_on: service_healthy" .-> BE_Cont
     BE_Cont <--> VolData
     BE_Cont <--> VolHF
 ```
 
-*Hình 6.1: Kiến trúc triển khai đa container với Docker Compose, Persistent Volumes và đường hầm Ngrok*
+*Hình 6.1: Kiến trúc triển khai đa container với Docker Compose, Persistent Volumes và tùy chọn đường hầm Ngrok*
 
 ---
 
-## 6.2 Triển khai đường hầm Ngrok và Kết nối Front-end với Back-end API
+## 6.2 Kết nối Front-end với Back-end API và Tùy chọn đường hầm Ngrok cho Demo từ xa
 
-Trong quá trình bảo vệ đồ án và thử nghiệm thực tế với nhóm người dùng sinh viên/giảng viên truy cập từ mạng ngoài (Internet) vào máy chủ triển khai cục bộ, nhóm thực hiện sử dụng công cụ **Ngrok** để thiết lập đường hầm bảo mật HTTPS (Secure Introspectable Tunnels to Localhost) mà không cần cấu hình mở cổng NAT (Port Forwarding) trên bộ định tuyến mạng.
-
-Quy trình triển khai và kết nối gồm 3 bước chuẩn hóa:
+Ở cấu hình mặc định trong Docker Compose và môi trường cục bộ, Front-end và Back-end kết nối trực tiếp thông qua biến môi trường `VITE_API_URL` (`http://localhost:8000/api/v1` trên Docker hoặc `/api/v1` qua Vite dev proxy khi chạy cục bộ). Khi cần phục vụ buổi bảo vệ đồ án hoặc cho phép nhóm người dùng thử nghiệm truy cập từ mạng Internet mà không cần mở cổng NAT (Port Forwarding) trên router, hệ thống có thể kết hợp tùy chọn với công cụ **Ngrok** theo 3 bước:
 
 1. **Bước 1 – Khởi chạy cụm dịch vụ Docker Compose:**
    Thực thi lệnh khởi dựng và chạy ngầm hai container:
@@ -3594,31 +3564,29 @@ Quy trình triển khai và kết nối gồm 3 bước chuẩn hóa:
    docker compose up -d --build
    ```
 
-   Kiểm tra trạng thái hoạt động bằng lệnh `docker compose ps`, đảm bảo container `vericite-backend` đạt trạng thái `Up (healthy)` tại cổng `8000` và `vericite-frontend` hoạt động tại cổng `5173`.
-2. **Bước 2 – Thiết lập đường hầm Ngrok cho Back-end và Front-end:**
-   Khởi chạy Ngrok để ánh xạ cổng máy chủ API `8000` ra tên miền công khai có chứng chỉ SSL/TLS (`https://<backend-id>.ngrok-free.app`):
+   Kiểm tra trạng thái hoạt động bằng lệnh `docker compose ps`, đảm bảo container `vericite-backend` đạt trạng thái `Up (healthy)` tại cổng `8000` và `vericite-frontend` đạt `Up (healthy)` tại cổng `5173`.
+2. **Bước 2 – Thiết lập đường hầm Ngrok (tùy chọn khi demo ngoài mạng nội bộ):**
+   Khởi chạy Ngrok để ánh xạ cổng máy chủ API `8000` (và cổng `5173` nếu cần) ra tên miền công khai có chứng chỉ SSL/TLS (`https://<backend-id>.ngrok-free.app`):
    ```powershell
    ngrok http 8000
    ```
 3. **Bước 3 – Cấu hình biến môi trường `VITE_API_URL` và CORS:**
-   - Tại phía Front-end (`frontend/src/services/api.ts`), hằng số `API_BASE_URL` được thiết kế đọc động từ biến môi trường `import.meta.env.VITE_API_URL || "http://localhost:8000"`. Khi triển khai qua Ngrok hoặc máy chủ đám mây, chỉ cần gán `VITE_API_URL=https://<backend-id>.ngrok-free.app` và thêm Header `ngrok-skip-browser-warning: true` để bỏ qua màn hình chặn trung gian của Ngrok.
-   - Tại phía Back-end (`backend/app/main.py`), `CORSMiddleware` được cấu hình cho phép các nguồn (`allow_origins`) từ cả `http://localhost:5173` và tên miền HTTPS của Ngrok, hỗ trợ đầy đủ các phương thức `GET, POST, PUT, PATCH, DELETE, OPTIONS` cùng tiêu đề xác thực `Authorization` và luồng `text/event-stream` (SSE).
+   - Tại phía Front-end (`frontend/src/services/api.ts`), hằng số `API_BASE_URL` đọc động từ `import.meta.env.VITE_API_URL || '/api/v1'` và bật kết nối backend thật khi `VITE_USE_MOCK=false`. Khi triển khai qua Ngrok hoặc máy chủ đám mây, chỉ cần gán `VITE_API_URL=https://<backend-id>.ngrok-free.app/api/v1`.
+   - Tại phía Back-end (`backend/main.py`), `CORSMiddleware` mặc định cho phép các nguồn cục bộ và Docker (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://frontend:5173`, `http://localhost:3000`) với đầy đủ phương thức và tiêu đề (`Authorization`, `text/event-stream`). Khi dùng đường hầm Ngrok cho demo từ xa, quản trị viên bổ sung tên miền HTTPS của Ngrok vào danh sách `origins` trong `backend/main.py` (kèm `GZipMiddleware` nén tự động các phản hồi JSON $\ge 1024\text{ bytes}$ mà vẫn giữ nguyên luồng SSE không bị đệm).
 
 ---
 
 ## 6.3 Quy trình Tích hợp Liên tục (CI/CD Pipeline)
 
-Để đảm bảo mọi bản cập nhật mã nguồn (như việc bổ sung hỗ trợ tiếng Việt đa ngôn ngữ hay nâng cấp bảng điều khiển Admin) không làm hỏng các tính năng vốn có (Regression Bugs), dự án thiết lập quy trình **Tích hợp Liên tục (Continuous Integration – CI)** tự động hóa qua 4 giai đoạn kiểm tra chất lượng nghiêm ngặt mỗi khi có sự kiện `git push` hoặc `Pull Request`:
+Để đảm bảo mọi bản cập nhật mã nguồn (như mở rộng hỗ trợ tiếng Việt OAI-PMH/FTS5, thêm nguồn DOAJ/CORE hay dọn dẹp cấu trúc repo) không làm phát sinh lỗi hồi quy (*Regression Bugs*), dự án thiết lập quy trình **Tích hợp Liên tục (GitHub Actions CI)** tại `.github/workflows/ci.yml`, tự động kích hoạt mỗi khi có sự kiện `push` hoặc `pull_request` lên nhánh `master`/`main` (có cơ chế `concurrency: cancel-in-progress: true` để tiết kiệm tài nguyên khi đẩy nhiều commit liên tiếp). Quy trình gồm **2 job thực thi song song** trên runner `ubuntu-latest`:
 
-1. **Giai đoạn 1 – Kiểm tra Quy chuẩn Mã nguồn và An toàn Kiểu tĩnh (Linting & Type Checking):**
-   - Phía Back-end: Kiểm tra cú pháp Python và tính hợp lệ của các mô hình dữ liệu Pydantic v2.
-   - Phía Front-end: Chạy trình biên dịch `tsc --noEmit` (TypeScript Compiler) và `eslint` để đảm bảo không có bất kỳ lỗi lệch kiểu dữ liệu nào giữa các Component React và dịch vụ API.
-2. **Giai đoạn 2 – Thực thi Bộ Kiểm thử Đơn vị và Tích hợp Tự động (Automated Pytest Suite):**
-   - Khởi chạy toàn bộ 17 bộ kiểm thử (`TS-01` đến `TS-17`, gồm 346 hàm kiểm thử / 362 ca kiểm thử thu thập bởi `pytest`) trong môi trường cô lập (sử dụng cơ sở dữ liệu SQLite tạm thời và Mock các lời gọi mạng khi kiểm thử đơn vị).
-3. **Giai đoạn 3 – Kiểm tra Toàn vẹn Tập dữ liệu Benchmark và Chống rò rỉ (Data Leakage Gate):**
-   - Chạy kịch bản kiểm tra cấu trúc tập dữ liệu `benchmarks/ground_truth_dataset.json`, `benchmarks/verified_citations_benchmark.json` và `benchmarks/decision_fixtures.json`, đảm bảo không có sự rò rỉ dữ liệu giữa tập `train`, `dev` và `test`.
-4. **Giai đoạn 4 – Kiểm tra Đóng gói Bản dựng (Docker & Vite Production Build Verification):**
-   - Chạy lệnh `npm run build` tại thư mục `frontend/` để xác nhận gói tài sản tĩnh (`dist/`) được đóng gói thành công và kiểm tra dựng ảnh Docker (`docker compose config` & `docker build`).
+1. **Job 1 – `backend-tests` (`Backend Pytest Suite`):**
+   - Thiết lập môi trường **Python 3.11** có lưu đệm `pip` theo tệp `backend/requirements.txt`, cài đặt PyTorch bản CPU-only (`--index-url https://download.pytorch.org/whl/cpu`) và toàn bộ phụ thuộc Back-end.
+   - Thực thi lệnh `python -m pytest -q` trong chế độ cô lập hoàn toàn không phụ thuộc mạng ngoài (`ENABLE_LIVE_API_TEST=false`, `PREWARM_MODELS=false`, `TOKENIZERS_PARALLELISM=false`), chạy toàn bộ **19 bộ kiểm thử** gồm: kiểm thử đơn vị/tích hợp 4 tầng, kiểm thử API/RBAC/Admin, kiểm thử OAI-PMH & chỉ mục FTS5 tiếng Việt (`TS-18`, `TS-19`) và **3 cổng kiểm định toàn vẹn + chống rò rỉ dữ liệu Benchmark (`TS-15`, `TS-16`, `TS-17`)**.
+2. **Job 2 – `frontend-build` (`Frontend TypeScript & Vite Build`):**
+   - Thiết lập môi trường **Node.js 20** có lưu đệm `npm` theo tệp `frontend/package-lock.json`.
+   - Chạy `npm --prefix frontend ci` và `npm --prefix frontend run build` (thực thi chuỗi `tsc && vite build`), vừa kiểm tra an toàn kiểu tĩnh toàn bộ mã nguồn TypeScript, vừa xác nhận gói tài sản sản xuất `frontend/dist/` được đóng gói sạch sẽ không lỗi.
+   - Ngoài ra, trước khi phát hành cục bộ, nhóm kiểm tra hợp lệ cấu hình container bằng `docker compose config --quiet`.
 
 ---
 
@@ -3628,55 +3596,58 @@ Quy trình triển khai và kết nối gồm 3 bước chuẩn hóa:
 
 Quy trình kiểm thử hệ thống Veri-Cite được thiết kế tuân thủ chặt chẽ tiêu chuẩn quốc tế **ISO/IEC/IEEE 29119** (Software Testing Standard), áp dụng mô hình **Kim tự tháp Kiểm thử 3 Tầng (Testing Pyramid)**:
 
-- **Kiểm thử Đơn vị (Unit Testing – Hộp trắng):** Kiểm thử độc lập từng hàm toán học và biểu thức chính quy trong các mô-đun lẻ như `ReferenceListParser`, `InTextParser`, `CitationMapper`, `FuzzyMatcher`, `SimilarityChecker`, `NeuroSymbolicRuleEngine` và `ScoreCalculator`.
-- **Kiểm thử Tích hợp (Integration Testing – Hộp xám):** Kiểm thử sự phối hợp giữa các mô-đun, bao gồm: sự tương tác giữa `VerificationService` với `CacheManager` (`api_cache.db`), cơ chế định tuyến tự động từ `SimilarityChecker` sang mô hình đa ngôn ngữ `paraphrase-multilingual-MiniLM-L12-v2` trong `TextEmbedder`, và sự đồng bộ giữa `Citation Override` với `ScoreCalculator` và `DocumentStore`.
-- **Kiểm thử Hệ thống & Giao diện API (System & E2E API Testing – Hộp đen):** Kiểm thử toàn bộ các điểm cuối RESTful API (`/auth`, `/upload`, `/reports`, `/jobs`, `/admin`), kiểm tra phân quyền RBAC (`401 Unauthorized`, `403 Forbidden`), kiểm tra luồng sự kiện SSE và kiểm tra kết xuất báo cáo PDF tiếng Việt.
+- **Kiểm thử Đơn vị (Unit Testing – Hộp trắng):** Kiểm thử độc lập từng hàm toán học và biểu thức chính quy trong các mô-đun lẻ như `ReferenceListParser`, `InTextParser`, `CitationMapper`, `FuzzyMatcher`, `SimilarityChecker`, `NeuroSymbolicRuleEngine`, `ScoreCalculator`, `VNIndexStore` (FTS5) và `OAIPMHHarvester`.
+- **Kiểm thử Tích hợp (Integration Testing – Hộp xám):** Kiểm thử sự phối hợp giữa các mô-đun, bao gồm: sự tương tác giữa `VerificationService` với 6 nguồn học thuật (`VJOL_LOCAL`, CrossRef, OpenAlex, DOAJ, CORE, Semantic Scholar) và `CacheManager` (`api_cache.db`), cơ chế định tuyến tự động tiếng Việt/song ngữ từ `SimilarityChecker` sang `paraphrase-multilingual-MiniLM-L12-v2`, và sự đồng bộ giữa `Citation Override` (`citation_overrides`), `runtime_config.apply_runtime_settings()` và `DocumentStore`.
+- **Kiểm thử Hệ thống & Giao diện API (System & E2E API Testing – Hộp đen):** Kiểm thử toàn bộ các điểm cuối RESTful API (`/auth`, `/documents/upload`, `/documents/upload-async`, `/reports`, `/jobs`, `/notifications`, `/admin`), kiểm tra phân quyền RBAC (`401 Unauthorized`, `403 Forbidden`), kiểm tra luồng sự kiện SSE và kiểm tra kết xuất báo cáo PDF tiếng Việt Unicode.
 
-### 6.4.2 Kết quả thực thi bộ kiểm thử tự động (17 Test Suites – 346 Test Cases)
+### 6.4.2 Kết quả thực thi bộ kiểm thử tự động (19 Test Suites – 376 Hàm Test / 391 Ca Đạt)
 
-Nhóm đã áp dụng phương pháp phát triển hướng kiểm thử (**Test-Driven Development – TDD**) xuyên suốt dự án. Nếu như ở cột mốc Báo cáo Giữa kỳ hệ thống có 8 tệp kiểm thử với **311 test cases**, thì đến giai đoạn hoàn thiện Cuối kỳ, toàn bộ mã nguồn tại thư mục `backend/tests/` đã được mở rộng lên **17 bộ kịch bản kiểm thử chuyên biệt (`TS-01` đến `TS-17`)** với tổng cộng **346 hàm kiểm thử tự động (và hơn 360 lượt thực thi параметrized test cases)**. Kết quả chạy thực tế bằng lệnh `python -m pytest backend/tests -v` được tổng hợp chi tiết tại **Bảng 6.1**.
+Nhóm đã áp dụng phương pháp phát triển hướng kiểm thử (**Test-Driven Development – TDD**) xuyên suốt dự án. Nếu như ở cột mốc Báo cáo Giữa kỳ hệ thống có 8 tệp kiểm thử với **311 test cases**, thì đến phiên bản hoàn thiện cuối kỳ, toàn bộ mã nguồn tại thư mục `backend/tests/` đã được mở rộng lên **19 bộ kịch bản kiểm thử chuyên biệt (`TS-01` đến `TS-19`)** với tổng cộng **376 hàm kiểm thử (`def test_`)**, tương ứng **392 ca kiểm thử được `pytest` thu thập** (nhờ các ca kiểm thử tham số hóa *parameterized*). Khi chạy thực tế lệnh `python -m pytest -q` (chế độ CI mặc định `ENABLE_LIVE_API_TEST=false`), kết quả đạt **`391 passed, 1 skipped, 0 failed`** (duy nhất 1 ca kiểm thử gọi mạng thật trong `TS-06` được bỏ qua có chủ đích khi chưa bật cờ kiểm thử trực tuyến). Chi tiết được tổng hợp tại **Bảng 6.1**.
 
-**Bảng 6.1: Kết quả thực thi 17 bộ kiểm thử tự động theo chuẩn ISO/IEC/IEEE 29119 của hệ thống Veri-Cite**
+**Bảng 6.1: Kết quả thực thi 19 bộ kiểm thử tự động theo chuẩn ISO/IEC/IEEE 29119 của hệ thống Veri-Cite**
 
-|    Mã Bộ Test    | Tệp kịch bản kiểm thử (`backend/tests/`) | Tầng / Phân hệ kiểm thử                     | Số hàm Test (`def test_`) | Kết quả (`Pass / Fail`) | Tỷ lệ Đạt (%) | Nội dung kiểm thử trọng tâm                                                                                               |
-| :-----------------: | :---------------------------------------------- | :----------------------------------------------- | :---------------------------: | :-------------------------: | :---------------: | :----------------------------------------------------------------------------------------------------------------------------- |
-| **`TS-01`** | `test_parser.py`                              | Tầng 1 – Reference & PDF Parser                |              13              |         `13 / 0`         |  **100%**  | Bóc tách cú pháp IEEE/APA, xử lý ngắt dòng, Unicode, trích xuất DOI/arXiv.                                           |
-| **`TS-02`** | `test_intext_mapper.py`                       | Tầng 1 – In-Text & Citation Mapper             |              41              |         `41 / 0`         |  **100%**  | Khai triển dải `[1-3]`, khớp nối song phương, bắt lỗi `Ghost Citation` và `Orphan Reference`.                   |
-| **`TS-03`** | `test_multilingual_vietnamese.py`             | Tầng 1 & Tầng 3 – Đa ngôn ngữ Tiếng Việt |               8               |          `8 / 0`          |  **100%**  | Nhận diện `(Nguyễn và cs., 2023)`, lọc học hàm `PGS. TS.`, gấp dấu NFD `đ->d`, định tuyến SBERT Việt–Anh. |
-| **`TS-04`** | `test_author_presentation.py`                 | Tầng 1 & Tầng 2 – Chuẩn hóa Tác giả       |               6               |          `6 / 0`          |  **100%**  | Kiểm tra hoán vị tên tác giả `(Họ, Tên)` $\leftrightarrow$ `(Tên, Họ)` và hiển thị danh xưng.              |
-| **`TS-05`** | `test_validator.py`                           | Tầng 2 – Multi-Source Validator & Cache        |              50              |         `50 / 0`         |  **100%**  | API clients (CrossRef, S2, OpenAlex), `FuzzyMatcher` hoán vị tên, Cache TTL, Diacritics.                                  |
-| **`TS-06`** | `test_compliance_and_provenance.py`           | Tầng 2 – Tuân thủ & Nguồn gốc dữ liệu    |               9               |          `9 / 0`          |  **100%**  | Kiểm tra lưu vết nguồn gốc `external_id`, `fields_retrieved` và cam kết Zero Claim Leakage.                         |
-| **`TS-07`** | `test_neuro.py`                               | Tầng 3 – Sentence-BERT Embeddings              |              29              |         `29 / 0`         |  **100%**  | Vector embedding Sentence-BERT 384 chiều, Cosine Similarity, Sliding Window Chunks.                                           |
-| **`TS-08`** | `test_semantic_claim_support.py`              | Tầng 3 – Cross-Encoder NLI                     |               9               |          `9 / 0`          |  **100%**  | Suy diễn NLI `Entailment`, phát hiện mâu thuẫn ngữ nghĩa `Contradiction`, trích xuất câu bằng chứng.           |
-| **`TS-09`** | `test_decision_engine.py`                     | Tầng 4 – 8 Symbolic Rules & Scorer             |              15              |         `15 / 0`         |  **100%**  | Cây luật phân loại 8 mức ưu tiên, tính điểm liêm chính `0–100`, trần phạt và sinh giải thích XAI.          |
-| **`TS-10`** | `test_pdf_export.py`                          | Tầng 4 – PDF Report Generator                  |              18              |         `18 / 0`         |  **100%**  | Kết xuất báo cáo PDF vector (`summary` & `full`), kiểm tra phông chữ tiếng Việt Unicode.                          |
-| **`TS-11`** | `test_api.py`                                 | Tầng API – FastAPI, JWT & Magic Bytes          |              60              |         `60 / 0`         |  **100%**  | Toàn bộ RESTful Endpoints người dùng, xác thực JWT/Bcrypt, kiểm tra chữ ký tệp `%PDF-`.                           |
-| **`TS-12`** | `test_admin.py`                               | Phân hệ Quản trị (9 Admin Modules)           |              34              |         `34 / 0`         |  **100%**  | Phân quyền RBAC Admin, giám sát hàng đợi SSE, `Citation Override`, cấu hình nóng Runtime, `Audit Logs`.          |
-| **`TS-13`** | `test_pipeline.py`                            | Tích hợp Toàn trình (E2E Pipeline)           |               4               |          `4 / 0`          |  **100%**  | Luồng tích hợp khép kín qua 4 tầng và đo lường độ chịu tải đa luồng.                                           |
-| **`TS-14`** | `test_arxiv_corpus_lib.py`                    | Công cụ Thu thập & Xử lý Kho arXiv          |              27              |         `27 / 0`         |  **100%**  | Kiểm thử thư viện tải và chuẩn hóa bài báo thực tế từ kho dữ liệu mở arXiv.                                    |
-| **`TS-15`** | `test_benchmark_dataset_integrity.py`         | Kiểm định Toàn vẹn Tập Benchmark           |               7               |          `7 / 0`          |  **100%**  | Kiểm tra cấu trúc lược đồ JSON và tính đầy đủ của các nhãn Ground Truth.                                       |
-| **`TS-16`** | `test_benchmark_split_leakage.py`             | Kiểm định Chống Rò rỉ Dữ liệu            |               9               |          `9 / 0`          |  **100%**  | Kiểm chứng thuật toán Union-Find đảm bảo `Group Intersection = 0` giữa `Train`, `Dev`, `Test`.                 |
-| **`TS-17`** | `test_benchmark_validity.py`                  | Kiểm định Độ đo Thực nghiệm              |               7               |          `7 / 0`          |  **100%**  | Kiểm tra tính chính xác của các hàm tính Precision, Recall, Macro F1 và Confusion Matrix.                             |
-|   **TỔNG**   | **17 Bộ kịch bản (`pytest`)**        | **Toàn bộ Hệ sinh thái Veri-Cite**     |         **346**         |    **`346 / 0`**    | **100.0%** | **Toàn bộ 346 hàm kiểm thử (mở rộng từ 311 tests giữa kỳ) đều đạt 100% PASSED.**                           |
+| Mã Bộ Test | Tệp kịch bản kiểm thử (`backend/tests/`) | Tầng / Phân hệ kiểm thử | Số hàm Test (`def test_`) | Kết quả (`Pass / Fail`) | Tỷ lệ Đạt (%) | Nội dung kiểm thử trọng tâm |
+| :---: | :--- | :--- | :---: | :---: | :---: | :--- |
+| **`TS-01`** | `test_parser.py` | Tầng 1 – Reference & PDF Parser | 17 | `17 / 0` | **100%** | Bóc tách cú pháp IEEE/APA, xử lý ngắt dòng, tiêu đề nhóm phụ tiếng Việt, Unicode, DOI/arXiv. |
+| **`TS-02`** | `test_intext_mapper.py` | Tầng 1 – In-Text & Citation Mapper | 41 | `41 / 0` | **100%** | Khai triển dải `[1-3]`, khớp nối song phương, bắt lỗi `Ghost Citation` và `Orphan Reference`. |
+| **`TS-03`** | `test_multilingual_vietnamese.py` | Tầng 1 & Tầng 3 – Đa ngôn ngữ Tiếng Việt | 14 | `14 / 0` | **100%** | Nhận diện `(Nguyễn và cs., 2023)`, lọc học hàm `PGS. TS.`, gấp dấu NFD `đ->d`, định tuyến SBERT Việt–Anh & ngưỡng đa ngôn ngữ. |
+| **`TS-04`** | `test_author_presentation.py` | Tầng 1 & Tầng 2 – Chuẩn hóa Tác giả | 6 | `6 / 0` | **100%** | Kiểm tra hoán vị tên tác giả `(Họ, Tên)` $\leftrightarrow$ `(Tên, Họ)` và hiển thị danh xưng. |
+| **`TS-05`** | `test_validator.py` | Tầng 2 – Multi-Source Validator & Cache | 56 | `56 / 0` | **100%** | API clients (CrossRef, OpenAlex, Semantic Scholar), `FuzzyMatcher` (0.55/0.30/0.15), Cache TTL, Diacritics. |
+| **`TS-06`** | `test_compliance_and_provenance.py` | Tầng 2 – Tuân thủ & Nguồn gốc dữ liệu | 9 | `8 / 0` *(1 skip)* | **100%** | Lưu vết `external_id`, `fields_retrieved`, Zero Claim Leakage; 1 test Live API tự skip khi `ENABLE_LIVE_API_TEST=false`. |
+| **`TS-07`** | `test_neuro.py` | Tầng 3 – Sentence-BERT Embeddings | 29 | `29 / 0` | **100%** | Vector embedding Sentence-BERT 384 chiều, Cosine Similarity, Sliding Window Chunks. |
+| **`TS-08`** | `test_semantic_claim_support.py` | Tầng 3 – Cross-Encoder NLI | 9 | `9 / 0` | **100%** | Suy diễn NLI `Entailment`, phát hiện mâu thuẫn ngữ nghĩa `Contradiction`, trích xuất câu bằng chứng. |
+| **`TS-09`** | `test_decision_engine.py` | Tầng 4 – 8 Symbolic Rules & Scorer | 16 | `16 / 0` | **100%** | Cây luật phân loại 8 mức ưu tiên (gồm `RULE_03B_UNVERIFIED`), tính điểm `0–100`, trần phạt và XAI. |
+| **`TS-10`** | `test_pdf_export.py` | Tầng 4 – PDF Report Generator | 18 | `18 / 0` | **100%** | Kết xuất báo cáo PDF vector (`summary` & `full`) bằng `PyMuPDF`, kiểm tra phông tiếng Việt Unicode. |
+| **`TS-11`** | `test_api.py` | Tầng API – FastAPI, JWT & Magic Bytes | 62 | `62 / 0` | **100%** | Toàn bộ RESTful Endpoints người dùng (`/auth`, `/documents`, `/jobs`, `/reports`, `/notifications`), JWT/Bcrypt, `%PDF-`. |
+| **`TS-12`** | `test_admin.py` | Phân hệ Quản trị (9 Admin Modules) | 36 | `36 / 0` | **100%** | Phân quyền RBAC Admin, giám sát Pipeline/SSE, `Citation Override`, cấu hình nóng `runtime_config`, `Audit Logs`. |
+| **`TS-13`** | `test_pipeline.py` | Tích hợp Toàn trình (E2E Pipeline) | 4 | `4 / 0` | **100%** | Luồng tích hợp khép kín qua 4 tầng và đo lường độ chịu tải đa luồng. |
+| **`TS-14`** | `test_arxiv_corpus_lib.py` | Công cụ Thu thập & Xử lý Kho arXiv | 27 | `27 / 0` | **100%** | Kiểm thử thư viện tải và chuẩn hóa bài báo thực tế từ kho dữ liệu mở arXiv. |
+| **`TS-15`** | `test_benchmark_dataset_integrity.py` | Kiểm định Toàn vẹn Tập Benchmark | 7 | `7 / 0` | **100%** | Kiểm tra cấu trúc lược đồ JSON và tính đầy đủ của các nhãn Ground Truth. |
+| **`TS-16`** | `test_benchmark_split_leakage.py` | Kiểm định Chống Rò rỉ Dữ liệu | 9 | `9 / 0` | **100%** | Kiểm chứng thuật toán Union-Find đảm bảo `Group Intersection = 0` giữa `Train`, `Dev`, `Test`. |
+| **`TS-17`** | `test_benchmark_validity.py` | Kiểm định Độ đo Thực nghiệm | 7 | `7 / 0` | **100%** | Kiểm tra tính chính xác của các hàm tính Precision, Recall, Macro F1 và Confusion Matrix. |
+| **`TS-18`** | `test_vn_harvest_and_index.py` | Thu hoạch OAI-PMH & Chỉ mục FTS5 VN | 4 | `4 / 0` | **100%** | Kiểm thử `OAIPMHHarvester` (phân trang `resumptionToken`), nạp bảng `vn_papers` & truy vấn FTS5 không dấu. |
+| **`TS-19`** | `test_vn_routing_and_clients.py` | Định tuyến 6 nguồn & Clients DOAJ/CORE | 5 | `5 / 0` | **100%** | Kiểm thử định tuyến ưu tiên `VJOL_LOCAL` cho tiếng Việt, clients `DOAJClient` / `COREClient` và `VNLocalClient`. |
+| **TỔNG** | **19 Bộ kịch bản (`pytest`)** | **Toàn bộ Hệ sinh thái Veri-Cite** | **376** *(392 collected)* | **`391 passed / 1 skipped / 0 failed`** | **100.0%** | **Toàn bộ 391 ca kiểm thử thực thi (mở rộng từ 311 tests giữa kỳ) đều đạt 100% PASSED.** |
 
 ---
 
 ## 6.5 Thực nghiệm và Đánh giá hiệu năng trên tập dữ liệu Benchmark
 
-Bên cạnh việc kiểm thử tính đúng đắn của phần mềm (Software Verification), để chứng minh giá trị khoa học và độ chính xác của kiến trúc Neuro-Symbolic 4 tầng (Scientific Validation), nhóm thực hiện đã xây dựng một bộ khung đánh giá thực nghiệm chuẩn hóa tại thư mục `benchmarks/` (gồm `evaluate.py`, `ground_truth_dataset.json`, `verified_citations_benchmark.json`, `decision_fixtures.json`, `DATASET_CARD.md` và bộ báo cáo minh bạch tại `benchmarks/reports/`).
+Bên cạnh việc kiểm thử tính đúng đắn của phần mềm (Software Verification), để chứng minh giá trị khoa học và độ chính xác của kiến trúc Neuro-Symbolic 4 tầng (Scientific Validation), nhóm thực hiện đã xây dựng một bộ khung đánh giá thực nghiệm chuẩn hóa tại thư mục `benchmarks/` (gồm `evaluate.py`, `ground_truth_dataset.json`, `verified_citations_benchmark.json`, `decision_fixtures.json`, `DATASET_CARD.md`, công cụ đánh giá tiếng Việt `benchmarks/scripts/evaluate_vn_benchmark.py` và bộ báo cáo minh bạch tại `benchmarks/reports/`).
 
-> **Ghi chú Minh bạch Khoa học (Transparency Audit):** Trong đợt rà soát phương pháp luận thực nghiệm vào tháng 10/2026, nhóm đã chủ động loại bỏ hoàn toàn kịch bản chấm điểm sơ khai ban đầu (vốn gán cứng chỉ số bóc tách và dựng đối tượng đầu vào giả định — hiện được lưu trữ đối chứng tại `benchmarks/reports/superseded_evaluation_report_v1.md`) và thiết kế lại toàn bộ hệ thống đánh giá tách biệt thành **3 chế độ thực thi độc lập (`Mode 1`, `Mode 2`, `Mode 3`)** trên 4 phân tập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST`). Mọi con số trình bày dưới đây đều được trích xuất nguyên bản 100% từ các tệp JSON/Markdown kết quả thực thi tự động (`e2e_summary.json`, `extraction_summary.json`, `decision_benchmark_report.md`).
+> **Ghi chú Minh bạch Khoa học (Transparency Audit):** Toàn bộ kịch bản đánh giá được thiết kế tách biệt thành **3 chế độ thực thi độc lập (`Mode 1`, `Mode 2`, `Mode 3`)** trên 4 phân tập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST`), kết hợp bổ sung **thực nghiệm gọi API trực tuyến thật (`Mode 3 Live API`)** trên 15 bài luận và **bộ đánh giá học thuật tiếng Việt/song ngữ (`VJOL_LOCAL`)**. Mọi con số trình bày dưới đây đều được trích xuất nguyên bản 100% từ các tệp JSON/Markdown kết quả thực thi tự động (`extraction_summary.json`, `decision_benchmark_report.md`, `e2e_summary.json`, `benchmarks/paper_eval/out/e2e_live_reports/e2e_summary.json` và `vn_benchmark_results.json`, tái chạy xác minh ngày 25/11/2026).
 
 ### 6.5.1 Thiết kế tập dữ liệu chuẩn (Ground Truth Dataset) và Chống rò rỉ dữ liệu
 
 Một thách thức lớn trong lĩnh vực phát hiện ảo giác trích dẫn là hiện chưa có bộ dữ liệu chuẩn công khai nào gán nhãn đồng thời cả 4 loại khuyết tật: (1) Trích dẫn bịa đặt hoàn toàn (`Fabricated`), (2) Trích dẫn bóng ma (`Forward Ghost`), (3) Trích dẫn sai lệch năm/tác giả (`Metadata Mismatch`), và (4) Trích dẫn sai ngữ cảnh/mâu thuẫn nội dung (`Cross-context / NLI Contradiction`).
 
-Do đó, nhóm nghiên cứu đã thiết kế và xây dựng bộ dữ liệu **Veri-Cite Benchmark Dataset** gồm hai thành phần bổ trợ lẫn nhau:
+Do đó, nhóm nghiên cứu đã thiết kế và xây dựng bộ dữ liệu **Veri-Cite Benchmark Dataset** gồm ba thành phần bổ trợ lẫn nhau:
 
-- **Kho tài liệu PDF toàn trình (`ground_truth_dataset.json` – 76 tài liệu PDF, 300 mẫu kiểm chứng):**
+- **Kho tài liệu PDF toàn trình (`ground_truth_dataset.json` – 79 tài liệu PDF, 300 mẫu kiểm chứng):**
   1. **40 bài tiểu luận khoa học có chú giải nhãn chi tiết (`Annotated Synthetic Essays` – 200 trích dẫn đánh giá nhãn End-to-End):** Được thiết kế có kiểm soát chặt chẽ (20 bài chuẩn IEEE và 20 bài chuẩn APA 7), mỗi bài chứa các trích dẫn hợp lệ đan xen các bẫy lỗi tinh vi thuộc đủ các nhóm lỗi học thuật.
-  2. **36 bài báo nghiên cứu thực tế từ arXiv (`Unannotated Real arXiv Papers`):** Thuộc các lĩnh vực Học máy, Xử lý ngôn ngữ tự nhiên và Kỹ thuật phần mềm (từ 8 đến 25 trang/bài, bố cục LaTeX 1 cột và 2 cột phức tạp). Để đảm bảo **tính trung thực khoa học tuyệt đối**, do 36 bài báo arXiv này không có nhãn Ground Truth thủ công cho từng mục trong danh mục hàng trăm tài liệu tham khảo của chúng, hệ thống chỉ sử dụng chúng để **kiểm thử sức chịu tải bố cục (Layout Stress-Test) và đo lường độ trễ thực thi (Latency)**, còn các chỉ số Precision/Recall đối chứng ở cấp danh mục của riêng nhóm 36 bài này được báo cáo trung thực là `N/A` (tuyệt đối không gán nhãn giả tạo).
+  2. **39 tài liệu PDF thực tế không gán nhãn toàn bộ (`Unannotated Real PDFs`):** Bao gồm **36 bài báo nghiên cứu arXiv** (8–25 trang, bố cục LaTeX 1 cột & 2 cột phức tạp), **2 mẫu tài liệu học thuật tiếng Việt / song ngữ** (`vn_essay_sample.pdf`, `vn_en_bilingual_sample.pdf`) và **1 tài liệu thực tế sinh viên** (`Phieu_test.pdf`). Để đảm bảo **tính trung thực khoa học tuyệt đối**, do 39 tệp này không có nhãn Ground Truth thủ công cho toàn bộ danh mục tài liệu tham khảo gốc của arXiv, trong bộ `evaluate.py` chúng chỉ được sử dụng để **kiểm thử sức chịu tải bố cục (Layout Stress-Test) và đo lường độ trễ thực thi (Latency)**, còn các chỉ số Precision/Recall đối chứng của riêng nhóm này được báo cáo trung thực là `N/A`.
 - **Kho mẫu trích dẫn cốt lõi đã xác minh chéo (`verified_citations_benchmark.json` – 110 mẫu cốt lõi + 40 mẫu trong `annotation_review_queue.json`) và Bộ mẫu quyết định cố định (`decision_fixtures.json` – 85 mẫu chuẩn):** Phục vụ kiểm định nguồn gốc dữ liệu (*Provenance Verification*), tinh chỉnh ngưỡng tương đồng và đánh giá cô lập Tầng 4.
+- **Tập đối chuẩn Tiếng Việt & Song ngữ (`benchmarks/vn_benchmark_ground_truth.json` – 2 PDF, 12 trích dẫn gán nhãn + 4 lỗi cấu trúc Ghost/Orphan):** Đánh giá riêng hiệu quả định tuyến `VJOL_LOCAL`, truy vấn FTS5 trên `vn_index.db`, lọc tiêu đề nhóm phụ tiếng Việt và xuất báo cáo PDF UTF-8.
 
 Đặc biệt, để ngăn chặn triệt để hiện tượng **Rò rỉ dữ liệu giữa các tập huấn luyện/tinh chỉnh và tập kiểm thử (Data Leakage)** — tức trường hợp cùng một bài báo gốc hoặc cùng một tiêu đề biến thể xuất hiện ở cả tập tinh chỉnh ngưỡng (`Train`/`Dev`) lẫn tập kiểm thử cuối cùng (`Frozen Test`) — nhóm đã cài đặt **Thuật toán Gom cụm Liên thông Hợp – Tìm (Disjoint-Set / Union-Find Grouping Algorithm)** trước khi phân chia dữ liệu (xem **Hình 6.2**):
 
@@ -3700,15 +3671,16 @@ Cấu trúc thống kê của tập dữ liệu Benchmark được trình bày t
 
 **Bảng 6.2: Thống kê cấu trúc và phân phối mẫu của tập dữ liệu Benchmark Veri-Cite**
 
-| Hạng mục dữ liệu Benchmark                                               |    Số lượng / Giá trị    |  Tỷ lệ (%)  | Mục đích sử dụng & Phân bổ thực nghiệm                                                                                                |
-| :--------------------------------------------------------------------------- | :---------------------------: | :------------: | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tổng số tài liệu PDF trong kho Benchmark (`ALL`)**             |        `76 tệp PDF`        |     100.0%     | Gồm **40 bài luận có nhãn Ground Truth chi tiết** + **36 bài báo arXiv thực tế** (kiểm thử layout & độ trễ).        |
-| **Phân bổ mẫu toàn trình (`300 Verified Benchmark Citations`)** |    `300 mẫu (11 Cụm)`    |     100.0%     | `Train`: 210 mẫu (6 cụm, 40 files) \| `Dev`: 45 mẫu (3 cụm, 8 files) \| `Frozen Test`: 45 mẫu (2 cụm, 8 files).                    |
-| **Phân chia mẫu cốt lõi (`Core Verified Split`)**                |    `110 mẫu (11 Cụm)`    |     100.0%     | `Train`: 78 mẫu (70.91%) \| `Dev`: 16 mẫu (14.55%) \| `Frozen Test`: 16 mẫu (14.55%) (+ 40 mẫu hàng đợi rà soát).               |
-| **Mẫu đánh giá Bóc tách Tầng 1 (`Mode 1`)**                   |        `76 tệp PDF`        |     100.0%     | Tính Precision/Recall/F1 động trên **40 bài luận có nhãn (200 trích dẫn)**; đo Latency trên toàn bộ **76 tệp PDF**. |
-| **Mẫu đánh giá Luật quyết định Tầng 4 (`Mode 2`)**          | `85 mẫu chuẩn (Fixtures)` |     100.0%     | Gồm 15 `VERIFIED`, 35 `SUSPICIOUS`, 30 `HALLUCINATED`, 5 `UNVERIFIABLE` (`Train`: 63, `Dev`: 12, `Test`: 10).                   |
-| **Mẫu chấm điểm nhãn Toàn trình (`Mode 3 Labeled`)**          |      `200 trích dẫn`      |     100.0%     | Gồm 40 `VERIFIED`, 80 `SUSPICIOUS`, 80 `HALLUCINATED` (`Train`: 140, `Dev`: 30, `Frozen Test`: 30).                               |
-| **Số lượng mẫu rò rỉ giữa các tập (`Leakage`)**             |     **`0 mẫu`**     | **0.0%** | Đảm bảo tính khách quan khoa học tuyệt đối (`Group Overlap = 0` kiểm chứng bởi `TS-16`).                                       |
+| Hạng mục dữ liệu Benchmark | Số lượng / Giá trị | Tỷ lệ (%) | Mục đích sử dụng & Phân bổ thực nghiệm |
+| :--- | :---: | :---: | :--- |
+| **Tổng số tài liệu PDF trong kho Benchmark (`ALL`)** | `79 tệp PDF` | 100.0% | Gồm **40 bài luận có nhãn Ground Truth chi tiết** + **39 tệp PDF thực tế** (36 bài arXiv, 2 mẫu VN/song ngữ, 1 tệp thực tế). |
+| **Phân bổ mẫu toàn trình (`300 Verified Benchmark Citations`)** | `300 mẫu (11 Cụm)` | 100.0% | `Train`: 210 mẫu (6 cụm, 40 files) \| `Dev`: 45 mẫu (3 cụm, 8 files) \| `Frozen Test`: 45 mẫu (2 cụm, 8 files). |
+| **Phân chia mẫu cốt lõi (`Core Verified Split`)** | `110 mẫu (11 Cụm)` | 100.0% | `Train`: 78 mẫu (70.91%) \| `Dev`: 16 mẫu (14.55%) \| `Frozen Test`: 16 mẫu (14.55%) (+ 40 mẫu hàng đợi rà soát). |
+| **Mẫu đánh giá Bóc tách Tầng 1 (`Mode 1`)** | `79 tệp PDF` | 100.0% | Tính Precision/Recall/F1 động trên **40 bài luận có nhãn (200 trích dẫn)**; đo Latency trên toàn bộ **79 tệp PDF**. |
+| **Mẫu đánh giá Luật quyết định Tầng 4 (`Mode 2`)** | `85 mẫu chuẩn (Fixtures)` | 100.0% | Gồm 15 `VERIFIED`, 35 `SUSPICIOUS`, 30 `HALLUCINATED`, 5 `UNVERIFIABLE` (`Train`: 63, `Dev`: 12, `Test`: 10). |
+| **Mẫu chấm điểm nhãn Toàn trình (`Mode 3 Replay` & `Live`)** | `200` *(Replay)* / `75` *(Live)* | 100.0% | Replay: 40 `VERIFIED`, 80 `SUSPICIOUS`, 80 `HALLUCINATED` (`Train`: 140, `Dev`: 30, `Test`: 30); Live API thật: 15 bài / 75 trích dẫn. |
+| **Tập kiểm chứng Tiếng Việt & Song ngữ (`VJOL_LOCAL`)** | `2 PDF / 12 trích dẫn` | 100.0% | Đánh giá định tuyến tiếng Việt, truy vấn FTS5 trên `vn_index.db`, bắt Ghost/Orphan (`2/2`) và xuất PDF UTF-8. |
+| **Số lượng mẫu rò rỉ giữa các tập (`Leakage`)** | **`0 mẫu`** | **0.0%** | Đảm bảo tính khách quan khoa học tuyệt đối (`Group Overlap = 0` kiểm chứng bởi `TS-16`). |
 
 Hệ thống đánh giá `benchmarks/evaluate.py` được thực thi trên 3 chế độ độc lập (**Mode 1**, **Mode 2** và **Mode 3**) với các độ đo chuẩn quốc tế: **Precision ($P$)**, **Recall ($R$)**, **F1-Score ($F_1$)**, **Macro F1** và **Độ trễ xử lý (Latency – ms)**:
 
@@ -3720,22 +3692,22 @@ $$
 
 ### 6.5.2 Kết quả đánh giá Chế độ 1: Hiệu năng Bóc tách và Ánh xạ Tầng 1
 
-Chế độ 1 (**Mode 1 – Tier 1 Extraction Benchmark**) đánh giá khả năng bóc tách văn bản PDF và phân tích cú pháp biểu thức chính quy của Tầng 1. Các chỉ số Precision, Recall và F1-Score được tính toán động trên toàn bộ **40 bài luận có nhãn chuẩn** (20 bài chuẩn IEEE + 20 bài chuẩn APA 7), trong khi thời gian xử lý được đo trên toàn bộ **76 tệp PDF** (gồm cả 36 bài báo arXiv nhiều trang). Kết quả thực nghiệm trích xuất từ `benchmarks/reports/extraction_benchmark_report.md` và `extraction_summary.json` được trình bày tại **Bảng 6.3**.
+Chế độ 1 (**Mode 1 – Tier 1 Extraction Benchmark**) đánh giá khả năng bóc tách văn bản PDF và phân tích cú pháp biểu thức chính quy của Tầng 1. Các chỉ số Precision, Recall và F1-Score được tính toán động trên toàn bộ **40 bài luận có nhãn chuẩn** (20 bài chuẩn IEEE + 20 bài chuẩn APA 7), trong khi thời gian xử lý được đo trên toàn bộ **79 tệp PDF** (gồm cả 39 tài liệu thực tế nhiều trang). Kết quả thực nghiệm trích xuất từ `benchmarks/reports/extraction_benchmark_report.md` và `extraction_summary.json` (chạy ngày 25/11/2026) được trình bày tại **Bảng 6.3**.
 
 **Bảng 6.3: Kết quả thực nghiệm Chế độ 1 – Hiệu năng bóc tách và ánh xạ Tầng 1 (`extraction_summary.json`)**
 
-| Hạng mục đánh giá tại Tầng 1 (Parser & Mapper)                                     |  Precision (%)  |    Recall (%)    |   F1-Score (%)   | Thời gian trung bình / Tệp (ms) | Tỷ trọng thời gian Tầng 1 (%) |
-| :---------------------------------------------------------------------------------------- | :--------------: | :--------------: | :--------------: | :--------------------------------: | :-------------------------------: |
-| **1. Bóc tách văn bản thô từ PDF (`PyMuPDF Extractor`)**                    |        —        |        —        |        —        |            `32.53 ms`            |              86.93%              |
-| **2. Phân tích Danh mục Tài liệu tham khảo (`ReferenceListParser`)**        | **100.0%** | **100.0%** | **100.0%** |            `3.17 ms`            |               8.47%               |
-| **3. Bóc tách Trích dẫn trong thân bài (`InTextParser`)**                   | **100.0%** | **100.0%** | **100.0%** |            `0.93 ms`            |               2.49%               |
-| **4. Ánh xạ Song phương & Phát hiện `Ghost Citation` (`CitationMapper`)** | **100.0%** | **100.0%** | **100.0%** |            `0.80 ms`            |               2.14%               |
-| **TỔNG HỢP TOÀN TẦNG 1 (40 bài có nhãn / 76 tệp PDF đo độ trễ)**        | **100.0%** | **100.0%** | **100.0%** |   **`37.42 ms / tệp`**   |         **100.0%**         |
+| Hạng mục đánh giá tại Tầng 1 (Parser & Mapper) | Precision (%) | Recall (%) | F1-Score (%) | Thời gian trung bình / Tệp (ms) | Tỷ trọng thời gian Tầng 1 (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **1. Bóc tách văn bản thô từ PDF (`PyMuPDF Extractor`)** | — | — | — | `28.79 ms` | 73.0% |
+| **2. Phân tích Danh mục Tài liệu tham khảo (`ReferenceListParser`)** | **100.0%** | **100.0%** | **100.0%** | `3.32 ms` | 8.4% |
+| **3. Bóc tách Trích dẫn trong thân bài (`InTextParser`)** | **100.0%** | **100.0%** | **100.0%** | `1.34 ms` | 3.4% |
+| **4. Ánh xạ Song phương & Phát hiện `Ghost Citation` (`CitationMapper`)** | **100.0%** | **100.0%** | **100.0%** | `5.99 ms` | 15.2% |
+| **TỔNG HỢP TOÀN TẦNG 1 (40 bài có nhãn / 79 tệp PDF đo độ trễ)** | **100.0%** | **100.0%** | **100.0%** | **`39.45 ms / tệp`** | **100.0%** |
 
 **Nhận xét kết quả Chế độ 1:**
 
 - Mô-đun Tầng 1 đạt điểm tuyệt đối **F1-Score = 100.0%** trên cả hai chuẩn trích dẫn **IEEE** (20 bài luận) và **APA 7** (20 bài luận) ở tất cả các phân tập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST`), phát hiện chính xác 100% các trích dẫn bóng ma (`Ghost F1 = 100.0%`) và khắc phục hoàn toàn sự cố gãy dòng từng khiến Recall ở mốc giữa kỳ chỉ đạt 50.0%.
-- Tốc độ xử lý trung bình của toàn bộ Tầng 1 trên 76 tệp PDF chỉ mất **37.42 mili-giây cho mỗi tệp PDF** (Trung vị `Median = 8.95 ms`, Phân vị 95 `P95 = 132.16 ms`, `Min = 2.04 ms`, `Max = 180.58 ms` đối với bài khảo sát arXiv dài 25 trang), trong đó khâu đọc tệp nhị phân PDF bằng `PyMuPDF` chiếm `32.53 ms` (86.93%), còn các thuật toán Regex và ánh xạ đồ thị hai phía trong bộ nhớ tốn chưa tới `5 ms`.
+- Tốc độ xử lý trung bình của toàn bộ Tầng 1 trên 79 tệp PDF chỉ mất **39.45 mili-giây cho mỗi tệp PDF** (Trung vị `Median = 7.01 ms`, Phân vị 95 `P95 = 158.58 ms`, `Min = 2.16 ms`, `Max = 298.86 ms` đối với bài khảo sát arXiv dài hàng trăm tài liệu tham khảo), trong đó khâu đọc tệp nhị phân PDF bằng `PyMuPDF` chiếm `28.79 ms` (73.0%), còn các thuật toán Regex và ánh xạ hai phía trong bộ nhớ tốn trung bình `10.65 ms`.
 
 ---
 
@@ -3745,96 +3717,100 @@ Chế độ 2 (**Mode 2 – Tier 4 Decision Engine Benchmark**) kiểm định t
 
 **Bảng 6.4: Kết quả thực nghiệm Chế độ 2 – Độ chính xác và Ma trận nhầm lẫn của Tầng 4 trên 85 mẫu chuẩn**
 
-| Nhãn thực tế (Ground Truth) \ Nhãn dự đoán     |                                         Dự đoán: `VERIFIED`                                         | Dự đoán: `SUSPICIOUS` | Dự đoán: `HALLUCINATED` | Dự đoán: `UNVERIFIABLE` | Precision (%) | Recall (%) |   F1-Score (%)   |
-| :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------: | :------------------------: | :--------------------------: | :--------------------------: | :-----------: | :--------: | :--------------: |
-| **Thực tế: `VERIFIED` (15 mẫu)**           |                                             **`15`**                                             |           `0`           |            `0`            |            `0`            |    100.0%    |   100.0%   | **100.0%** |
-| **Thực tế: `SUSPICIOUS` (35 mẫu)**         |                                                  `0`                                                  |      **`35`**      |            `0`            |            `0`            |    100.0%    |   100.0%   | **100.0%** |
-| **Thực tế: `HALLUCINATED` (30 mẫu)**       |                                                  `0`                                                  |           `0`           |       **`30`**       |            `0`            |    100.0%    |   100.0%   | **100.0%** |
-| **Thực tế: `UNVERIFIABLE` (5 mẫu)**        |                                                  `0`                                                  |           `0`           |            `0`            |       **`5`**       |    100.0%    |   100.0%   | **100.0%** |
-| **CHỈ SỐ TỔNG HỢP CHẾ ĐỘ 2 (`85/85`)** | \multicolumn{4}{c}{\textbf{Overall Accuracy = 100.0% \| Macro F1 = 100.0% \| Binary Defect F1 = 100.0%}} |      **100.0%**      |       **100.0%**       |     **`100.0%`**     |              |            |                  |
+| Nhãn thực tế (Ground Truth) \ Nhãn dự đoán | Dự đoán: `VERIFIED` | Dự đoán: `SUSPICIOUS` | Dự đoán: `HALLUCINATED` | Dự đoán: `UNVERIFIABLE` | Precision (%) | Recall (%) | F1-Score (%) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Thực tế: `VERIFIED` (15 mẫu)** | **`15`** | `0` | `0` | `0` | 100.0% | 100.0% | **100.0%** |
+| **Thực tế: `SUSPICIOUS` (35 mẫu)** | `0` | **`35`** | `0` | `0` | 100.0% | 100.0% | **100.0%** |
+| **Thực tế: `HALLUCINATED` (30 mẫu)** | `0` | `0` | **`30`** | `0` | 100.0% | 100.0% | **100.0%** |
+| **Thực tế: `UNVERIFIABLE` (5 mẫu)** | `0` | `0` | `0` | **`5`** | 100.0% | 100.0% | **100.0%** |
+| **TỔNG HỢP CHẾ ĐỘ 2 (`85/85` fixtures)** | **Acc = `100.0%`** | **Macro F1 = `100.0%`** | **Defect F1 = `100.0%`** | **Latency = `0.01 ms`** | **100.0%** | **100.0%** | **`100.0%`** |
 
 **Nhận xét kết quả Chế độ 2:**
 
-- Ma trận nhầm lẫn (Confusion Matrix) đạt cấu trúc đường chéo hoàn hảo (`15/15`, `35/35`, `30/30`, `5/5`) trên toàn tập `ALL` (85 fixtures) cũng như trên từng phân tập `TRAIN` (63 fixtures), `DEV` (12 fixtures) và `FROZEN TEST` (10 fixtures). Điều này khẳng định thứ tự ưu tiên của 8 luật biểu tượng (`RULE_02_GHOST_FORWARD` $\to \dots \to$ `RULE_07_VERIFIED`) hoàn toàn nhất quán, phân tách rạch ròi giữa lỗi ảo giác bịa đặt (Type 1: `15/15`), lỗi sai lệch siêu dữ liệu (Type 2: `15/15`), lỗi sai ngữ cảnh (Type 3: `15/15`), lỗi trích dẫn ma / mồ côi (Type 4: `20/20`), nguồn hợp lệ (`15/15`) và nguồn web không khả kiểm (`5/5`).
-- Thời gian suy diễn trung bình của Tầng 4 chỉ mất **0.004 mili-giây / quyết định** (tổng thời gian chạy 85 fixtures là `0.36 ms`), chứng minh tầng suy diễn biểu tượng hầu như không gây thêm bất kỳ độ trễ nào cho hệ thống.
+- Ma trận nhầm lẫn (Confusion Matrix) đạt cấu trúc đường chéo hoàn hảo (`15/15`, `35/35`, `30/30`, `5/5`) trên toàn tập `ALL` (85 fixtures) cũng như trên từng phân tập `TRAIN` (63 fixtures), `DEV` (12 fixtures) và `FROZEN TEST` (10 fixtures). Điều này khẳng định thứ tự ưu tiên của 8 luật biểu tượng (`RULE_02_GHOST_FORWARD` $\to \dots \to$ `RULE_07_VERIFIED`) hoàn toàn nhất quán, phân tách rạch ròi giữa lỗi ảo giác bịa đặt (Type 1: `15/15`), lỗi sai lệch siêu dữ liệu (Type 2: `15/15`), lỗi sai ngữ cảnh (Type 3: `15/15`), lỗi trích dẫn ma (Type 4: `15/15`), nguồn hợp lệ (`15/15`) và nguồn không khả kiểm (`5/5`).
+- Thời gian suy diễn trung bình của Tầng 4 chỉ ở mức **`0.01 mili-giây / quyết định`**, chứng minh tầng suy diễn biểu tượng hầu như không gây thêm độ trễ đáng kể nào cho hệ thống.
 
 ---
 
-### 6.5.4 Kết quả đánh giá Chế độ 3: Hiệu năng Toàn trình (End-to-End Pipeline)
+### 6.5.4 Kết quả đánh giá Chế độ 3: Hiệu năng Toàn trình (Offline Replay, Live External API & Tiếng Việt `VJOL_LOCAL`)
 
-Chế độ 3 (**Mode 3 – End-to-End Pipeline Benchmark**) là bài kiểm tra khắc nghiệt và sát thực tế nhất: hệ thống nhận trực tiếp các tệp PDF đầu vào và chạy xuyên suốt qua cả 4 tầng xử lý liên thông:
+Chế độ 3 (**Mode 3 – End-to-End Pipeline Benchmark**) đánh giá hệ thống trên luồng khép kín từ tệp PDF đầu vào qua cả 4 tầng xử lý liên thông: (1) Bóc tách PDF thực tế bằng `PyMuPDF` và Regex; (2) Xác thực siêu dữ liệu Tầng 2; (3) Nhúng ngữ nghĩa **Sentence-BERT** và suy diễn **Cross-Encoder NLI** thực tế trên CPU; và (4) Tổng hợp phán quyết qua 8 luật biểu tượng Tầng 4. Để vừa đảm bảo tính tái lập 100% (*Deterministic Reproducibility*) vừa phản ánh trung thực điều kiện mạng thực tế, nhóm báo cáo đầy đủ **3 kịch bản thực nghiệm bổ trợ nhau**:
 
-- **Tầng 1:** Bóc tách văn bản PDF thực tế bằng `PyMuPDF` và phân tích Regex.
-- **Tầng 2:** Tra cứu xác thực siêu dữ liệu ở chế độ **`e2e_replay` (`OFFLINE REPLAY / FIXTURE BENCHMARK – Simulated Cache`)** sử dụng các bản ghi phản hồi API đã ghi nhận thực tế nhằm đảm bảo tính tái lập 100% (Deterministic Reproducibility), không bị nhiễu bởi biến động đường truyền mạng hoặc giới hạn Rate-Limit khi chạy hàng loạt.
-- **Tầng 3:** Nhúng câu bằng mô hình **Sentence-BERT** (`all-MiniLM-L6-v2` / `paraphrase-multilingual-MiniLM-L12-v2`) và suy diễn **Cross-Encoder NLI** (`nli-MiniLM2-L6-H768`) thực tế trên CPU.
-- **Tầng 4:** Đưa ra nhãn phán quyết cuối cùng cho toàn bộ **200 trích dẫn có nhãn Ground Truth** (thuộc 40 bài tiểu luận tổng hợp) và đo độ trễ trên toàn bộ **76 tệp PDF**.
+1. **Kịch bản 3A – Toàn trình Tái lập Ngoại tuyến (`e2e_replay`, 79 PDFs / 200 trích dẫn có nhãn):** Sử dụng bản ghi phản hồi API đã thu nhận sẵn để loại trừ biến động mạng và đo chuẩn xác hiệu năng kết hợp của Tầng 1 + Tầng 3 + Tầng 4 trên cả 4 phân tập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST` — tái chạy xác minh ngày 25/11/2026 tại `benchmarks/reports/e2e_summary.json`).
+2. **Kịch bản 3B – Toàn trình Gọi API Học thuật Trực tuyến (`e2e_live`, 15 bài luận / 75 trích dẫn):** Truy vấn mạng trực tiếp tới các cổng API quốc tế (CrossRef, OpenAlex, DOAJ, CORE, Semantic Scholar) không qua replay (`benchmarks/paper_eval/out/e2e_live_reports/e2e_summary.json` và `vericite_live_types.json`).
+3. **Kịch bản 3C – Toàn trình Học thuật Tiếng Việt & Song ngữ (`vn_benchmark`, 2 PDF / 12 trích dẫn có nhãn + 4 lỗi Ghost/Orphan):** Đánh giá định tuyến `VJOL_LOCAL`, tốc độ truy vấn FTS5 trên `vn_index.db`, bóc tách dấu tiếng Việt và xuất báo cáo PDF UTF-8 (`benchmarks/reports/vn_benchmark_results.json`).
 
-Kết quả thực nghiệm trích xuất chính xác từ `benchmarks/reports/e2e_benchmark_report.md` và `benchmarks/reports/e2e_summary.json` (cùng các phân tập `train/e2e_summary.json`, `dev/e2e_summary.json`, `test/e2e_summary.json`) được trình bày chi tiết tại **Bảng 6.5a**, **Bảng 6.5b** và **Bảng 6.5c**.
+**Bảng 6.5a: Kết quả thực nghiệm Kịch bản 3A – Hiệu năng toàn trình và phân rã độ trễ trên tập `ALL` (`e2e_replay`, `e2e_summary.json`)**
 
-**Bảng 6.5a: Kết quả thực nghiệm Chế độ 3 – Hiệu năng phân loại toàn trình (End-to-End Classification) và phân rã độ trễ trên tập `ALL` (`e2e_summary.json`)**
+| Chỉ số đánh giá Toàn trình (End-to-End Metrics – Split `ALL`, `e2e_replay`) | Giá trị đạt được | Phân tích chi tiết theo Nhóm trạng thái / Tầng xử lý (`200 trích dẫn / 79 tệp PDF`) |
+| :--- | :---: | :--- |
+| **1. Độ chính xác tổng thể (`Overall Multi-Class Accuracy`)** | **`100.0%`** | Phân loại chính xác **200 / 200** trích dẫn qua cả 4 tầng xử lý liên thông. |
+| **2. Điểm F1 Trung bình Đa lớp (`Multi-Class Macro F1`)** | **`100.0%`** | `Macro Precision = 100.0%`, `Macro Recall = 100.0%`, `Weighted F1 = 100.0%`. |
+| **3. Điểm F1 Phát hiện Khuyết tật Nhị phân (`Binary Defect F1`)** | **`100.0%`** | Phát hiện trích dẫn lỗi (`Defect` vs. `Valid`): **Accuracy = `100.0%`**, **Precision = `100.0%`** (160/160), **Recall = `100.0%`** (160/160). |
+| — *Chi tiết Lớp `HALLUCINATED` (Support = 80 mẫu)* | **F1 = `100.0%`** | `Precision = 100.0%` (80/80), `Recall = 100.0%` (80/80) — Bắt đủ 100% nguồn bịa đặt và trích dẫn bóng ma. |
+| — *Chi tiết Lớp `SUSPICIOUS` (Support = 80 mẫu)* | **F1 = `100.0%`** | `Precision = 100.0%` (80/80), `Recall = 100.0%` (80/80) — Bắt đủ 100% ca lệch siêu dữ liệu và sai ngữ cảnh. |
+| — *Chi tiết Lớp `VERIFIED` (Support = 40 mẫu)* | **F1 = `100.0%`** | `Precision = 100.0%` (40/40), `Recall = 100.0%` (40/40) — Không có báo động giả (*0 False Positives*). |
+| — *Chi tiết Lớp `UNVERIFIABLE` (Support = 0 trong 40 bài luận)* | `N/A` *(Mode 2: 100%)* | Trong 40 bài luận E2E không chứa mẫu URL thuần túy (`Support = 0`); lớp này đã được kiểm định ở Mode 2 đạt `100.0%` (5/5). |
+| **4. Thời gian xử lý Toàn trình Trung bình (`Mean E2E Latency`)** | **`336.37 ms / tệp`** | Đo trên 79 tệp PDF ở chế độ `e2e_replay`: Trung vị (`Median`) = **`144.57 ms`** \| Phân vị 95 (`P95`) = **`332.31 ms`**. |
+| — *Phân rã độ trễ Tầng 1 (`Parser & Mapper`)* | `50.15 ms` (`14.9%`) | Bóc tách PDF bằng PyMuPDF và chạy Regex ánh xạ cấu trúc trên 79 tệp PDF. |
+| — *Phân rã độ trễ Tầng 2 (`Validator – Replay / Cache`)* | `10.35 ms` (`3.1%`) | Tra cứu siêu dữ liệu qua bản ghi `e2e_replay` / bộ nhớ đệm SQLite `api_cache.db`. |
+| — *Phân rã độ trễ Tầng 3 (`Sentence-BERT & NLI`)* | `274.54 ms` (`81.6%`) | Chiếm tỷ trọng lớn nhất do nạp mô hình Cold-Start ở tệp đầu tiên (`15,919 ms`) và suy luận Transformer trên CPU. |
+| — *Phân rã độ trễ Tầng 4 (`Rule Engine & XAI`)* | `1.33 ms` (`0.4%`) | Áp dụng 8 luật ưu tiên, tính điểm `ScoreCalculator` và sinh giải thích XAI. |
 
-| Chỉ số đánh giá Toàn trình (End-to-End Metrics – Split `ALL`)           |    Giá trị đạt được    | Phân tích chi tiết theo Nhóm trạng thái / Tầng xử lý (`200 trích dẫn / 76 tệp PDF`)                                                                            |
-| :-------------------------------------------------------------------------------- | :----------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Độ chính xác tổng thể (`Overall Multi-Class Accuracy`)**       |      **`96.5%`**      | Phân loại chính xác **193 / 200** trích dẫn qua cả 4 tầng xử lý liên thông.                                                                                |
-| **2. Điểm F1 Trung bình Đa lớp (`Multi-Class Macro F1`)**            |      **`95.4%`**      | `Macro Precision = 97.3%`, `Macro Recall = 94.2%`, `Weighted F1 = 96.4%`.                                                                                              |
-| **3. Điểm F1 Phát hiện Khuyết tật Nhị phân (`Binary Defect F1`)** |      **`97.9%`**      | Phát hiện trích dẫn lỗi (`Defect` vs. `Valid`): **Accuracy = `96.5%`**, **Precision = `95.8%`** (160/167), **Recall = `100.0%`** (160/160). |
-| — *Chi tiết Lớp `HALLUCINATED` (Support = 80 mẫu)*                        |   **F1 = `100.0%`**   | `Precision = 100.0%` (80/80), `Recall = 100.0%` (80/80) — Không bỏ sót bất kỳ trích dẫn bịa đặt hay Ghost nào.                                               |
-| — *Chi tiết Lớp `SUSPICIOUS` (Support = 80 mẫu)*                          |    **F1 = `95.8%`**    | `Precision = 92.0%` (80/87), `Recall = 100.0%` (80/80) — Phát hiện đủ 100% các ca lệch năm và lệch ngữ cảnh.                                                 |
-| — *Chi tiết Lớp `VERIFIED` (Support = 40 mẫu)*                            |    **F1 = `90.4%`**    | `Precision = 100.0%` (33/33 — 0 báo động giả sang hợp lệ), `Recall = 82.5%` (33/40 — 7 mẫu bị gắn cờ thận trọng sang `SUSPICIOUS`).                      |
-| — *Chi tiết Lớp `UNVERIFIABLE` (Support = 0 trong 40 bài luận)*          |   `N/A` *(Mode 2: 100%)*   | Trong 40 bài luận E2E không chứa mẫu URL thuần túy (`Support = 0`); lớp này đã được kiểm định ở Mode 2 đạt `100.0%` (5/5).                           |
-| **4. Thời gian xử lý Toàn trình Trung bình (`Mean E2E Latency`)**   | **`229.36 ms / tệp`** | Đo trên 76 tệp PDF ở chế độ `e2e_replay`: Trung vị (`Median`) = **`63.37 ms`** \| Phân vị 95 (`P95`) = **`159.02 ms`**.                      |
-| — *Phân rã độ trễ Tầng 1 (`Parser & Mapper`)*                          |    `32.19 ms` (`14.0%`)    | Bóc tách PDF bằng PyMuPDF và chạy Regex ánh xạ cấu trúc trên 76 tệp PDF.                                                                                          |
-| — *Phân rã độ trễ Tầng 2 (`Validator – Replay / Cache`)*              |     `4.68 ms` (`2.0%`)     | Tra cứu siêu dữ liệu qua bản ghi `e2e_replay` / bộ nhớ đệm SQLite `api_cache.db`.                                                                               |
-| — *Phân rã độ trễ Tầng 3 (`Sentence-BERT & NLI`)*                      |   `191.65 ms` (`83.6%`)   | Chiếm tỷ trọng lớn nhất do nạp mô hình Cold-Start ở tệp đầu tiên (`12,247 ms`) và suy luận Transformer trên CPU.                                           |
-| — *Phân rã độ trễ Tầng 4 (`Rule Engine & XAI`)*                        |     `0.84 ms` (`0.4%`)     | Áp dụng 8 luật ưu tiên, tính điểm `ScoreCalculator` và sinh giải thích XAI.                                                                                     |
+**Bảng 6.5b: Ma trận nhầm lẫn Toàn trình (`e2e_replay`) trên 200 trích dẫn có nhãn (`benchmarks/reports/e2e_benchmark_report.md`)**
 
-**Bảng 6.5b: Ma trận nhầm lẫn Toàn trình (End-to-End Confusion Matrix) trên 200 trích dẫn có nhãn (`benchmarks/reports/e2e_benchmark_report.md`)**
+| Nhãn thực tế (Ground Truth) \ Nhãn dự đoán E2E | Dự đoán: `VERIFIED` | Dự đoán: `SUSPICIOUS` | Dự đoán: `HALLUCINATED` | Dự đoán: `UNVERIFIABLE` | Tổng mẫu thực tế (`Support`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Thực tế: `VERIFIED` (Hợp lệ)** | **`40` (100.0%)** | `0` (0.0%) | `0` (0.0%) | `0` (0.0%) | **40** |
+| **Thực tế: `SUSPICIOUS` (Nghi vấn / Sai lệch)** | `0` (0.0%) | **`80` (100.0%)** | `0` (0.0%) | `0` (0.0%) | **80** |
+| **Thực tế: `HALLUCINATED` (Bịa đặt / Ghost)** | `0` (0.0%) | `0` (0.0%) | **`80` (100.0%)** | `0` (0.0%) | **80** |
+| **Thực tế: `UNVERIFIABLE` (Không khả kiểm)** | `0` | `0` | `0` | `0` | **0** |
 
-| Nhãn thực tế (Ground Truth) \ Nhãn dự đoán E2E       | Dự đoán: `VERIFIED` | Dự đoán: `SUSPICIOUS` | Dự đoán: `HALLUCINATED` | Dự đoán: `UNVERIFIABLE` | Tổng mẫu thực tế (`Support`) |
-| :---------------------------------------------------------- | :----------------------: | :------------------------: | :--------------------------: | :--------------------------: | :--------------------------------: |
-| **Thực tế: `VERIFIED` (Hợp lệ)**                | **`33` (82.5%)** |       `7` (17.5%)       |         `0` (0.0%)         |         `0` (0.0%)         |            **40**            |
-| **Thực tế: `SUSPICIOUS` (Nghi vấn / Sai lệch)** |       `0` (0.0%)       | **`80` (100.0%)** |         `0` (0.0%)         |         `0` (0.0%)         |            **80**            |
-| **Thực tế: `HALLUCINATED` (Bịa đặt / Ghost)**  |       `0` (0.0%)       |        `0` (0.0%)        |  **`80` (100.0%)**  |         `0` (0.0%)         |            **80**            |
-| **Thực tế: `UNVERIFIABLE` (Không khả kiểm)**   |          `0`          |           `0`           |            `0`            |            `0`            |            **0**            |
+**Bảng 6.5c: Đối sánh kết quả thực nghiệm Kịch bản 3A trên 4 phân tập độc lập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST`)**
 
-**Bảng 6.5c: Đối sánh kết quả thực nghiệm Chế độ 3 trên 4 phân tập độc lập (`ALL`, `TRAIN`, `DEV`, `FROZEN TEST`)**
+| Phân tập Đánh giá (`Benchmark Split`) | Số tệp PDF (`Synthetic + Real`) | Số trích dẫn chấm điểm E2E | Overall Accuracy (%) | Multi-Class Macro F1 (%) | Binary Defect Recall (%) | Binary Defect Precision (%) | Binary Defect F1 (%) | Median E2E Latency (ms) | Mean E2E Latency (ms)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1. Tập `TRAIN` (6 cụm thực thể)** | `40 tệp` *(28 + 12)* | `140 trích dẫn` | **100.0%** *(140/140)* | **100.0%** | **100.0%** | 100.0% | **100.0%** | `120.70 ms` | `374.71 ms` |
+| **2. Tập `DEV` (3 cụm thực thể)** | `8 tệp` *(6 + 2)* | `30 trích dẫn` | **100.0%** *(30/30)* | **100.0%** | **100.0%** | 100.0% | **100.0%** | `121.75 ms` | `1296.93 ms` |
+| **3. Tập `FROZEN TEST` (2 cụm đóng băng)** | `8 tệp` *(6 + 2)* | `30 trích dẫn` | **100.0%** *(30/30)* | **100.0%** | **100.0%** | 100.0% | **100.0%** | `157.39 ms` | `1542.83 ms` |
+| **4. Toàn bộ Tập `ALL` (11 cụm thực thể)** | **`79 tệp` *(40 + 39)*** | **`200 trích dẫn`** | **`100.0%` *(200/200)*** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`144.57 ms`** | **`336.37 ms`** |
 
-| Phân tập Đánh giá (`Benchmark Split`)             | Số tệp PDF (`Synthetic + arXiv`) | Số trích dẫn chấm điểm E2E |       Overall Accuracy (%)       | Multi-Class Macro F1 (%) | Binary Defect Recall (%) | Binary Defect Precision (%) | Binary Defect F1 (%) | Median E2E Latency (ms) | Mean E2E Latency (ms)* |
-| :------------------------------------------------------- | :----------------------------------: | :------------------------------: | :-------------------------------: | :----------------------: | :----------------------: | :-------------------------: | :------------------: | :---------------------: | :---------------------: |
-| **1. Tập `TRAIN` (6 cụm thực thể)**          |      `40 tệp` *(28 + 12)*      |       `140 trích dẫn`       |   **97.1%** *(136/140)*   |     **96.3%**     |     **100.0%**     |            96.6%            |   **98.3%**   |      `86.82 ms`      |      `518.82 ms`      |
-| **2. Tập `DEV` (3 cụm thực thể)**            |        `8 tệp` *(6 + 2)*        |        `30 trích dẫn`        |    **96.7%** *(29/30)*    |     **95.6%**     |     **100.0%**     |            96.0%            |   **98.0%**   |      `102.99 ms`      |     `2084.25 ms`     |
-| **3. Tập `FROZEN TEST` (2 cụm đóng băng)**  |        `8 tệp` *(6 + 2)*        |        `30 trích dẫn`        |    **93.3%** *(28/30)*    |     **90.8%**     |     **100.0%**     |            92.3%            |   **96.0%**   |      `111.21 ms`      |     `2056.82 ms`     |
-| **4. Toàn bộ Tập `ALL` (11 cụm thực thể)** | **`76 tệp` *(40 + 36)*** |  **`200 trích dẫn`**  | **`96.5%` *(193/200)*** |   **`95.4%`**   |   **`100.0%`**   |     **`95.8%`**     | **`97.9%`** | **`63.37 ms`** | **`229.36 ms`** |
+*(Ghi chú `*`: Trong mỗi lần chạy độc lập từng phân tập, tệp PDF đầu tiên `file_idx = 1` luôn gánh chi phí nạp khởi động lạnh `Cold-Start Lazy Loading` của 2 mô hình Sentence-BERT và Cross-Encoder NLI vào RAM mất khoảng `9.6s – 15.9s`, trong khi từ tệp thứ 2 trở đi thời gian xử lý chỉ mất `~100 – 195 ms/tệp` cho bài luận tổng hợp. Do đó, khi chia chi phí khởi động lạnh cho 8 tệp ở tập `DEV`/`TEST`, giá trị trung bình cộng `Mean Latency` là `1.30s – 1.54s`, còn khi chạy toàn tập 79 PDF, `Mean Latency` là **`336.37 ms`** và trung vị thực tế khi mô hình đã ấm là **`144.57 ms`**).*
 
-*(Ghi chú `*`: Trong mỗi lần chạy độc lập từng phân tập, tệp PDF đầu tiên `file_idx = 1` luôn gánh chi phí nạp lười khởi động lạnh `Cold-Start Lazy Loading` của 2 mô hình Sentence-BERT và Cross-Encoder NLI vào RAM mất khoảng `12.2s – 16.7s`, trong khi từ tệp thứ 2 trở đi thời gian xử lý chỉ mất `38 ms – 118 ms/tệp`. Khi chia chi phí khởi động lạnh này cho 8 tệp ở tập `DEV`/`TEST`, giá trị trung bình cộng `Mean Latency` là `~2.05s`, còn khi chia cho toàn bộ 76 tệp ở tập `ALL`, `Mean Latency` là **`229.36 ms`** và giá trị trung vị thực tế khi mô hình đã ấm là **`63.37 ms`**).*
+**Bảng 6.5d: Kết quả bổ sung Kịch bản 3B (Live External APIs thật) và Kịch bản 3C (Tiếng Việt & Song ngữ `VJOL_LOCAL`)**
+
+| Kịch bản thực nghiệm mở rộng | Tập mẫu & Nguồn kiểm chứng | Độ chính xác & Macro F1 | Binary Defect / Chi tiết theo loại lỗi | Độ trễ thực thi thực tế |
+| :--- | :--- | :---: | :--- | :--- |
+| **Kịch bản 3B: Live External API E2E**<br/>*(Gọi mạng thật tới CrossRef, OpenAlex, DOAJ, CORE, S2)* | `15 bài luận / 75 trích dẫn`<br/>(`e2e_live_reports/e2e_summary.json`) | **Acc = `90.7%`**<br/>**Macro F1 = `89.2%`** | **Binary Defect F1 = `95.9%`** (P `95.1%`, R `96.7%`). Tỷ lệ bắt đúng chặt từng loại: Type 1 **`100.0%` (15/15)**, Type 2 **`93.3%` (14/15)**, Type 3 **`80.0%` (12/15)**, Type 4 **`100.0%` (15/15)**, Control `VERIFIED` **`80.0%` (12/15)**. | Mean **`31.90 s/tài liệu`** (Median `23.13 s`), trong đó `31.08 s` do độ trễ mạng & giới hạn rate-limit lịch sự của API ngoài (Tầng 1: `4.96 ms`, Tầng 3: `812 ms`, Tầng 4: `0.38 ms`). |
+| **Kịch bản 3C: Tiếng Việt & Song ngữ**<br/>*(Định tuyến `VJOL_LOCAL` + SQLite FTS5 `vn_index.db`)* | `2 PDF / 12 trích dẫn có nhãn`<br/>(`vn_benchmark_results.json`) | **Acc = `100.0%` (12/12)**<br/>**Macro F1 = `100.0%`** | `VERIFIED` `8/8`, `SUSPICIOUS` `2/2`, `HALLUCINATED` `2/2`; bắt cấu trúc **`2/2` Ghost** & **`2/2` Orphan**; `0` lỗi rò rỉ tiêu đề nhóm phụ tiếng Việt; kiểm tra xuất PDF UTF-8 (`summary` & `full`) đạt 4/4. | Truy vấn chỉ mục cục bộ **SQLite FTS5 (`vn_index.db`)** đạt `7/7` hits với độ trễ trung bình **`1.62 ms`** (`P95 = 1.98 ms`), nhanh hơn >10,000 lần so với gọi mạng mới. |
 
 **Phân tích sâu kết quả thực nghiệm Toàn trình:**
 
-1. **Độ nhạy tuyệt đối `100.0%` với Trích dẫn Bịa đặt và Khuyết tật học thuật (`Hallucinated F1 = 100.0%`, `Binary Defect Recall = 100.0%` trên cả 4 phân tập):** Ma trận nhầm lẫn tại **Bảng 6.5b** chứng minh hệ thống không để lọt bất kỳ một trích dẫn lỗi nào sang nhãn hợp lệ (`VERIFIED Precision = 100.0%`, không có bất kỳ ca `SUSPICIOUS` hay `HALLUCINATED` nào bị nhận nhầm thành `VERIFIED`). Toàn bộ 7/200 trường hợp lệch nhãn trên tập `ALL` (tương ứng 4/140 ở tập `TRAIN`, 1/30 ở tập `DEV` và 2/30 ở tập `FROZEN TEST`) đều rơi vào ô `(Thực tế: VERIFIED -> Dự đoán: SUSPICIOUS)`. Nguyên nhân là do ở một số câu trích dẫn viết quá cô đọng hoặc diễn đạt gián tiếp, điểm Cosine Similarity của SBERT rơi xuống sát dưới ngưỡng `0.45`, khiến hệ thống kích hoạt cờ cảnh báo thận trọng (`Conservative Flagging`). Trong nghiệp vụ rà soát liêm chính học thuật, việc ưu tiên không bỏ lọt gian lận (`Defect Recall = 100.0%`) và gắn cờ vàng để giảng viên kiểm tra lại 7 ca biên này là hành vi an toàn và có lợi nhất.
-2. **Tính khái quát hóa vững chắc trên tập Kiểm thử Đóng băng (`Frozen Test`):** Ngay cả trên phân tập `FROZEN TEST` hoàn toàn tách biệt về mặt thực thể (`Group Intersection = 0`), hệ thống vẫn duy trì **`100.0%` F1 ở lớp `HALLUCINATED`**, **`96.0%` Binary Defect F1** và **`93.3%` Overall Accuracy**, chứng minh các quy tắc và ngưỡng toán học của Veri-Cite không hề bị quá khớp (*Overfitting*) vào tập huấn luyện.
+1. **Hiệu năng tuyệt đối trong điều kiện tái lập kiểm soát (`e2e_replay`: `100.0%` trên cả 4 phân tập):** Sau khi hoàn thiện căn chỉnh ngữ nghĩa Tầng 3 (đặc biệt xử lý khoảng cách ngưỡng, câu bằng chứng và kiểm soát luật `RULE_03B_UNVERIFIED` / `RULE_04` / `RULE_05`), phiên bản cuối kỳ đã triệt tiêu hoàn toàn 7 ca báo động giả từng xuất hiện ở phiên bản thử nghiệm đầu tháng 11, đạt **`200/200` (`100.0%`)** trên tập `ALL` và giữ vững **`100.0%`** trên cả phân tập đóng băng `FROZEN TEST` (`Group Intersection = 0`).
+2. **Độ tin cậy thực tiễn trong điều kiện gọi mạng trực tuyến (`e2e_live`: `90.7%` Acc, `95.9%` Binary Defect F1):** Khi gọi trực tiếp các API học thuật bên ngoài có biến động dữ liệu (một số bài báo cũ không trả về Abstract từ CrossRef/OpenAlex hoặc mã DOI ACM/arXiv gặp giới hạn tốc độ tạm thời), độ chính xác vẫn đạt **`90.7%`** và khả năng phát hiện sai phạm nhị phân đạt **`95.9%` F1** (bắt tuyệt đối `15/15` lỗi bịa đặt Type 1 và `15/15` lỗi Ghost Type 4). Độ chênh lệch `31.90 s` (Live) so với `0.34 s` (Replay/Cache) minh họa rõ giá trị sống còn của lớp đệm `api_cache.db` (TTL 30 ngày) và chỉ mục cục bộ `vn_index.db` (`1.62 ms`) trong thực tế triển khai.
 
 ---
 
 ### 6.5.5 Đối chiếu sự bứt phá hiệu năng từ Báo cáo Giữa kỳ đến Báo cáo Cuối kỳ
 
-Trong Báo cáo Giữa kỳ (nộp ngày 25/10/2026), nhóm đã thẳng thắn chỉ ra một số hạn chế ban đầu (như chỉ số Recall bóc tách mục References ở Tầng 1 mới đạt `50.0%` do hiện tượng ngắt dòng dị thường trong PDF, chưa hỗ trợ mô hình đa ngôn ngữ tiếng Việt và độ trễ trung bình khi gọi trực tiếp API mạng ở mức `1045.63 ms/tài liệu`) đồng thời đề ra kế hoạch bứt phá từ Tuần 9 đến Tuần 13.
+Trong Báo cáo Giữa kỳ (nộp ngày 25/10/2026), nhóm đã thẳng thắn chỉ ra một số hạn chế ban đầu (như chỉ số Recall bóc tách mục References ở Tầng 1 mới đạt `50.0%` do hiện tượng ngắt dòng dị thường trong PDF, chưa hỗ trợ mô hình đa ngôn ngữ tiếng Việt và nguồn nội địa, và độ trễ trung bình khi gọi trực tiếp API mạng ở mức `1045.63 ms/tài liệu`) đồng thời đề ra kế hoạch bứt phá cho nửa sau học kỳ.
 
 Đến thời điểm hoàn thiện Báo cáo Cuối kỳ này, nhóm đã thực hiện trọn vẹn toàn bộ cam kết cải tiến. Sự tiến hóa vượt bậc về quy mô dữ liệu, độ chính xác thuật toán và tốc độ xử lý giữa hai cột mốc được đối chiếu minh bạch tại **Bảng 6.6**.
 
 **Bảng 6.6: Đối chiếu sự tiến hóa và bứt phá hiệu năng của hệ thống Veri-Cite từ mốc Báo cáo Giữa kỳ đến Báo cáo Cuối kỳ**
 
-| Tiêu chí đánh giá / Hạng mục kỹ thuật                                    |           Kết quả tại mốc Báo cáo Giữa kỳ           |              Kết quả tại mốc Báo cáo Cuối kỳ (`Split ALL` & `Frozen Test`)              | Mức độ cải thiện & Giải pháp kỹ thuật đã thực hiện                                                                                                                             |
-| :-------------------------------------------------------------------------------- | :----------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **1. Quy mô tập dữ liệu thực nghiệm (`Benchmark Corpus`)**          |      `45 tài liệu PDF`*(15 Synthetic + 30 arXiv)*      |            **`76 tài liệu PDF`***(40 Synthetic + 36 arXiv, 300 trích dẫn)*            | **Tăng +68.9% quy mô tài liệu**; bổ sung thuật toán chia 11 cụm chống rò rỉ dữ liệu (`Union-Find Group Split`, `Leakage = 0`).                                       |
-| **2. Số lượng ca kiểm thử tự động (`Automated Pytest Suite`)**    |             `311 tests`*(8 bộ kịch bản)*             |           **`346 hàm test (362 test cases)`***(17 bộ kịch bản, 100% Pass)*           | **Mở rộng thêm 9 bộ kịch bản mới** (Kiểm thử tiếng Việt, Provenance, Anti-leakage, Author Permutation, arXiv Corpus).                                                      |
-| **3. Độ nhạy bóc tách Danh mục TLTK (`Tier 1 Reference Recall`)**   |           `Recall = 50.0%`*(F1-Score = 66.7%)*           |                   **`Recall = 100.0%`***(F1-Score = **100.0%**)*                   | **Tăng gấp đôi (+50.0% Recall)** nhờ nâng cấp heuristic hợp nhất dòng gãy (`line-unwrap`), lọc `bbox` Header/Footer và chuẩn hóa dấu câu.                        |
-| **4. Độ chính xác bóc tách `In-Text Claims` & `Ghost Citations`** |                       `F1 = 100.0%`                       |                                      **`F1 = 100.0%`**                                      | Duy trì độ chính xác tuyệt đối `100.0%` trên cả chuẩn IEEE và APA 7 (mở rộng từ 15 bài lên 40 bài luận có nhãn).                                                     |
-| **5. Độ chính xác Cây quyết định Tầng 4 (`85 Frozen Fixtures`)** |         `Accuracy = 100.0%`*(0.004 ms/citation)*         |                       **`Accuracy = 100.0%`***(0.004 ms/citation)*                       | Duy trì cấu trúc đường chéo hoàn hảo (`15/15`, `35/35`, `30/30`, `5/5`) trên ma trận 8 quy tắc ưu tiên ở mọi phân tập.                                            |
-| **6. Phát hiện sai phạm toàn trình (`End-to-End Binary Defect F1`)** |              `81.5%`*(Overall Acc = 84.0%)*              | **`97.9%` (`ALL`) \| `96.0%` (`Test`)***(Precision 95.8%, Recall **100.0%**)* | **Tăng vọt +16.4% điểm F1** (Recall phát hiện lỗi đạt tuyệt đối `100.0%`) nhờ khắc phục triệt để lỗi rơi rớt References ở Tầng 1 và tinh chỉnh Tầng 2–3. |
-| **7. Điểm F1 Trung bình Đa lớp Toàn trình (`E2E Macro F1`)**       |                          `78.8%`                          |    **`95.4%` (`ALL`) \| `90.8%` (`Test`)***(Overall Accuracy = **96.5%**)*    | **Tăng +16.6% Macro F1** (`HALLUCINATED F1 = 100.0%`, `SUSPICIOUS F1 = 95.8%`, `VERIFIED F1 = 90.4%` với Precision `100.0%`).                                               |
-| **8. Độ trễ xử lý Toàn trình Trung bình (`Mean E2E Latency`)**    | `1045.63 ms / tệp` *(Live API)**(Median = 271.07 ms)* |         **`229.36 ms / tệp` *(Replay/Cache)****(Median = **63.37 ms**)*         | **Giảm 78.1% độ trễ** khi vận hành với bộ nhớ đệm SQLite WAL / `e2e_replay` (`Tầng 2 = 4.68 ms` so với `533.28 ms` khi gọi mạng mới) và `@lru_cache` vector. |
-| **9. Hỗ trợ Văn bản Học thuật Tiếng Việt & Đa ngôn ngữ**         |      Chỉ hỗ trợ Tiếng Anh*(`all-MiniLM-L6-v2`)*      |                **Hỗ trợ toàn diện Việt – Anh***(`Dual-Model SBERT`)*                | Tích hợp thành công `paraphrase-multilingual-MiniLM-L12-v2`, tự động định tuyến ngôn ngữ và nhận diện `(Nguyễn và cs., 2023)`.                                         |
-| **10. Đóng gói Container & Quản trị Hệ thống**                       |                   Chạy cục bộ cơ bản                   |                            **Docker Compose + 9 Phân hệ Admin**                            | Hoàn thiện `Dockerfile` CPU-optimized, 2 Persistent Volumes, `Citation Override` tự tính lại điểm và cấu hình nóng Runtime.                                                  |
+| Tiêu chí đánh giá / Hạng mục kỹ thuật | Kết quả tại mốc Báo cáo Giữa kỳ | Kết quả tại mốc Báo cáo Cuối kỳ (`ALL`, `Test`, `Live` & `VN`) | Mức độ cải thiện & Giải pháp kỹ thuật đã thực hiện |
+| :--- | :---: | :---: | :--- |
+| **1. Quy mô tập dữ liệu thực nghiệm (`Benchmark Corpus`)** | `45 tài liệu PDF` *(15 Synthetic + 30 arXiv)* | **`79 tài liệu PDF`** *(40 Synthetic + 39 Real, 300 trích dẫn)* + **Tập VN/Song ngữ** | **Tăng +75.6% quy mô tài liệu**; bổ sung thuật toán chia 11 cụm chống rò rỉ dữ liệu (`Union-Find Group Split`, `Leakage = 0`). |
+| **2. Số lượng ca kiểm thử tự động (`Automated Pytest Suite`)** | `311 tests` *(8 bộ kịch bản)* | **`376 hàm test (391 passed, 1 skipped)`** *(19 bộ kịch bản, 100% Pass)* | **Mở rộng thêm 11 bộ kịch bản mới** (Tiếng Việt, OAI-PMH/FTS5, DOAJ/CORE, Provenance, Anti-leakage, Author Permutation, arXiv Corpus). |
+| **3. Độ nhạy bóc tách Danh mục TLTK (`Tier 1 Reference Recall`)** | `Recall = 50.0%` *(F1-Score = 66.7%)* | **`Recall = 100.0%`** *(F1-Score = **100.0%**)* | **Tăng gấp đôi (+50.0% Recall)** nhờ nâng cấp heuristic hợp nhất dòng gãy (`line-unwrap`), lọc `bbox` Header/Footer và tiêu đề nhóm phụ tiếng Việt. |
+| **4. Độ chính xác bóc tách `In-Text Claims` & `Ghost Citations`** | `F1 = 100.0%` | **`F1 = 100.0%`** | Duy trì độ chính xác tuyệt đối `100.0%` trên cả chuẩn IEEE và APA 7 (mở rộng từ 15 bài lên 40 bài luận có nhãn). |
+| **5. Độ chính xác Cây quyết định Tầng 4 (`85 Frozen Fixtures`)** | `Accuracy = 100.0%` | **`Accuracy = 100.0%`** *(0.01 ms/quyết định)* | Duy trì cấu trúc đường chéo hoàn hảo (`15/15`, `35/35`, `30/30`, `5/5`) trên ma trận 8 quy tắc ưu tiên ở mọi phân tập. |
+| **6. Phát hiện sai phạm toàn trình (`End-to-End Binary Defect F1`)** | `81.5%` *(Overall Acc = 84.0%)* | **`100.0%`** *(Replay `ALL` & `Test`)* \| **`95.9%`** *(Live API thật)* | **Tăng +18.5% điểm F1** (Replay) và đạt **`95.9%` F1** ngay cả khi gọi trực tiếp API ngoài không cache nhờ khắc phục triệt để Tầng 1 và tinh chỉnh Tầng 2–4. |
+| **7. Điểm F1 Trung bình Đa lớp Toàn trình (`E2E Macro F1`)** | `78.8%` | **`100.0%`** *(Replay)* \| **`89.2%`** *(Live API)* \| **`100.0%`** *(VN `12/12`)* | **Tăng +21.2% Macro F1** ở chế độ Replay (`200/200`, 0 báo động giả) và kiểm chứng độc lập đạt `90.7%` Acc trên Live API. |
+| **8. Độ trễ xử lý Toàn trình (`E2E Latency`)** | `1045.63 ms / tệp` *(Median = 271.07 ms)* | **`336.37 ms`** *(Replay Mean)* \| **`144.57 ms`** *(Median)* \| **`1.62 ms`** *(VN FTS5)* | **Giảm 67.8% độ trễ trung bình** (và 46.7% trung vị) khi vận hành với bộ nhớ đệm SQLite WAL / `e2e_replay`, cùng chỉ mục cục bộ FTS5 dưới `2 ms`. |
+| **9. Hỗ trợ Văn bản Tiếng Việt, Đa ngôn ngữ & Nguồn Học thuật** | 3 nguồn quốc tế, chỉ Tiếng Anh | **6 nguồn học thuật + Dual SBERT Việt–Anh + OAI-PMH FTS5 (`vn_index.db`)** | Tích hợp `paraphrase-multilingual-MiniLM-L12-v2`, thêm 3 nguồn `VJOL_LOCAL`, `DOAJ`, `CORE` và tự động định tuyến theo ngôn ngữ. |
+| **10. Đóng gói Container, CI/CD & Quản trị Hệ thống** | Chạy cục bộ cơ bản | **Docker Compose + GitHub Actions CI + 9 Phân hệ Admin** | Hoàn thiện `Dockerfile` CPU-optimized, 2 Persistent Volumes, `Citation Override` bảo toàn JSON AI gốc, SSE thời gian thực và cấu hình nóng `runtime_config`. |
 
 ---
 
@@ -3848,40 +3824,40 @@ Chương cuối cùng này tổng kết lại toàn bộ những kết quả ngh
 
 ### 7.1.1 Những vấn đề đạt được
 
-Sau 12 tuần làm việc nghiêm túc, bám sát mục tiêu đề ra tại Chương 1 và bản thiết kế tại Chương 4, nhóm thực hiện (**Lê Văn Triều An – 52300002** và **Võ Thanh Phong – 52300050**) dưới sự hướng dẫn của **ThS. Võ Thị Kim Anh** đã hoàn thành trọn vẹn 100% các mục tiêu từ **O1** đến **O6**, cụ thể:
+Sau 14 tuần phát triển liên tục, bám sát mục tiêu đề ra tại Chương 1 và bản thiết kế tại Chương 4, nhóm thực hiện (**Lê Văn Triều An – 52300002** và **Võ Thanh Phong – 52300050**) dưới sự hướng dẫn của **ThS. Võ Thị Kim Anh** đã hoàn thành trọn vẹn 100% các mục tiêu từ **O1** đến **O6**, cụ thể:
 
 1. **Xây dựng thành công Kiến trúc Kiểm chứng Trích dẫn Khoa học 4 Tầng Neuro-Symbolic hoàn chỉnh:**
-   - **Tầng 1 (`Parser & Mapper`):** Giải quyết triệt để bài toán bóc tách văn bản PDF học thuật đa cột bằng `PyMuPDF`, phân tích chính xác cả hai chuẩn **IEEE** và **APA 7**, hỗ trợ đầy đủ bảng mã tiếng Việt có dấu (nhận diện `(Nguyễn và cs., 2023)`, lọc học hàm `PGS., TS.`, gấp dấu Unicode NFD) và đạt độ chính xác **F1 = 100.0%** trong việc phát hiện **Trích dẫn Bóng ma (`Ghost Citations`)** cũng như **Tài liệu Mồ côi (`Orphan References`)**.
-   - **Tầng 2 (`Multi-Source Validator`):** Tích hợp thành công cơ chế truy vấn thác nước đa luồng kết hợp 3 cổng dữ liệu học thuật mở lớn nhất thế giới (**CrossRef REST API**, **Semantic Scholar Graph API**, **OpenAlex API**), giải mã chỉ mục đảo `abstract_inverted_index`, đối sánh mờ thông minh bằng `FuzzyMatcher` và lưu đệm bền vững SHA-256 trong `api_cache.db` (tuân thủ nghiêm ngặt quy tắc truy xuất nguồn gốc dữ liệu và bảo mật không gửi câu Claim ra ngoài).
-   - **Tầng 3 (`Neuro-Semantic & NLI Checker`):** Thiết kế thành công kiến trúc nạp lười hai mô hình **Sentence-BERT** (`all-MiniLM-L6-v2` cho tiếng Anh và `paraphrase-multilingual-MiniLM-L12-v2` cho đa ngôn ngữ Việt–Anh) kết hợp mô hình suy diễn logic 3 lớp **Cross-Encoder NLI** (`nli-MiniLM2-L6-H768`), giải quyết xuất sắc bài toán phát hiện trích dẫn sai ngữ cảnh (`Cross-context Citation`) và trích dẫn xuyên ngôn ngữ (luận văn tiếng Việt trích dẫn bài báo tiếng Anh).
-   - **Tầng 4 (`Neuro-Symbolic Rule Engine & XAI`):** Hiện thực hóa ma trận **8 luật suy diễn ưu tiên (`RULE_01` đến `RULE_07`)** đạt độ chính xác tuyệt đối **100.0%** trên bộ mẫu chuẩn, công thức tính **Điểm Liêm chính Học thuật (`0 – 100`)** có trần phạt công bằng theo từng nhóm lỗi, bộ sinh chuỗi lý luận giải thích minh bạch **Explainable AI (XAI)** và trình kết xuất báo cáo PDF tiếng Việt Unicode (`DejaVuSans.ttf`).
+   - **Tầng 1 (`Parser & Mapper`):** Giải quyết triệt để bài toán bóc tách văn bản PDF học thuật đa cột bằng `PyMuPDF`, phân tích chính xác cả hai chuẩn **IEEE** và **APA 7**, hỗ trợ đầy đủ bảng mã tiếng Việt có dấu (nhận diện `(Nguyễn và cs., 2023)`, lọc học hàm `PGS., TS.` và tiêu đề nhóm phụ tiếng Việt, gấp dấu Unicode NFD) và đạt độ chính xác **F1 = 100.0%** trong việc phát hiện **Trích dẫn Bóng ma (`Ghost Citations`)** cũng như **Tài liệu Mồ côi (`Orphan References`)**.
+   - **Tầng 2 (`Multi-Source Validator`):** Tích hợp thành công cơ chế truy vấn thác nước đa luồng kết hợp **6 nguồn dữ liệu học thuật** (**`VJOL_LOCAL`** chỉ mục cục bộ OAI-PMH FTS5, **CrossRef REST API**, **OpenAlex API**, **DOAJ API**, **CORE API** và **Semantic Scholar Graph API**), định tuyến thứ tự ưu tiên theo ngôn ngữ/DOI, giải mã chỉ mục đảo `abstract_inverted_index`, đối sánh mờ trọng số `0.55 / 0.30 / 0.15` bằng `FuzzyMatcher` và lưu đệm bền vững SHA-256 trong `api_cache.db` (tuân thủ nghiêm ngặt quy tắc truy xuất nguồn gốc dữ liệu và cam kết bảo mật *Zero Claim Leakage*).
+   - **Tầng 3 (`Neuro-Semantic & NLI Checker`):** Thiết kế thành công kiến trúc nạp lười hai mô hình **Sentence-BERT** (`all-MiniLM-L6-v2` cho tiếng Anh và `paraphrase-multilingual-MiniLM-L12-v2` cho đa ngôn ngữ Việt–Anh) kết hợp mô hình suy diễn logic 3 lớp **Cross-Encoder NLI** (`nli-MiniLM2-L6-H768`, hỗ trợ bật tùy chọn `mDeBERTa-v3-base-mnli-xnli` cho NLI đa ngôn ngữ), giải quyết xuất sắc bài toán phát hiện trích dẫn sai ngữ cảnh (`Cross-context Citation`) và trích dẫn xuyên ngôn ngữ Việt–Anh.
+   - **Tầng 4 (`Neuro-Symbolic Rule Engine & XAI`):** Hiện thực hóa ma trận **8 luật suy diễn ưu tiên (`RULE_01` đến `RULE_07`, gồm nhánh thận trọng `RULE_03B_UNVERIFIED`)** đạt độ chính xác tuyệt đối **100.0%** trên 85 mẫu chuẩn, công thức tính **Điểm Liêm chính Học thuật (`0 – 100`)** có trần phạt công bằng theo từng nhóm lỗi, bộ sinh chuỗi lý luận giải thích minh bạch **Explainable AI (XAI)** và trình kết xuất báo cáo PDF tiếng Việt Unicode (`PyMuPDF` + `DejaVuSans*.ttf`).
 2. **Phát triển thành công Ứng dụng Web Toàn diện và Trung tâm Quản trị 9 Phân hệ:**
-   - Giao diện người dùng (`React 19 + TypeScript + Tailwind CSS`) hiện đại theo phong cách *"Editorial Academic Precision"*, hỗ trợ Dark/Light Mode, truyền phát tiến trình thời gian thực qua giao thức **Server-Sent Events (SSE)**, vòng điểm `IntegrityRing` và ngăn kéo đối sánh bằng chứng `CitationDetailDrawer`.
-   - Giao diện **Admin Panel gồm 9 phân hệ chuyên sâu**, cho phép quản lý người dùng & RBAC, kiểm duyệt tài liệu, thực hiện **Ghi đè phán quyết (`Citation Override`)** có tự động tính lại điểm số, giám sát hàng đợi Job, quản lý Cache, kiểm tra sức khỏe mô hình AI, cấu hình nóng ngưỡng toán học thời gian thực (`Hot-reconfiguration`) và tra cứu nhật ký kiểm toán bảo mật bất biến (`Audit Logs`).
+   - Giao diện người dùng (`React 18 + TypeScript + Vite 6 + Tailwind CSS`) hiện đại theo phong cách *"Editorial Academic Precision"*, hỗ trợ Dark/Light Mode, truyền phát tiến trình thời gian thực qua **Server-Sent Events (SSE)** (`/jobs/{job_id}/events`), vòng điểm `IntegrityRing` và ngăn kéo đối sánh bằng chứng `CitationDetailDrawer`.
+   - Giao diện **Admin Panel gồm 9 trang quản trị chuyên sâu** (`AdminDashboard`, `AdminAnalytics`, `AdminUsers`, `AdminUserDetail`, `AdminDocuments`, `AdminReports`, `AdminPipeline`, `AdminAuditLogs`, `AdminSettings`) đồng bộ thời gian thực qua Admin SSE (`/admin/events`), cho phép quản lý người dùng & RBAC, kiểm duyệt tài liệu, thực hiện **Ghi đè phán quyết (`Citation Override`)** lưu tách biệt bảo toàn dữ liệu AI gốc, giám sát sức khỏe Pipeline & hủy Job, cấu hình nóng ngưỡng toán học thời gian thực (`runtime_config`) và tra cứu/xuất CSV nhật ký kiểm toán (`Audit Logs`).
 3. **Kiểm chứng Thực nghiệm Nghiêm ngặt và Đóng gói Triển khai Chuẩn Công nghiệp:**
-   - Vượt qua toàn bộ **346/346 hàm kiểm thử tự động (`pytest` – hơn 360 test cases, mở rộng từ 311 tests ở mốc giữa kỳ)** thuộc 17 bộ kịch bản theo chuẩn ISO/IEC/IEEE 29119.
-   - Hoàn thành trọn vẹn kế hoạch bứt phá cuối kỳ: nâng Recall bóc tách References từ `50.0%` lên **`100.0%`**, nâng điểm F1 phát hiện sai phạm toàn trình (**Binary Defect Detection F1**) từ `81.5%` lên **`97.9%`** (**Overall Accuracy = 96.5%**, **Macro F1 = 95.4%**) và rút ngắn thời gian xử lý trung bình từ `1045.63 ms` xuống **`229.36 ms/tài liệu`** trên tập dữ liệu Benchmark 76 PDFs có kiểm soát chống rò rỉ dữ liệu bằng thuật toán Union-Find, đồng thời đóng gói sẵn sàng triển khai bằng **Docker & Docker Compose**.
+   - Vượt qua toàn bộ **376 hàm kiểm thử tự động (`391 passed, 1 skipped, 0 failed` qua `pytest`)** thuộc **19 bộ kịch bản** theo chuẩn ISO/IEC/IEEE 29119 cùng quy trình CI tự động trên GitHub Actions.
+   - Hoàn thành trọn vẹn kế hoạch bứt phá cuối kỳ: nâng Recall bóc tách References từ `50.0%` lên **`100.0%`**, đạt **`100.0%` Accuracy & Macro F1 (`200/200`)** ở chế độ Replay (`336.37 ms/tệp`, trung vị `144.57 ms` trên 79 PDFs, `0` rò rỉ qua Union-Find), **`90.7%` Accuracy (`95.9%` Binary Defect F1)** khi gọi mạng trực tiếp Live API và **`100.0%` (`12/12`, FTS5 `1.62 ms`)** trên tập kiểm chứng tiếng Việt/song ngữ, đồng thời đóng gói sẵn sàng triển khai bằng **Docker & Docker Compose**.
 
 ### 7.1.2 Những vấn đề chưa đạt được
 
 Bên cạnh những kết quả đạt được, do giới hạn về thời gian thực hiện đồ án và phạm vi truy cập dữ liệu mở, hệ thống hiện tại vẫn còn một số hạn chế nhất định:
 
-1. **Phụ thuộc vào văn bản Tóm tắt (Abstract) thay vì Toàn văn (Full-text) của bài báo gốc:** Các cổng API học thuật mở (CrossRef, Semantic Scholar, OpenAlex) chỉ cung cấp công khai phần siêu dữ liệu và bản tóm tắt (Abstract) do rào cản bản quyền (Paywall) của các nhà xuất bản thương mại (như Elsevier, Springer, IEEE Xplore). Do đó, nếu tác giả trích dẫn một con số thực nghiệm rất nhỏ nằm sâu ở phần Phụ lục hoặc Bảng biểu trang trong của bài báo gốc mà thông tin đó không được nhắc tới trong Abstract, Tầng 3 có thể chấm điểm tương đồng thấp và gắn nhãn cảnh báo thận trọng (`SUSPICIOUS`).
+1. **Phụ thuộc vào văn bản Tóm tắt (Abstract) thay vì Toàn văn (Full-text) của bài báo gốc:** Các cổng API học thuật mở (CrossRef, Semantic Scholar, OpenAlex, DOAJ, CORE) chủ yếu cung cấp công khai phần siêu dữ liệu và bản tóm tắt (Abstract) do rào cản bản quyền (Paywall) của các nhà xuất bản thương mại. Do đó, nếu tác giả trích dẫn một con số thực nghiệm rất nhỏ nằm sâu ở phần Phụ lục hoặc Bảng biểu trang trong của bài báo gốc mà thông tin đó không được nhắc tới trong Abstract, Tầng 3 có thể chấm điểm tương đồng thấp và gắn nhãn cảnh báo thận trọng (`SUSPICIOUS`).
 2. **Chưa tích hợp nhận dạng ký tự quang học (OCR) cho các tệp PDF quét ảnh:** Hiện tại, Tầng 1 (`PyMuPDF`) làm việc trên lớp văn bản số hóa có sẵn của tệp PDF. Đối với các luận văn cũ được chụp ảnh hoặc quét (Scan) thành tệp PDF thuần hình ảnh mà chưa qua lớp OCR, hệ thống chưa thể bóc tách trực tiếp văn bản.
-3. **Phạm vi cơ sở dữ liệu sách giáo trình và tạp chí nội địa tiếng Việt:** Các sách chuyên khảo in trong nước hoặc các tạp chí khoa học tiếng Việt chưa đăng ký mã định danh DOI quốc tế trên CrossRef/OpenAlex sẽ được hệ thống xếp vào nhóm `UNVERIFIABLE` (hoặc cần Admin xác nhận thủ công qua tính năng `Citation Override`).
+3. **Độ phủ còn hạn chế của chỉ mục nội địa tiếng Việt và sách chuyên khảo in:** Mặc dù nhóm đã triển khai thành công mô-đun thu hoạch **OAI-PMH 2.0** kết hợp chỉ mục cục bộ **SQLite FTS5 (`vn_index.db`)** kết nối thử nghiệm với 3 nguồn nội địa (`VJOL`, Tạp chí Khoa học ĐH Cần Thơ, Tạp chí Khoa học ĐH Mở TP.HCM), quy mô dữ liệu thu hoạch trong phạm vi đồ án mới dừng ở mức chứng minh khái niệm (*Proof of Concept*). Các sách giáo trình in hoặc tạp chí nội địa chưa có cổng OAI-PMH / mã DOI quốc tế vẫn sẽ được hệ thống xếp vào nhóm `UNVERIFIED` / `UNVERIFIABLE` để giảng viên rà soát thủ công qua tính năng `Citation Override`.
 
 ### 7.1.3 Thuận lợi và khó khăn
 
 **Thuận lợi:**
 
 - Nhóm nhận được sự định hướng học thuật rất sát sao, tận tâm và những góp ý chuyên môn sâu sắc từ giảng viên hướng dẫn **ThS. Võ Thị Kim Anh** ngay từ giai đoạn xác lập bài toán Neuro-Symbolic cho đến khi thiết kế bộ dữ liệu thực nghiệm.
-- Hai thành viên trong nhóm có sự phối hợp ăn ý, phân chia rõ ràng trách nhiệm giữa mảng Lõi thuật toán AI/NLP Back-end và mảng Kiến trúc Giao diện/Admin/Kiểm thử, kết hợp sử dụng hiệu quả Git, Docker và tài liệu đặc tả tự động Swagger UI.
-- Cộng đồng khoa học mở quốc tế (CrossRef Polite Pool, AI2 Semantic Scholar, OurResearch OpenAlex và HuggingFace) cung cấp nền tảng API và các mô hình ngôn ngữ tiền huấn luyện chất lượng rất cao.
+- Hai thành viên trong nhóm có sự phối hợp ăn ý, phân chia rõ ràng trách nhiệm giữa mảng Lõi thuật toán AI/NLP Back-end và mảng Kiến trúc Giao diện/Admin/Kiểm thử, kết hợp sử dụng hiệu quả Git, GitHub Actions CI, Docker và tài liệu đặc tả tự động Swagger UI.
+- Cộng đồng khoa học mở quốc tế và trong nước (CrossRef Polite Pool, OpenAlex, DOAJ, CORE, AI2 Semantic Scholar, VJOL OAI-PMH và HuggingFace) cung cấp nền tảng dữ liệu và các mô hình ngôn ngữ tiền huấn luyện chất lượng rất cao.
 
 **Khó khăn:**
 
-- **Sự phức tạp và thiếu đồng nhất của văn bản PDF khoa học thực tế:** Các bài báo có muôn vàn biến thể trình bày khác nhau (bố cục 2 cột, công thức toán học xen giữa câu, dấu gạch nối ngắt từ cuối dòng, ký tự Unicode tổ hợp và dựng sẵn trong tiếng Việt). Nhóm đã phải trải qua nhiều vòng tinh chỉnh biểu thức chính quy và thuật toán chuẩn hóa NFD để đạt được độ chính xác bóc tách 100%.
-- **Bài toán cân bằng giữa Độ chính xác ngữ nghĩa và Tài nguyên phần cứng CPU:** Việc chạy đồng thời mô hình đa ngôn ngữ 12 tầng Transformer và mô hình Cross-Encoder NLI trên hàng chục trích dẫn dễ gây nghẽn cổ chai nếu không tối ưu. Nhóm đã phải thiết kế cơ chế nạp lười Singleton (`Lazy Loading`), bộ nhớ đệm vector `@lru_cache` và xử lý bất đồng bộ qua `ThreadPoolExecutor` kết hợp SSE để vừa giữ độ trễ trung bình ở mức `~229 ms`, vừa không làm đơ giao diện người dùng.
+- **Sự phức tạp và thiếu đồng nhất của văn bản PDF khoa học thực tế:** Các bài báo có muôn vàn biến thể trình bày khác nhau (bố cục 2 cột, công thức toán học xen giữa câu, dấu gạch nối ngắt từ cuối dòng, tiêu đề nhóm phụ *Tiếng Việt / Tiếng Anh* trong danh mục TLTK, ký tự Unicode tổ hợp và dựng sẵn). Nhóm đã phải trải qua nhiều vòng tinh chỉnh biểu thức chính quy và thuật toán chuẩn hóa NFD để đạt được độ chính xác bóc tách 100%.
+- **Bài toán cân bằng giữa Độ chính xác ngữ nghĩa và Tài nguyên phần cứng CPU:** Việc chạy đồng thời mô hình đa ngôn ngữ 12 tầng Transformer và mô hình Cross-Encoder NLI trên hàng chục trích dẫn dễ gây nghẽn cổ chai nếu không tối ưu. Nhóm đã thiết kế cơ chế nạp trước có điều kiện (`PREWARM_MODELS`) / nạp lười Singleton (`Lazy Loading`), bộ nhớ đệm vector `@lru_cache`, xử lý bất đồng bộ qua `JobManager` kết hợp SSE và chỉ mục cục bộ FTS5 để vừa giữ độ trễ trung vị ở mức `~145 ms` (khi đã đệm), vừa bảo đảm trải nghiệm mượt mà trên giao diện người dùng.
 
 ---
 
@@ -3891,14 +3867,14 @@ Bên cạnh những kết quả đạt được, do giới hạn về thời gia
 
 1. **Mở rộng đối chiếu Toàn văn Nguồn mở (Open-Access Full-Text RAG Verification):**
    Tích hợp thêm API của **Unpaywall**, **arXiv Full-Text PDF/HTML** và **PubMed Central (PMC)** kết hợp kỹ thuật **Retrieval-Augmented Generation (RAG)** và cơ sở dữ liệu Vector (như `FAISS` hoặc `Qdrant`). Khi bài báo gốc có bản toàn văn mở, hệ thống sẽ lập chỉ mục toàn bộ các mục *Methodology*, *Experiments* và *Results* của bài gốc để đối chiếu ngữ nghĩa chính xác tới từng đoạn văn và bảng biểu thay vì chỉ giới hạn ở phần Abstract.
-2. **Xây dựng Cơ sở dữ liệu Liên kết Học thuật Nội địa Việt Nam (Vietnamese Academic Index Integration):**
-   Phát triển mô-đun thu thập và đồng bộ hóa siêu dữ liệu từ các cổng tạp chí khoa học quốc gia (như Hệ thống Tạp chí Khoa học Việt Nam trực tuyến – VJOL, kho luận văn số của các trường đại học trong nước và danh mục tạp chí tính điểm của Hội đồng Giáo sư Nhà nước) để xác thực tự động các tài liệu tham khảo thuần tiếng Việt không có mã DOI quốc tế.
+2. **Mở rộng quy mô Cơ sở dữ liệu Học thuật Nội địa Việt Nam (National-Scale Vietnamese Academic Index):**
+   Mở rộng mô-đun thu hoạch **OAI-PMH 2.0 & SQLite FTS5 (`vn_index.db`)** đã xây dựng sẵn lên quy mô toàn quốc: lập lịch đồng bộ gia tăng định kỳ (Incremental Harvesting) toàn bộ hệ sinh thái **VJOL**, kho luận văn/luận án số của các trường đại học thành viên và danh mục tạp chí tính điểm của Hội đồng Giáo sư Nhà nước để nâng tỷ lệ phủ tự động đối với các tài liệu thuần tiếng Việt.
 3. **Bổ sung thêm các chuẩn trích dẫn đặc thù và Tích hợp OCR thông minh:**
    Mở rộng Tầng 1 hỗ trợ thêm các chuẩn trích dẫn **Vancouver** (Y dược), **Chicago / Turabian** (Khoa học xã hội & Nhân văn), **Harvard** và **MLA**; đồng thời tích hợp bộ máy OCR nhẹ (như `Tesseract OCR` hoặc `PaddleOCR`) làm bước tiền xử lý tự động cho các tệp PDF dạng ảnh quét.
 4. **Phát triển Tiện ích mở rộng Trình duyệt và Add-in Soạn thảo (IDE & Editor Plugins):**
-   Xây dựng tiện ích mở rộng (插件/Add-in) cho **Microsoft Word**, **Google Docs**, **Overleaf (LaTeX)** và **Zotero** kết nối trực tiếp với RESTful API của Veri-Cite. Khi đó, sinh viên và nhà nghiên cứu có thể kiểm tra tức thì độ tin cậy của từng câu trích dẫn ngay trong lúc đang gõ bản thảo (Real-time In-editor Verification).
+   Xây dựng tiện ích mở rộng (*Add-in / Extension*) cho **Microsoft Word**, **Google Docs**, **Overleaf (LaTeX)** và **Zotero** kết nối trực tiếp với RESTful API của Veri-Cite. Khi đó, sinh viên và nhà nghiên cứu có thể kiểm tra tức thì độ tin cậy của từng câu trích dẫn ngay trong lúc đang gõ bản thảo (Real-time In-editor Verification).
 5. **Hoàn thiện tính năng Tự động gợi ý nguồn trích dẫn thay thế (Smart Citation Recommendation):**
-   Khi hệ thống phát hiện một trích dẫn bịa đặt (`HALLUCINATED`) hoặc lệch ngữ cảnh (`SUSPICIOUS`), Tầng 3 và Tầng 4 sẽ tận dụng vector ngữ nghĩa 384 chiều của câu khẳng định để truy vấn ngược lên Semantic Scholar / OpenAlex và **gợi ý 3 bài báo khoa học có thật, uy tín cao và có nội dung Abstract ủng hộ trực tiếp cho câu văn đó**, giúp người viết khắc phục lỗi trích dẫn một cách nhanh chóng và chuẩn mực nhất.
+   Khi hệ thống phát hiện một trích dẫn bịa đặt (`HALLUCINATED`) hoặc lệch ngữ cảnh (`SUSPICIOUS`), Tầng 3 và Tầng 4 sẽ tận dụng vector ngữ nghĩa 384 chiều của câu khẳng định để truy vấn ngược lên OpenAlex / Semantic Scholar / `vn_index.db` và **gợi ý 3 bài báo khoa học có thật, uy tín cao và có nội dung Abstract ủng hộ trực tiếp cho câu văn đó**, giúp người viết khắc phục lỗi trích dẫn một cách nhanh chóng và chuẩn mực nhất.
 
 ---
 
@@ -3927,10 +3903,10 @@ Bên cạnh những kết quả đạt được, do giới hạn về thời gia
 16. **Williams, A., Nangia, N., & Bowman, S. R.** (2018). *A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference*. Proceedings of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL-HLT), 1112–1122. https://doi.org/10.18653/v1/N18-1101
 17. **Tài liệu kỹ thuật chính thức của các Framework & Thư viện:**
     - FastAPI Documentation: https://fastapi.tiangolo.com/
-    - React 19 Official Documentation: https://react.dev/
+    - React 18 Official Documentation: https://react.dev/
     - PyMuPDF (`fitz`) Documentation: https://pymupdf.readthedocs.io/
     - Sentence-Transformers (`SBERT.net`) Documentation: https://www.sbert.net/
-    - SQLite Write-Ahead Logging (WAL) Specification: https://www.sqlite.org/wal.html
+    - SQLite Write-Ahead Logging (WAL) & FTS5 Specification: https://www.sqlite.org/wal.html
 
 ---
 
@@ -3943,11 +3919,11 @@ Bên cạnh những kết quả đạt được, do giới hạn về thời gia
 1. **Yêu cầu hệ thống:** Máy tính đã cài đặt **Docker Desktop** (trên Windows/macOS) hoặc **Docker Engine & Docker Compose plugin** (trên Linux), kết nối mạng Internet ổn định cho lần tải mô hình đầu tiên, dung lượng ổ cứng trống tối thiểu `4 GB`.
 2. **Các bước thực hiện:**
    ```powershell
-   # Bước 1: Di chuyển vào thư mục gốc của dự án
-   cd d:\veri-cite
+   # Bước 1: Di chuyển vào thư mục gốc của dự án (veri-cite)
+   cd <project-root>
 
-   # Bước 2: Tạo tệp cấu hình môi trường .env từ tệp mẫu
-   Copy-Item .env.example .env
+   # Bước 2: Tạo tệp cấu hình môi trường từ tệp mẫu (tùy chọn)
+   Copy-Item backend\.env.example backend\.env
 
    # Bước 3: Khởi dựng và chạy ngầm cụm dịch vụ Back-end & Front-end
    docker compose up -d --build
@@ -3955,36 +3931,41 @@ Bên cạnh những kết quả đạt được, do giới hạn về thời gia
    # Bước 4: Kiểm tra trạng thái hoạt động của các Container
    docker compose ps
    ```
-3. **Địa chỉ truy cập sau khi khởi chạy:**
+3. **Địa chỉ truy cập & Tài khoản demo khởi tạo tự động (`DocumentStore`):**
    - Giao diện Người dùng Học thuật & Admin Panel: `http://localhost:5173`
    - Cổng tài liệu tương tác Swagger UI (OpenAPI v3.1): `http://localhost:8000/docs`
    - Điểm cuối kiểm tra sức khỏe máy chủ: `http://localhost:8000/health`
+   - Tài khoản mẫu sẵn có khi khởi tạo CSDL: Quản trị viên (`admin@vericite.edu` / `admin123`), Giảng viên (`lecturer@university.edu` / `password123`), Sinh viên (`student.a@university.edu` / `password123`).
 
 ### A.2. Khởi chạy trực tiếp trên môi trường phát triển cục bộ (Local Development)
 
-1. **Khởi chạy máy chủ Back-end (Cổng `8000`):**
+1. **Khởi chạy máy chủ Back-end (Cổng `8000`, chạy từ thư mục gốc dự án):**
    ```powershell
-   cd d:\veri-cite\backend
-   py -m venv .venv
+   cd <project-root>
+   Copy-Item backend\.env.example backend\.env
+   py -3.11 -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   pip install torch --index-url https://download.pytorch.org/whl/cpu
+   pip install -r backend\requirements.txt
+   python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
    ```
 2. **Khởi chạy máy chủ giao diện Front-end (Cổng `5173`):**
    ```powershell
-   cd d:\veri-cite\frontend
-   npm install
+   cd <project-root>\frontend
+   Copy-Item .env.example .env
+   npm ci
    npm run dev
    ```
 3. **Thực thi bộ kiểm thử tự động (`pytest`) và đánh giá thực nghiệm (`Benchmark`):**
    ```powershell
-   # Chạy toàn bộ bộ kiểm thử tự động tại thư mục backend
-   cd d:\veri-cite\backend
-   py -m pytest tests/ -v
+   # Chạy toàn bộ 19 bộ kiểm thử tự động (chạy từ thư mục gốc dự án)
+   python -m pytest -q
 
    # Chạy đánh giá thực nghiệm toàn diện cả 3 chế độ (Mode 1, Mode 2, Mode 3)
-   cd d:\veri-cite
-   py -m benchmarks.evaluate --mode all
+   python benchmarks/evaluate.py --mode all --split all
+
+   # Chạy bộ đánh giá Tiếng Việt & Song ngữ (VJOL_LOCAL / FTS5)
+   python -m benchmarks.scripts.evaluate_vn_benchmark
    ```
 
 ---
@@ -3993,28 +3974,32 @@ Bên cạnh những kết quả đạt được, do giới hạn về thời gia
 
 ### B.1. Bảng 5 nhóm cấu hình thời gian thực lưu trong bảng SQLite `system_settings` (`document_store.py`)
 
-| Khóa cấu hình (`key`)     | Trường thuộc tính JSON con                | Kiểu dữ liệu | Giá trị mặc định |            Miền giá trị hợp lệ            | Mô tả tác động tới Hệ thống & Pipeline                                                                                                               |
-| :----------------------------- | :-------------------------------------------- | :--------------: | :-------------------: | :--------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`uploadPolicy`**     | `maxFileSizeMBallowedFormats`               | `intList[str]` |    `50[".pdf"]`    |            $\ge 1$ MB`[".pdf"]`            | Dung lượng tệp PDF tối đa cho phép tải lên và danh sách định dạng hợp lệ.                                                                     |
-| **`analysisDefaults`** | `similarityThresholdcitationStyle`          |   `floatstr`   |   `0.45"UNKNOWN"`   | $[0.10, 0.90]$`APA`\|`IEEE`\|`UNKNOWN` | Ngưỡng điểm tương đồng Cosine SBERT tối thiểu tại Tầng 3–4 và chế độ nhận diện chuẩn trích dẫn (`UNKNOWN` = tự động phát hiện). |
-| **`notifications`**    | `emailNotificationsEnablednotifyOnComplete` |   `boolbool`   |     `truetrue`     |              `true` / `false`              | Bật/tắt gửi thông báo qua SMTP Email (nếu máy chủ đã cấu hình `SMTP_HOST`) và thông báo In-App khi phân tích hoàn tất.                  |
-| **`security`**         | `allowPublicRegistrationjwtExpireMinutes`   |   `boolint`   |     `true1440`     |      `true` / `false`$\ge 5$ phút      | Cho phép người dùng tự đăng ký tài khoản mới và thời gian hiệu lực của mã phiên JWT (mặc định 1440 phút = 24 giờ).                    |
-| **`integrations`**     | `openAlexMailtosemanticScholarApiKey`       |    `strstr`    |   `""""` (Masked)   |         Email hợp lệChuỗi khóa API         | Địa chỉ email định danh Polite Pool cho OpenAlex và khóa API Semantic Scholar (tự động áp dụng nóng qua `pipeline.reconfigure()`).            |
+| Khóa cấu hình (`key`) | Trường thuộc tính JSON con | Kiểu dữ liệu | Giá trị mặc định | Miền giá trị hợp lệ | Mô tả tác động tới Hệ thống & Pipeline |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **`uploadPolicy`** | `maxFileSizeMB`<br/>`allowedFormats` | `int`<br/>`List[str]` | `50`<br/>`[".pdf"]` | `[1, 200]` MB<br/>`[".pdf"]` | Dung lượng tệp PDF tối đa cho phép tải lên và danh sách phần mở rộng hợp lệ. |
+| **`analysisDefaults`** | `similarityThreshold`<br/>`multilingualSimilarityThreshold`<br/>`multilingualNliEnabled`<br/>`citationStyle` | `float`<br/>`float`<br/>`bool`<br/>`str` | `0.45`<br/>`0.42`<br/>`false`<br/>`"UNKNOWN"` | `[0.20, 0.90]`<br/>`[0.20, 0.90]`<br/>`true` / `false`<br/>`APA`\|`IEEE`\|`UNKNOWN` | Ngưỡng Cosine SBERT tiếng Anh & đa ngôn ngữ tại Tầng 3–4, bật/tắt NLI đa ngôn ngữ (`mDeBERTa`) và chuẩn trích dẫn fallback (`UNKNOWN` = tự nhận diện). |
+| **`notifications`** | `emailNotificationsEnabled`<br/>`notifyOnComplete` | `bool`<br/>`bool` | `true`<br/>`true` | `true` / `false` | Bật/tắt gửi thông báo qua SMTP Email (khi máy chủ cấu hình `SMTP_HOST`) và thông báo In-App khi phân tích hoàn tất. |
+| **`security`** | `allowPublicRegistration`<br/>`jwtExpireMinutes` | `bool`<br/>`int` | `true`<br/>`1440` | `true` / `false`<br/>`[5, 43200]` phút | Cho phép tự đăng ký tài khoản công khai và thời hạn hiệu lực của mã phiên JWT (mặc định 1440 phút = 24 giờ). |
+| **`integrations`** | `openAlexMailto`<br/>`semanticScholarApiKey`<br/>`coreApiKey`<br/>`vnLocalEnabled`<br/>`doajEnabled` | `str`<br/>`str`<br/>`str`<br/>`bool`<br/>`bool` | `""`<br/>`""` *(Masked)*<br/>`""` *(Masked)*<br/>`true`<br/>`true` | Email hợp lệ hoặc rỗng<br/>Chuỗi khóa API<br/>Chuỗi khóa API<br/>`true` / `false`<br/>`true` / `false` | Email định danh Polite Pool (OpenAlex & CrossRef), khóa API Semantic Scholar & CORE, và công tắc bật/tắt nguồn `VJOL_LOCAL` & `DOAJ` (áp dụng nóng qua `runtime_config.apply_runtime_settings()`). |
 
 ### B.2. Bảng các tham số cấu hình lõi của Engine trong `backend/app/core/config.py` (`Settings`)
 
-| Tên biến cấu hình (`Settings`)                | Kiểu dữ liệu | Giá trị mặc định (`config.py`) | Mô tả tác động tới Pipeline Neuro-Symbolic 4 tầng                                                                                        |
-| :-------------------------------------------------- | :-------------: | :-----------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`SIMILARITY_THRESHOLD`**                  |    `float`    |               `0.45`               | Ngưỡng điểm tương đồng Cosine SBERT tối thiểu để một câu trích dẫn không bị gắn cờ `RULE_05_CONTEXT_MISMATCH`.            |
-| **`SIMILARITY_HIGH_THRESHOLD`**             |    `float`    |               `0.65`               | Ngưỡng điểm tương đồng cao để xác nhận trích dẫn có sự tương đồng ngữ nghĩa mạnh với Abstract gốc.                     |
-| **`TITLE_MATCH_THRESHOLD`**                 |    `float`    |               `0.85`               | Ngưỡng điểm khớp mờ tiêu đề tối thiểu trong `FuzzyMatcher` tại Tầng 2.                                                           |
-| **`AUTHOR_MATCH_THRESHOLD`**                |    `float`    |               `0.80`               | Ngưỡng điểm khớp mờ tên tác giả tối thiểu trong `FuzzyMatcher` tại Tầng 2.                                                       |
-| **`YEAR_TOLERANCE`**                        |     `int`     |                 `1`                 | Dung sai chênh lệch năm xuất bản tối đa cho phép ($\pm 1$ năm cho bản Preprint arXiv/Conference) tại Tầng 2.                      |
-| **`MULTILINGUAL_AUTO_ROUTING`**             |    `bool`    |               `True`               | Khi bật, tự động định tuyến văn bản tiếng Việt và đa ngôn ngữ sang mô hình `paraphrase-multilingual-MiniLM-L12-v2`.          |
-| **`MAX_CONCURRENT_API_CALLS`**              |     `int`     |                 `3`                 | Số luồng thực thi song song tối đa trong `ThreadPoolExecutor` khi truy vấn các cổng API học thuật tại Tầng 2.                     |
-| **`CACHE_TTL_DAYS`**                        |     `int`     |                `30`                | Thời gian sống (tính bằng ngày) của một bản ghi siêu dữ liệu trong cơ sở dữ liệu đệm `api_cache.db`.                         |
-| **`CROSSREF_MAILTO` / `OPENALEX_MAILTO`** |     `str`     |      `"research@vericite.org"`      | Địa chỉ email định danh gửi kèm Header `User-Agent` để tham gia làn ưu tiên **Polite Pool** của CrossRef và OpenAlex API. |
-| **`GEMINI_MODEL`**                          |     `str`     |        `"gemini-2.5-flash"`        | Mô hình Google AI Studio Gemini sử dụng trong công cụ sinh dữ liệu đối chuẩn `benchmarks/make_ground_truth.py`.                    |
+| Tên biến cấu hình (`Settings`) | Kiểu dữ liệu | Giá trị mặc định (`config.py`) | Mô tả tác động tới Pipeline Neuro-Symbolic 4 tầng |
+| :--- | :---: | :---: | :--- |
+| **`SIMILARITY_THRESHOLD`** | `float` | `0.45` | Ngưỡng điểm tương đồng Cosine SBERT (tiếng Anh) tối thiểu để không kích hoạt `RULE_05_CONTEXT_MISMATCH`. |
+| **`MULTILINGUAL_SIMILARITY_THRESHOLD`** | `float` | `0.42` | Ngưỡng tương đồng Cosine SBERT áp dụng cho cặp trích dẫn tiếng Việt / xuyên ngôn ngữ Việt–Anh. |
+| **`SIMILARITY_HIGH_THRESHOLD`** | `float` | `0.65` | Ngưỡng điểm tương đồng cao để xác nhận trích dẫn có sự ủng hộ ngữ nghĩa mạnh với Abstract gốc. |
+| **`MULTILINGUAL_AUTO_ROUTING`** | `bool` | `True` | Khi bật, tự động định tuyến văn bản tiếng Việt sang mô hình `paraphrase-multilingual-MiniLM-L12-v2`. |
+| **`NLI_ENABLED` / `MULTILINGUAL_NLI_ENABLED`** | `bool` | `True` / `False` | Bật suy diễn NLI tiếng Anh (`nli-MiniLM2-L6-H768`) và tùy chọn bật NLI đa ngôn ngữ (`mDeBERTa-v3-base-mnli-xnli`). |
+| **`PREWARM_MODELS`** | `bool` | `True` | Nạp trước các mô hình SBERT và NLI lúc khởi động `lifespan` (tắt `False` trong CI để tăng tốc kiểm thử). |
+| **`TITLE_MATCH_THRESHOLD` / `AUTHOR_MATCH_THRESHOLD`** | `float` | `0.85` / `0.80` | Ngưỡng khớp mờ tiêu đề và tác giả trong `FuzzyMatcher` tại Tầng 2. |
+| **`YEAR_TOLERANCE`** | `int` | `1` | Dung sai chênh lệch năm xuất bản tối đa cho phép ($\pm 1$ năm cho bản Preprint arXiv/Conference) tại Tầng 2. |
+| **`ENABLE_VN_LOCAL` / `ENABLE_DOAJ` / `ENABLE_CORE`** | `bool` | `True` | Công tắc bật/tắt 3 nguồn mở rộng (`VJOL_LOCAL` FTS5, `DOAJ`, `CORE`) bên cạnh CrossRef, OpenAlex và Semantic Scholar. |
+| **`SQLITE_VN_INDEX_DB_PATH`** | `str` | `"data/vn_index.db"` | Đường dẫn tệp SQLite FTS5 lưu trữ siêu dữ liệu tạp chí Việt Nam thu hoạch qua OAI-PMH 2.0 (`VN_OAI_SOURCES`). |
+| **`MAX_CONCURRENT_API_CALLS`** | `int` | `3` | Số luồng thực thi song song tối đa trong `ThreadPoolExecutor` khi truy vấn các cổng API học thuật tại Tầng 2. |
+| **`CACHE_TTL_DAYS`** | `int` | `30` | Thời gian sống (ngày) của bản ghi siêu dữ liệu trong cơ sở dữ liệu đệm `api_cache.db`. |
+| **`CROSSREF_MAILTO` / `OPENALEX_MAILTO`** | `str` | `"research@vericite.org"` | Email định danh gửi kèm `User-Agent` / tham số `mailto` để tham gia làn ưu tiên **Polite Pool** của CrossRef và OpenAlex. |
+| **`GEMINI_MODEL`** | `str` | `"gemini-2.5-flash"` | Mô hình Google AI Studio Gemini dùng riêng trong kịch bản thực nghiệm ngoại tuyến (`benchmarks/scripts/make_ground_truth.py`, `benchmarks/paper_eval/paper_llm_baseline.py`), không gọi trong luồng sản xuất. |
 
 ---
 

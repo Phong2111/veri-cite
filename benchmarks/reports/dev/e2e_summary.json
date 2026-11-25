@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "e2e_replay",
   "metadata": {
-    "timestamp": "2026-10-28T04:03:14.750448+00:00",
+    "timestamp": "2026-11-25T03:39:27.989882+00:00",
     "split": "dev",
     "verified_benchmark_samples": 45,
     "execution_mode": "OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)",
@@ -17,26 +17,26 @@
     ],
     "data_provenance": "6 Synthetic PDFs + 2 Real arXiv papers (split=dev); Verification resolved via Pre-recorded E2E Replay Records",
     "limitations": "In offline replay mode, unrecorded papers return not found or unverified. Live mode is polite, rate-limited, and capped to avoid API exhaustion.",
-    "total_elapsed_sec": 16.67
+    "total_elapsed_sec": 10.38
   },
   "classification": {
     "total": 30,
-    "accuracy": 96.7,
-    "macro_precision": 97.4,
-    "macro_recall": 94.4,
-    "macro_f1": 95.6,
-    "weighted_f1": 96.6,
+    "accuracy": 100.0,
+    "macro_precision": 100.0,
+    "macro_recall": 100.0,
+    "macro_f1": 100.0,
+    "weighted_f1": 100.0,
     "per_class": {
       "VERIFIED": {
         "precision": 100.0,
-        "recall": 83.3,
-        "f1_score": 90.9,
+        "recall": 100.0,
+        "f1_score": 100.0,
         "support": 6
       },
       "SUSPICIOUS": {
-        "precision": 92.3,
+        "precision": 100.0,
         "recall": 100.0,
-        "f1_score": 96.0,
+        "f1_score": 100.0,
         "support": 12
       },
       "HALLUCINATED": {
@@ -61,8 +61,8 @@
       ],
       "matrix": [
         [
-          5,
-          1,
+          6,
+          0,
           0,
           0
         ],
@@ -87,22 +87,22 @@
       ]
     },
     "binary_defect": {
-      "accuracy": 96.7,
-      "precision": 96.0,
+      "accuracy": 100.0,
+      "precision": 100.0,
       "recall": 100.0,
-      "f1_score": 98.0,
+      "f1_score": 100.0,
       "support": 30
     }
   },
   "latency": {
-    "avg_total_ms": 2084.25,
-    "median_total_ms": 102.99,
-    "p95_total_ms": 15934.37,
+    "avg_total_ms": 1296.93,
+    "median_total_ms": 121.75,
+    "p95_total_ms": 9610.16,
     "stage_breakdown_ms": {
-      "stage1_parser_avg_ms": 31.99,
-      "stage2_provider_avg_ms": 4.17,
-      "stage3_similarity_avg_ms": 2047.24,
-      "stage4_decision_avg_ms": 0.85
+      "stage1_parser_avg_ms": 23.42,
+      "stage2_provider_avg_ms": 3.12,
+      "stage3_similarity_avg_ms": 1269.75,
+      "stage4_decision_avg_ms": 0.64
     }
   },
   "live_query_logs": [],
@@ -111,99 +111,99 @@
       "file_idx": 1,
       "document_id": "synthetic_essay_04.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 2.63,
-      "t_stage2_provider_ms": 1.05,
-      "t_stage3_similarity_ms": 15930.19,
-      "t_stage4_decision_ms": 0.5,
-      "t_e2e_total_ms": 15934.37
+      "t_stage1_parser_ms": 2.68,
+      "t_stage2_provider_ms": 1.19,
+      "t_stage3_similarity_ms": 9605.88,
+      "t_stage4_decision_ms": 0.41,
+      "t_e2e_total_ms": 9610.16
     },
     {
       "file_idx": 2,
       "document_id": "synthetic_essay_07.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 8.27,
-      "t_stage2_provider_ms": 2.83,
-      "t_stage3_similarity_ms": 77.04,
-      "t_stage4_decision_ms": 0.51,
-      "t_e2e_total_ms": 88.65
+      "t_stage1_parser_ms": 8.28,
+      "t_stage2_provider_ms": 1.76,
+      "t_stage3_similarity_ms": 88.89,
+      "t_stage4_decision_ms": 0.28,
+      "t_e2e_total_ms": 99.21
     },
     {
       "file_idx": 3,
       "document_id": "synthetic_essay_20.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 48.0,
-      "verdict": "REJECT",
+      "score": 68.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 6.82,
-      "t_stage2_provider_ms": 1.83,
-      "t_stage3_similarity_ms": 109.04,
-      "t_stage4_decision_ms": 0.44,
-      "t_e2e_total_ms": 118.13
+      "t_stage1_parser_ms": 3.41,
+      "t_stage2_provider_ms": 0.88,
+      "t_stage3_similarity_ms": 117.15,
+      "t_stage4_decision_ms": 0.31,
+      "t_e2e_total_ms": 121.75
     },
     {
       "file_idx": 4,
       "document_id": "synthetic_essay_21.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 7.18,
-      "t_stage2_provider_ms": 2.61,
-      "t_stage3_similarity_ms": 75.2,
-      "t_stage4_decision_ms": 0.41,
-      "t_e2e_total_ms": 85.41
+      "t_stage1_parser_ms": 4.14,
+      "t_stage2_provider_ms": 1.42,
+      "t_stage3_similarity_ms": 103.78,
+      "t_stage4_decision_ms": 0.29,
+      "t_e2e_total_ms": 109.63
     },
     {
       "file_idx": 5,
       "document_id": "synthetic_essay_22.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 6.27,
-      "t_stage2_provider_ms": 1.59,
-      "t_stage3_similarity_ms": 92.01,
-      "t_stage4_decision_ms": 0.54,
-      "t_e2e_total_ms": 100.41
+      "t_stage1_parser_ms": 4.07,
+      "t_stage2_provider_ms": 1.11,
+      "t_stage3_similarity_ms": 115.98,
+      "t_stage4_decision_ms": 0.45,
+      "t_e2e_total_ms": 121.61
     },
     {
       "file_idx": 6,
       "document_id": "synthetic_essay_23.pdf",
       "cohort": "Annotated Synthetic",
-      "score": 53.0,
+      "score": 68.0,
       "verdict": "REVIEW_REQUIRED",
       "refs_checked": 4,
       "ghosts": 1,
-      "t_stage1_parser_ms": 6.31,
-      "t_stage2_provider_ms": 1.93,
-      "t_stage3_similarity_ms": 94.38,
-      "t_stage4_decision_ms": 0.37,
-      "t_e2e_total_ms": 102.99
+      "t_stage1_parser_ms": 5.31,
+      "t_stage2_provider_ms": 1.87,
+      "t_stage3_similarity_ms": 126.3,
+      "t_stage4_decision_ms": 0.47,
+      "t_e2e_total_ms": 133.95
     },
     {
       "file_idx": 7,
       "document_id": "arxiv_2403.09676v1_Unmasking_the_Shadows_of_AI_Investigating_Deceptive_Capabilities_in_Large_Language_Models.pdf",
       "cohort": "Unannotated arXiv",
-      "score": 0.0,
-      "verdict": "REJECT",
+      "score": 50.0,
+      "verdict": "REVIEW_REQUIRED",
       "refs_checked": 0,
-      "ghosts": 77,
-      "t_stage1_parser_ms": 40.03,
+      "ghosts": 80,
+      "t_stage1_parser_ms": 41.19,
       "t_stage2_provider_ms": 0.01,
-      "t_stage3_similarity_ms": 0.0,
-      "t_stage4_decision_ms": 1.33,
-      "t_e2e_total_ms": 41.37
+      "t_stage3_similarity_ms": 0.01,
+      "t_stage4_decision_ms": 1.47,
+      "t_e2e_total_ms": 42.67
     },
     {
       "file_idx": 8,
@@ -211,13 +211,13 @@
       "cohort": "Unannotated arXiv",
       "score": 75.0,
       "verdict": "CONDITIONAL_PASS",
-      "refs_checked": 79,
+      "refs_checked": 78,
       "ghosts": 0,
-      "t_stage1_parser_ms": 178.4,
-      "t_stage2_provider_ms": 21.5,
-      "t_stage3_similarity_ms": 0.07,
-      "t_stage4_decision_ms": 2.74,
-      "t_e2e_total_ms": 202.7
+      "t_stage1_parser_ms": 118.28,
+      "t_stage2_provider_ms": 16.7,
+      "t_stage3_similarity_ms": 0.05,
+      "t_stage4_decision_ms": 1.47,
+      "t_e2e_total_ms": 136.49
     }
   ]
 }

@@ -1,10 +1,10 @@
 # Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite (Phiên bản Minh bạch)
 
-**Ngày thực nghiệm:** 2026-11-18 03:08:19 UTC  
+**Ngày thực nghiệm:** 2026-11-25 03:38:56 UTC  
 **Phân tập Đánh giá (Split):** `ALL` (300 verified benchmark citations / 11 anti-leakage groups)  
 **Các chế độ đã thực thi:**
-- Mode 1: Extraction & Parsing (CHƯA CHẠY)
-- Mode 2: Decision Engine Fixtures (CHƯA CHẠY)
+- Mode 1: Extraction & Parsing (ĐÃ CHẠY)
+- Mode 2: Decision Engine Fixtures (ĐÃ CHẠY)
 - Mode 3: End-to-End Pipeline (ĐÃ CHẠY (e2e_replay))
 
 
@@ -20,9 +20,9 @@
 
 | Phân tầng Đánh giá | Trạng thái Thực thi | Chỉ số Chính Đạt được | Ghi chú & Giới hạn |
 | :--- | :--- | :--- | :--- |
-| **Mode 1: Extraction (Tầng 1)** | *Chưa chạy* | N/A | Chạy lại với `--mode extraction` hoặc `--mode all` |
-| **Mode 2: Decision Engine (Tầng 4)** | *Chưa chạy* | N/A | Chạy lại với `--mode decision` hoặc `--mode all` |
-| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (0 citations) | E2E Latency: **54.46 ms** &#124; Accuracy: **N/A** &#124; Macro F1: **N/A** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
+| **Mode 1: Extraction (Tầng 1)** | Đã chạy (79 files) | Ref F1: **100.0%** &#124; Intext F1: **100.0%** &#124; Ghost F1: **100.0%** | Tính động trên 40 synthetic essays; 39 arXiv không có nhãn -> N/A |
+| **Mode 2: Decision Engine (Tầng 4)** | Đã chạy (85 fixtures) | Macro F1: **100.0%** &#124; Accuracy: **100.0%** &#124; Binary F1: **100.0%** | Đánh giá trên fixture có provenance, không rò rỉ nhãn |
+| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (200 citations) | E2E Latency: **336.37 ms** &#124; Accuracy: **100.0%** &#124; Macro F1: **100.0%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
 
 ---
 

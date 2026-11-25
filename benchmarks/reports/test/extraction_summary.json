@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "extraction",
   "metadata": {
-    "timestamp": "2026-10-28T04:03:42.260918+00:00",
+    "timestamp": "2026-11-25T03:39:29.954049+00:00",
     "split": "test",
     "verified_benchmark_samples": 45,
     "total_documents": 8,
@@ -39,16 +39,16 @@
     "reason": "Missing full reference-list ground truth annotations for 2 arXiv files."
   },
   "parser_latency": {
-    "avg_ms": 33.27,
-    "median_ms": 19.29,
-    "min_ms": 13.54,
-    "max_ms": 88.25,
-    "p95_ms": 88.25,
+    "avg_ms": 33.77,
+    "median_ms": 3.07,
+    "min_ms": 2.54,
+    "max_ms": 129.38,
+    "p95_ms": 129.38,
     "breakdown_ms": {
-      "pdf_layout_extraction_ms": 30.13,
-      "reference_parsing_ms": 2.04,
-      "intext_parsing_ms": 0.5,
-      "citation_mapping_ms": 0.59
+      "pdf_layout_extraction_ms": 15.05,
+      "reference_parsing_ms": 4.71,
+      "intext_parsing_ms": 1.05,
+      "citation_mapping_ms": 12.97
     },
     "note": "Parser/Extraction stage only. Does NOT include Provider API lookup, Embedding/NLI, or Decision Engine latency."
   },
@@ -66,11 +66,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 20.27,
-      "t_ref_ms": 1.03,
-      "t_intext_ms": 0.14,
+      "t_extract_ms": 6.1,
+      "t_ref_ms": 1.65,
+      "t_intext_ms": 0.16,
       "t_map_ms": 0.07,
-      "t_parser_total_ms": 21.52
+      "t_parser_total_ms": 7.97
     },
     {
       "file_idx": 2,
@@ -85,11 +85,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 18.87,
-      "t_ref_ms": 0.22,
+      "t_extract_ms": 2.6,
+      "t_ref_ms": 0.3,
       "t_intext_ms": 0.13,
       "t_map_ms": 0.04,
-      "t_parser_total_ms": 19.27
+      "t_parser_total_ms": 3.07
     },
     {
       "file_idx": 3,
@@ -104,11 +104,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 18.69,
-      "t_ref_ms": 0.44,
-      "t_intext_ms": 0.12,
+      "t_extract_ms": 2.07,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.14,
       "t_map_ms": 0.04,
-      "t_parser_total_ms": 19.29
+      "t_parser_total_ms": 2.54
     },
     {
       "file_idx": 4,
@@ -123,11 +123,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.97,
-      "t_ref_ms": 0.23,
+      "t_extract_ms": 2.23,
+      "t_ref_ms": 0.34,
       "t_intext_ms": 0.12,
       "t_map_ms": 0.04,
-      "t_parser_total_ms": 16.36
+      "t_parser_total_ms": 2.72
     },
     {
       "file_idx": 5,
@@ -142,11 +142,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 13.11,
-      "t_ref_ms": 0.26,
+      "t_extract_ms": 2.06,
+      "t_ref_ms": 0.32,
       "t_intext_ms": 0.13,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 13.54
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.54
     },
     {
       "file_idx": 6,
@@ -161,49 +161,49 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.65,
-      "t_ref_ms": 0.26,
-      "t_intext_ms": 0.13,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 16.08
+      "t_extract_ms": 2.25,
+      "t_ref_ms": 0.29,
+      "t_intext_ms": 0.12,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.69
     },
     {
       "file_idx": 7,
       "document_id": "arxiv_2309.02144v1_Making_Large_Language_Models_Better_Reasoners_with_Alignment.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 19,
-      "refs_extracted": 361,
-      "intexts_extracted": 39,
-      "mapped_citations": 0,
-      "ghost_citations": 39,
-      "orphan_references": 361,
-      "mapping_rate": 0.0,
+      "refs_extracted": 365,
+      "intexts_extracted": 43,
+      "mapped_citations": 1,
+      "ghost_citations": 42,
+      "orphan_references": 364,
+      "mapping_rate": 2.3,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 74.36,
-      "t_ref_ms": 8.51,
-      "t_intext_ms": 1.93,
-      "t_map_ms": 3.45,
-      "t_parser_total_ms": 88.25
+      "t_extract_ms": 56.43,
+      "t_ref_ms": 17.36,
+      "t_intext_ms": 5.13,
+      "t_map_ms": 50.46,
+      "t_parser_total_ms": 129.38
     },
     {
       "file_idx": 8,
       "document_id": "arxiv_2402.14679v2_Is_Self-knowledge_and_Action_Consistent_or_Not_Investigating_Large_Language_Model's_Personality.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 12,
-      "refs_extracted": 22,
-      "intexts_extracted": 30,
-      "mapped_citations": 0,
-      "ghost_citations": 30,
-      "orphan_references": 22,
-      "mapping_rate": 0.0,
+      "refs_extracted": 138,
+      "intexts_extracted": 33,
+      "mapped_citations": 21,
+      "ghost_citations": 12,
+      "orphan_references": 125,
+      "mapping_rate": 63.6,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 64.1,
-      "t_ref_ms": 5.41,
-      "t_intext_ms": 1.33,
-      "t_map_ms": 0.97,
-      "t_parser_total_ms": 71.81
+      "t_extract_ms": 46.65,
+      "t_ref_ms": 17.12,
+      "t_intext_ms": 2.45,
+      "t_map_ms": 53.07,
+      "t_parser_total_ms": 119.29
     }
   ]
 }

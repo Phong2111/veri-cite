@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "extraction",
   "metadata": {
-    "timestamp": "2026-10-28T04:05:15.207617+00:00",
+    "timestamp": "2026-11-25T03:39:00.734221+00:00",
     "split": "train",
     "verified_benchmark_samples": 210,
     "total_documents": 40,
@@ -12,7 +12,7 @@
     ],
     "data_provenance": "28 Synthetic Controlled PDFs (ground-truth annotated) + 12 Real arXiv Research Papers (split=train)",
     "limitations": "Accuracy/Recall/F1 metrics are evaluated strictly on annotated synthetic cohort (28 documents in split=train). arXiv papers lack full reference-list ground truth, so their extraction accuracy is reported as N/A.",
-    "total_elapsed_sec": 1.54
+    "total_elapsed_sec": 1.06
   },
   "annotated_extraction_metrics": {
     "reference_extraction": {
@@ -39,16 +39,16 @@
     "reason": "Missing full reference-list ground truth annotations for 12 arXiv files."
   },
   "parser_latency": {
-    "avg_ms": 38.36,
-    "median_ms": 17.53,
-    "min_ms": 2.49,
-    "max_ms": 203.83,
-    "p95_ms": 150.51,
+    "avg_ms": 26.53,
+    "median_ms": 2.47,
+    "min_ms": 2.3,
+    "max_ms": 161.05,
+    "p95_ms": 160.73,
     "breakdown_ms": {
-      "pdf_layout_extraction_ms": 34.4,
-      "reference_parsing_ms": 2.66,
-      "intext_parsing_ms": 0.9,
-      "citation_mapping_ms": 0.39
+      "pdf_layout_extraction_ms": 18.83,
+      "reference_parsing_ms": 2.42,
+      "intext_parsing_ms": 1.02,
+      "citation_mapping_ms": 4.26
     },
     "note": "Parser/Extraction stage only. Does NOT include Provider API lookup, Embedding/NLI, or Decision Engine latency."
   },
@@ -66,11 +66,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 5.09,
-      "t_ref_ms": 1.07,
-      "t_intext_ms": 0.16,
+      "t_extract_ms": 5.61,
+      "t_ref_ms": 1.47,
+      "t_intext_ms": 0.15,
       "t_map_ms": 0.06,
-      "t_parser_total_ms": 6.39
+      "t_parser_total_ms": 7.29
     },
     {
       "file_idx": 2,
@@ -85,11 +85,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 2.17,
-      "t_ref_ms": 0.23,
+      "t_extract_ms": 2.01,
+      "t_ref_ms": 0.29,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.03,
-      "t_parser_total_ms": 2.55
+      "t_map_ms": 0.04,
+      "t_parser_total_ms": 2.45
     },
     {
       "file_idx": 3,
@@ -104,11 +104,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 2.12,
-      "t_ref_ms": 0.22,
+      "t_extract_ms": 2.01,
+      "t_ref_ms": 0.38,
       "t_intext_ms": 0.11,
       "t_map_ms": 0.03,
-      "t_parser_total_ms": 2.49
+      "t_parser_total_ms": 2.54
     },
     {
       "file_idx": 4,
@@ -123,11 +123,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.03,
+      "t_extract_ms": 1.98,
       "t_ref_ms": 0.29,
-      "t_intext_ms": 0.13,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 15.48
+      "t_intext_ms": 0.11,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.41
     },
     {
       "file_idx": 5,
@@ -142,11 +142,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.27,
-      "t_ref_ms": 0.27,
-      "t_intext_ms": 0.13,
+      "t_extract_ms": 1.88,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.12,
       "t_map_ms": 0.04,
-      "t_parser_total_ms": 15.7
+      "t_parser_total_ms": 2.34
     },
     {
       "file_idx": 6,
@@ -161,11 +161,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 17.94,
-      "t_ref_ms": 0.23,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 18.34
+      "t_extract_ms": 1.97,
+      "t_ref_ms": 0.31,
+      "t_intext_ms": 0.11,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.42
     },
     {
       "file_idx": 7,
@@ -180,11 +180,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.97,
-      "t_ref_ms": 0.26,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.05,
-      "t_parser_total_ms": 15.39
+      "t_extract_ms": 1.95,
+      "t_ref_ms": 0.31,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.42
     },
     {
       "file_idx": 8,
@@ -199,11 +199,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 18.53,
-      "t_ref_ms": 0.23,
+      "t_extract_ms": 1.94,
+      "t_ref_ms": 0.3,
       "t_intext_ms": 0.11,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 18.91
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.38
     },
     {
       "file_idx": 9,
@@ -218,11 +218,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.28,
-      "t_ref_ms": 0.22,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 14.66
+      "t_extract_ms": 2.05,
+      "t_ref_ms": 0.26,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.48
     },
     {
       "file_idx": 10,
@@ -237,11 +237,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 20.22,
-      "t_ref_ms": 0.24,
+      "t_extract_ms": 1.96,
+      "t_ref_ms": 0.3,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 20.62
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.41
     },
     {
       "file_idx": 11,
@@ -256,11 +256,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 16.94,
-      "t_ref_ms": 0.23,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 17.33
+      "t_extract_ms": 1.89,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.34
     },
     {
       "file_idx": 12,
@@ -275,11 +275,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.41,
-      "t_ref_ms": 0.22,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 15.79
+      "t_extract_ms": 1.93,
+      "t_ref_ms": 0.32,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.42
     },
     {
       "file_idx": 13,
@@ -294,11 +294,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 16.05,
-      "t_ref_ms": 0.45,
+      "t_extract_ms": 1.95,
+      "t_ref_ms": 0.29,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 16.65
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.39
     },
     {
       "file_idx": 14,
@@ -313,11 +313,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 17.14,
-      "t_ref_ms": 0.23,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 17.53
+      "t_extract_ms": 1.95,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.41
     },
     {
       "file_idx": 15,
@@ -332,11 +332,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 16.89,
-      "t_ref_ms": 0.22,
+      "t_extract_ms": 2.12,
+      "t_ref_ms": 0.31,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 17.27
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.59
     },
     {
       "file_idx": 16,
@@ -351,11 +351,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 16.65,
-      "t_ref_ms": 0.25,
-      "t_intext_ms": 0.11,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 17.05
+      "t_extract_ms": 1.98,
+      "t_ref_ms": 0.34,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.47
     },
     {
       "file_idx": 17,
@@ -370,11 +370,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 18.85,
-      "t_ref_ms": 0.27,
+      "t_extract_ms": 1.89,
+      "t_ref_ms": 0.29,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 19.28
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.33
     },
     {
       "file_idx": 18,
@@ -389,11 +389,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 13.94,
-      "t_ref_ms": 0.28,
-      "t_intext_ms": 0.17,
-      "t_map_ms": 0.05,
-      "t_parser_total_ms": 14.44
+      "t_extract_ms": 1.98,
+      "t_ref_ms": 0.32,
+      "t_intext_ms": 0.12,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.45
     },
     {
       "file_idx": 19,
@@ -408,11 +408,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 17.22,
-      "t_ref_ms": 0.22,
-      "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 17.61
+      "t_extract_ms": 1.91,
+      "t_ref_ms": 0.26,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.33
     },
     {
       "file_idx": 20,
@@ -427,11 +427,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 12.79,
-      "t_ref_ms": 0.28,
-      "t_intext_ms": 0.14,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 13.25
+      "t_extract_ms": 1.97,
+      "t_ref_ms": 0.32,
+      "t_intext_ms": 0.12,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.45
     },
     {
       "file_idx": 21,
@@ -446,11 +446,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.21,
-      "t_ref_ms": 0.24,
-      "t_intext_ms": 0.14,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 14.62
+      "t_extract_ms": 1.86,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.12,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.31
     },
     {
       "file_idx": 22,
@@ -465,11 +465,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.03,
-      "t_ref_ms": 0.25,
-      "t_intext_ms": 0.13,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 14.45
+      "t_extract_ms": 1.89,
+      "t_ref_ms": 0.28,
+      "t_intext_ms": 0.12,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.32
     },
     {
       "file_idx": 23,
@@ -484,11 +484,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 17.86,
-      "t_ref_ms": 0.23,
-      "t_intext_ms": 0.13,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 18.26
+      "t_extract_ms": 1.83,
+      "t_ref_ms": 0.27,
+      "t_intext_ms": 0.16,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.3
     },
     {
       "file_idx": 24,
@@ -503,11 +503,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 18.09,
-      "t_ref_ms": 0.27,
+      "t_extract_ms": 2.09,
+      "t_ref_ms": 0.3,
       "t_intext_ms": 0.12,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 18.53
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.54
     },
     {
       "file_idx": 25,
@@ -522,11 +522,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.84,
-      "t_ref_ms": 0.3,
-      "t_intext_ms": 0.15,
-      "t_map_ms": 0.05,
-      "t_parser_total_ms": 15.34
+      "t_extract_ms": 2.02,
+      "t_ref_ms": 0.32,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.5
     },
     {
       "file_idx": 26,
@@ -541,11 +541,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.46,
-      "t_ref_ms": 0.26,
-      "t_intext_ms": 0.15,
-      "t_map_ms": 0.07,
-      "t_parser_total_ms": 15.94
+      "t_extract_ms": 1.97,
+      "t_ref_ms": 0.28,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.41
     },
     {
       "file_idx": 27,
@@ -560,11 +560,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.48,
-      "t_ref_ms": 0.28,
-      "t_intext_ms": 0.16,
-      "t_map_ms": 0.08,
-      "t_parser_total_ms": 16.0
+      "t_extract_ms": 1.93,
+      "t_ref_ms": 0.34,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.43
     },
     {
       "file_idx": 28,
@@ -579,11 +579,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 16.25,
-      "t_ref_ms": 0.24,
-      "t_intext_ms": 0.17,
-      "t_map_ms": 0.05,
-      "t_parser_total_ms": 16.71
+      "t_extract_ms": 2.08,
+      "t_ref_ms": 0.26,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.03,
+      "t_parser_total_ms": 2.5
     },
     {
       "file_idx": 29,
@@ -598,30 +598,30 @@
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 67.81,
-      "t_ref_ms": 4.9,
-      "t_intext_ms": 3.08,
-      "t_map_ms": 0.3,
-      "t_parser_total_ms": 76.1
+      "t_extract_ms": 48.3,
+      "t_ref_ms": 6.63,
+      "t_intext_ms": 3.11,
+      "t_map_ms": 0.27,
+      "t_parser_total_ms": 58.31
     },
     {
       "file_idx": 30,
       "document_id": "arxiv_2309.03796v1_Systematic_Mapping_of_Monolithic_Applications_to_Microservices_Architecture.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 24,
-      "refs_extracted": 0,
+      "refs_extracted": 32,
       "intexts_extracted": 55,
-      "mapped_citations": 0,
-      "ghost_citations": 55,
-      "orphan_references": 0,
-      "mapping_rate": 0.0,
+      "mapped_citations": 47,
+      "ghost_citations": 8,
+      "orphan_references": 6,
+      "mapping_rate": 85.5,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 40.62,
-      "t_ref_ms": 0.97,
-      "t_intext_ms": 1.84,
-      "t_map_ms": 0.36,
-      "t_parser_total_ms": 43.79
+      "t_extract_ms": 25.02,
+      "t_ref_ms": 3.88,
+      "t_intext_ms": 0.96,
+      "t_map_ms": 0.19,
+      "t_parser_total_ms": 30.06
     },
     {
       "file_idx": 31,
@@ -636,68 +636,68 @@
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 41.58,
-      "t_ref_ms": 1.68,
-      "t_intext_ms": 0.87,
-      "t_map_ms": 0.11,
-      "t_parser_total_ms": 44.24
+      "t_extract_ms": 25.95,
+      "t_ref_ms": 1.62,
+      "t_intext_ms": 0.4,
+      "t_map_ms": 0.08,
+      "t_parser_total_ms": 28.06
     },
     {
       "file_idx": 32,
       "document_id": "arxiv_2405.11357v3_Large_Language_Models_Lack_Understanding_of_Character_Composition_of_Words.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 11,
-      "refs_extracted": 162,
-      "intexts_extracted": 27,
-      "mapped_citations": 0,
+      "refs_extracted": 276,
+      "intexts_extracted": 29,
+      "mapped_citations": 2,
       "ghost_citations": 27,
-      "orphan_references": 162,
-      "mapping_rate": 0.0,
+      "orphan_references": 275,
+      "mapping_rate": 6.9,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 64.93,
-      "t_ref_ms": 9.86,
-      "t_intext_ms": 1.03,
-      "t_map_ms": 1.43,
-      "t_parser_total_ms": 77.25
+      "t_extract_ms": 48.71,
+      "t_ref_ms": 19.53,
+      "t_intext_ms": 2.24,
+      "t_map_ms": 32.74,
+      "t_parser_total_ms": 103.22
     },
     {
       "file_idx": 33,
       "document_id": "arxiv_2407.01505v1_Self-Cognition_in_Large_Language_Models_An_Exploratory_Study.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 20,
-      "refs_extracted": 74,
-      "intexts_extracted": 68,
-      "mapped_citations": 0,
-      "ghost_citations": 68,
-      "orphan_references": 74,
-      "mapping_rate": 0.0,
+      "refs_extracted": 322,
+      "intexts_extracted": 76,
+      "mapped_citations": 19,
+      "ghost_citations": 57,
+      "orphan_references": 314,
+      "mapping_rate": 25.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 62.23,
-      "t_ref_ms": 10.77,
-      "t_intext_ms": 1.69,
-      "t_map_ms": 2.86,
-      "t_parser_total_ms": 77.55
+      "t_extract_ms": 47.54,
+      "t_ref_ms": 22.7,
+      "t_intext_ms": 3.53,
+      "t_map_ms": 87.29,
+      "t_parser_total_ms": 161.05
     },
     {
       "file_idx": 34,
       "document_id": "arxiv_2407.08029v1_A_Critical_Review_of_Causal_Reasoning_Benchmarks_for_Large_Language_Models.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 7,
-      "refs_extracted": 15,
-      "intexts_extracted": 71,
-      "mapped_citations": 0,
-      "ghost_citations": 71,
-      "orphan_references": 15,
-      "mapping_rate": 0.0,
+      "refs_extracted": 17,
+      "intexts_extracted": 85,
+      "mapped_citations": 36,
+      "ghost_citations": 49,
+      "orphan_references": 7,
+      "mapping_rate": 42.4,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 38.64,
-      "t_ref_ms": 0.67,
-      "t_intext_ms": 3.2,
-      "t_map_ms": 0.98,
-      "t_parser_total_ms": 43.5
+      "t_extract_ms": 21.58,
+      "t_ref_ms": 1.46,
+      "t_intext_ms": 4.72,
+      "t_map_ms": 17.2,
+      "t_parser_total_ms": 44.96
     },
     {
       "file_idx": 35,
@@ -712,30 +712,30 @@
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 43.4,
-      "t_ref_ms": 0.72,
-      "t_intext_ms": 0.24,
-      "t_map_ms": 0.09,
-      "t_parser_total_ms": 44.45
+      "t_extract_ms": 27.33,
+      "t_ref_ms": 1.1,
+      "t_intext_ms": 0.26,
+      "t_map_ms": 0.1,
+      "t_parser_total_ms": 28.8
     },
     {
       "file_idx": 36,
       "document_id": "arxiv_2502.00306v2_Riddle_Me_This!_Stealthy_Membership_Inference_for_Retrieval-Augmented_Generation.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 27,
-      "refs_extracted": 58,
+      "refs_extracted": 57,
       "intexts_extracted": 128,
       "mapped_citations": 128,
       "ghost_citations": 0,
-      "orphan_references": 2,
+      "orphan_references": 1,
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 188.85,
-      "t_ref_ms": 13.1,
-      "t_intext_ms": 1.63,
-      "t_map_ms": 0.24,
-      "t_parser_total_ms": 203.83
+      "t_extract_ms": 153.17,
+      "t_ref_ms": 5.61,
+      "t_intext_ms": 1.69,
+      "t_map_ms": 0.27,
+      "t_parser_total_ms": 160.73
     },
     {
       "file_idx": 37,
@@ -744,55 +744,55 @@
       "pages": 24,
       "refs_extracted": 43,
       "intexts_extracted": 66,
-      "mapped_citations": 66,
-      "ghost_citations": 0,
-      "orphan_references": 6,
-      "mapping_rate": 100.0,
+      "mapped_citations": 10,
+      "ghost_citations": 56,
+      "orphan_references": 39,
+      "mapping_rate": 15.2,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 76.43,
-      "t_ref_ms": 3.26,
-      "t_intext_ms": 1.78,
-      "t_map_ms": 0.22,
-      "t_parser_total_ms": 81.69
+      "t_extract_ms": 42.41,
+      "t_ref_ms": 6.55,
+      "t_intext_ms": 1.03,
+      "t_map_ms": 0.35,
+      "t_parser_total_ms": 50.34
     },
     {
       "file_idx": 38,
       "document_id": "arxiv_2510.22344v1_FAIR-RAG_Faithful_Adaptive_Iterative_Refinement_for_Retrieval-Augmented_Generation.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 30,
-      "refs_extracted": 560,
-      "intexts_extracted": 45,
-      "mapped_citations": 0,
-      "ghost_citations": 45,
-      "orphan_references": 560,
-      "mapping_rate": 0.0,
+      "refs_extracted": 76,
+      "intexts_extracted": 57,
+      "mapped_citations": 11,
+      "ghost_citations": 46,
+      "orphan_references": 69,
+      "mapping_rate": 19.3,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 92.59,
-      "t_ref_ms": 13.63,
-      "t_intext_ms": 4.89,
-      "t_map_ms": 6.11,
-      "t_parser_total_ms": 117.21
+      "t_extract_ms": 65.6,
+      "t_ref_ms": 4.1,
+      "t_intext_ms": 7.94,
+      "t_map_ms": 29.03,
+      "t_parser_total_ms": 106.67
     },
     {
       "file_idx": 39,
       "document_id": "arxiv_2601.05264v1_Engineering_the_RAG_Stack_A_Comprehensive_Review_of_the_Architecture_and_Trust_Frameworks_for_Retrie.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 86,
-      "refs_extracted": 235,
+      "refs_extracted": 84,
       "intexts_extracted": 454,
-      "mapped_citations": 454,
-      "ghost_citations": 0,
+      "mapped_citations": 137,
+      "ghost_citations": 317,
       "orphan_references": 0,
-      "mapping_rate": 100.0,
+      "mapping_rate": 30.2,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 125.84,
-      "t_ref_ms": 10.54,
-      "t_intext_ms": 10.01,
-      "t_map_ms": 1.11,
-      "t_parser_total_ms": 147.5
+      "t_extract_ms": 96.58,
+      "t_ref_ms": 5.33,
+      "t_intext_ms": 9.15,
+      "t_map_ms": 1.76,
+      "t_parser_total_ms": 112.81
     },
     {
       "file_idx": 40,
@@ -807,11 +807,11 @@
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 119.48,
-      "t_ref_ms": 28.44,
-      "t_intext_ms": 2.22,
-      "t_map_ms": 0.37,
-      "t_parser_total_ms": 150.51
+      "t_extract_ms": 92.29,
+      "t_ref_ms": 8.6,
+      "t_intext_ms": 2.2,
+      "t_map_ms": 0.4,
+      "t_parser_total_ms": 103.49
     }
   ]
 }

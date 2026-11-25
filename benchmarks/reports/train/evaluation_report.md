@@ -1,6 +1,6 @@
 # Báo cáo Thực nghiệm & Đánh giá Hiệu năng VeriCite (Phiên bản Minh bạch)
 
-**Ngày thực nghiệm:** 2026-10-28 04:05:36 UTC  
+**Ngày thực nghiệm:** 2026-11-25 03:39:15 UTC  
 **Phân tập Đánh giá (Split):** `TRAIN` (210 verified benchmark citations / 6 anti-leakage groups)  
 **Các chế độ đã thực thi:**
 - Mode 1: Extraction & Parsing (ĐÃ CHẠY)
@@ -22,7 +22,7 @@
 | :--- | :--- | :--- | :--- |
 | **Mode 1: Extraction (Tầng 1)** | Đã chạy (40 files) | Ref F1: **100.0%** &#124; Intext F1: **100.0%** &#124; Ghost F1: **100.0%** | Tính động trên 28 synthetic essays; 12 arXiv không có nhãn -> N/A |
 | **Mode 2: Decision Engine (Tầng 4)** | Đã chạy (63 fixtures) | Macro F1: **100.0%** &#124; Accuracy: **100.0%** &#124; Binary F1: **100.0%** | Đánh giá trên fixture có provenance, không rò rỉ nhãn |
-| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (140 citations) | E2E Latency: **518.82 ms** &#124; Accuracy: **97.1%** &#124; Macro F1: **96.3%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
+| **Mode 3: End-to-End (Cả 4 Tầng)** | Đã chạy (140 citations) | E2E Latency: **374.71 ms** &#124; Accuracy: **100.0%** &#124; Macro F1: **100.0%** | Đo đủ 4 tầng (Parser, Provider, Sim, Decision) |
 
 ---
 

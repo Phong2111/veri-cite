@@ -2,7 +2,7 @@
 
 **Chế độ Benchmark:** `Mode 1: Extraction & Parsing`  
 **Phân tập Đánh giá (Split):** `TEST` (45 verified benchmark samples)  
-**Ngày thực nghiệm:** 2026-10-28T04:03:42.260918+00:00  
+**Ngày thực nghiệm:** 2026-11-25T03:39:29.954049+00:00  
 **Tổng số tài liệu:** 8 files (6 Synthetic có nhãn + 2 arXiv thực tế)  
 **Tầng hệ thống đã chạy:** Tầng 1 (Layout, RefParser, InTextParser, CitationMapper)  
 **Nguồn dữ liệu:** 6 Synthetic Controlled PDFs (ground-truth annotated) + 2 Real arXiv Research Papers (split=test)  
@@ -31,10 +31,10 @@
 
 | Phân đoạn Tầng 1 | Thời gian Trung bình (ms) |
 | :--- | :---: |
-| **Trích xuất Layout PDF (PyMuPDF)** | 30.13 ms |
-| **Parse danh mục References (Regex)** | 2.04 ms |
-| **Parse In-Text Citations & Claims** | 0.5 ms |
-| **Ghép cặp Lưỡng phân (CitationMapper)** | 0.59 ms |
-| **Độ trễ Parser trung bình mỗi file** | **33.27 ms** |
-| **Độ trễ trung vị (Median)** | 19.29 ms |
-| **Phân vị P95** | 88.25 ms |
+| **Trích xuất Layout PDF (PyMuPDF)** | 15.05 ms |
+| **Parse danh mục References (Regex)** | 4.71 ms |
+| **Parse In-Text Citations & Claims** | 1.05 ms |
+| **Ghép cặp Lưỡng phân (CitationMapper)** | 12.97 ms |
+| **Độ trễ Parser trung bình mỗi file** | **33.77 ms** |
+| **Độ trễ trung vị (Median)** | 3.07 ms |
+| **Phân vị P95** | 129.38 ms |

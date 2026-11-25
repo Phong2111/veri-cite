@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "extraction",
   "metadata": {
-    "timestamp": "2026-10-28T04:02:58.000608+00:00",
+    "timestamp": "2026-11-25T03:39:17.586986+00:00",
     "split": "dev",
     "verified_benchmark_samples": 45,
     "total_documents": 8,
@@ -12,7 +12,7 @@
     ],
     "data_provenance": "6 Synthetic Controlled PDFs (ground-truth annotated) + 2 Real arXiv Research Papers (split=dev)",
     "limitations": "Accuracy/Recall/F1 metrics are evaluated strictly on annotated synthetic cohort (6 documents in split=dev). arXiv papers lack full reference-list ground truth, so their extraction accuracy is reported as N/A.",
-    "total_elapsed_sec": 0.27
+    "total_elapsed_sec": 0.14
   },
   "annotated_extraction_metrics": {
     "reference_extraction": {
@@ -39,15 +39,15 @@
     "reason": "Missing full reference-list ground truth annotations for 2 arXiv files."
   },
   "parser_latency": {
-    "avg_ms": 33.92,
-    "median_ms": 21.14,
-    "min_ms": 14.58,
-    "max_ms": 123.22,
-    "p95_ms": 123.22,
+    "avg_ms": 17.87,
+    "median_ms": 2.83,
+    "min_ms": 2.55,
+    "max_ms": 90.12,
+    "p95_ms": 90.12,
     "breakdown_ms": {
-      "pdf_layout_extraction_ms": 30.41,
-      "reference_parsing_ms": 2.81,
-      "intext_parsing_ms": 0.57,
+      "pdf_layout_extraction_ms": 15.29,
+      "reference_parsing_ms": 1.53,
+      "intext_parsing_ms": 0.94,
       "citation_mapping_ms": 0.11
     },
     "note": "Parser/Extraction stage only. Does NOT include Provider API lookup, Embedding/NLI, or Decision Engine latency."
@@ -66,11 +66,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 20.68,
-      "t_ref_ms": 1.24,
-      "t_intext_ms": 0.15,
-      "t_map_ms": 0.07,
-      "t_parser_total_ms": 22.14
+      "t_extract_ms": 5.49,
+      "t_ref_ms": 1.44,
+      "t_intext_ms": 0.14,
+      "t_map_ms": 0.06,
+      "t_parser_total_ms": 7.13
     },
     {
       "file_idx": 2,
@@ -85,11 +85,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 17.1,
-      "t_ref_ms": 0.33,
-      "t_intext_ms": 0.14,
-      "t_map_ms": 0.05,
-      "t_parser_total_ms": 17.62
+      "t_extract_ms": 2.07,
+      "t_ref_ms": 0.31,
+      "t_intext_ms": 0.13,
+      "t_map_ms": 0.04,
+      "t_parser_total_ms": 2.55
     },
     {
       "file_idx": 3,
@@ -104,11 +104,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.75,
-      "t_ref_ms": 0.22,
-      "t_intext_ms": 0.16,
+      "t_extract_ms": 2.12,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.15,
       "t_map_ms": 0.04,
-      "t_parser_total_ms": 16.18
+      "t_parser_total_ms": 2.61
     },
     {
       "file_idx": 4,
@@ -123,11 +123,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 15.04,
-      "t_ref_ms": 0.24,
-      "t_intext_ms": 0.15,
-      "t_map_ms": 0.06,
-      "t_parser_total_ms": 15.49
+      "t_extract_ms": 2.25,
+      "t_ref_ms": 0.31,
+      "t_intext_ms": 0.23,
+      "t_map_ms": 0.04,
+      "t_parser_total_ms": 2.83
     },
     {
       "file_idx": 5,
@@ -142,11 +142,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 20.65,
-      "t_ref_ms": 0.22,
-      "t_intext_ms": 0.14,
-      "t_map_ms": 0.13,
-      "t_parser_total_ms": 21.14
+      "t_extract_ms": 2.2,
+      "t_ref_ms": 0.3,
+      "t_intext_ms": 0.15,
+      "t_map_ms": 0.04,
+      "t_parser_total_ms": 2.68
     },
     {
       "file_idx": 6,
@@ -161,11 +161,11 @@
       "mapping_rate": 80.0,
       "ref_f1": 100.0,
       "intext_f1": 100.0,
-      "t_extract_ms": 14.22,
-      "t_ref_ms": 0.19,
+      "t_extract_ms": 2.05,
+      "t_ref_ms": 0.31,
       "t_intext_ms": 0.14,
-      "t_map_ms": 0.04,
-      "t_parser_total_ms": 14.58
+      "t_map_ms": 0.05,
+      "t_parser_total_ms": 2.55
     },
     {
       "file_idx": 7,
@@ -173,25 +173,25 @@
       "cohort": "Unannotated arXiv",
       "pages": 15,
       "refs_extracted": 0,
-      "intexts_extracted": 77,
+      "intexts_extracted": 80,
       "mapped_citations": 0,
-      "ghost_citations": 77,
+      "ghost_citations": 80,
       "orphan_references": 0,
       "mapping_rate": 0.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 38.79,
+      "t_extract_ms": 27.5,
       "t_ref_ms": 0.0,
-      "t_intext_ms": 1.92,
-      "t_map_ms": 0.25,
-      "t_parser_total_ms": 40.96
+      "t_intext_ms": 4.69,
+      "t_map_ms": 0.29,
+      "t_parser_total_ms": 32.49
     },
     {
       "file_idx": 8,
       "document_id": "arxiv_2502.01113v3_GFM-RAG_Graph_Foundation_Model_for_Retrieval_Augmented_Generation.pdf",
       "cohort": "Unannotated arXiv",
       "pages": 35,
-      "refs_extracted": 79,
+      "refs_extracted": 78,
       "intexts_extracted": 120,
       "mapped_citations": 120,
       "ghost_citations": 0,
@@ -199,11 +199,11 @@
       "mapping_rate": 100.0,
       "ref_f1": null,
       "intext_f1": null,
-      "t_extract_ms": 101.09,
-      "t_ref_ms": 20.08,
-      "t_intext_ms": 1.79,
-      "t_map_ms": 0.27,
-      "t_parser_total_ms": 123.22
+      "t_extract_ms": 78.64,
+      "t_ref_ms": 9.3,
+      "t_intext_ms": 1.89,
+      "t_map_ms": 0.29,
+      "t_parser_total_ms": 90.12
     }
   ]
 }

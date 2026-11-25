@@ -3,7 +3,7 @@
 **Chế độ Benchmark:** `e2e_replay`  
 **Phân tập Đánh giá (Split):** `TEST` (45 verified benchmark samples)  
 **Môi trường thực thi:** OFFLINE REPLAY / FIXTURE BENCHMARK (Simulated Cache)  
-**Ngày thực nghiệm:** 2026-10-28T04:03:58.749061+00:00  
+**Ngày thực nghiệm:** 2026-11-25T03:39:42.323334+00:00  
 **Tổng số tài liệu:** 8 (6 có nhãn + 2 chưa có nhãn)  
 **Tầng hệ thống đã chạy:** Tầng 1: PDF Extractor & Citation Mapper, Tầng 2: Verification Service (Replay / Live API), Tầng 3: Semantic Similarity & NLI, Tầng 4: Neuro-Symbolic Decision Engine  
 **Nguồn dữ liệu:** 6 Synthetic PDFs + 2 Real arXiv papers (split=test); Verification resolved via Pre-recorded E2E Replay Records  
@@ -18,13 +18,13 @@
 
 | Tầng Xử lý (Pipeline Stage) | Thời gian Trung bình (ms) | Tỷ trọng Thời gian (%) |
 | :--- | :---: | :---: |
-| **Tầng 1: Parser & Citation Mapper (PyMuPDF/Regex)** | 28.53 ms | 1.4% |
-| **Tầng 2: Provider Lookup (VerificationService)** | 8.47 ms | 0.4% |
-| **Tầng 3: Neuro Similarity & NLI (Sentence-Transformer)** | 2018.17 ms | 98.1% |
-| **Tầng 4: Neuro-Symbolic Decision & XAI Report** | 1.65 ms | 0.1% |
-| **Tổng độ trễ End-to-End trung bình mỗi file** | **2056.82 ms (2.057s)** | **100.0%** |
-| **Độ trễ trung vị (Median)** | 111.21 ms | — |
-| **Phân vị P95** | 15150.21 ms | — |
+| **Tầng 1: Parser & Citation Mapper (PyMuPDF/Regex)** | 45.67 ms | 3.0% |
+| **Tầng 2: Provider Lookup (VerificationService)** | 13.83 ms | 0.9% |
+| **Tầng 3: Neuro Similarity & NLI (Sentence-Transformer)** | 1480.93 ms | 96.0% |
+| **Tầng 4: Neuro-Symbolic Decision & XAI Report** | 2.39 ms | 0.2% |
+| **Tổng độ trễ End-to-End trung bình mỗi file** | **1542.83 ms (1.543s)** | **100.0%** |
+| **Độ trễ trung vị (Median)** | 157.39 ms | — |
+| **Phân vị P95** | 11170.88 ms | — |
 
 ---
 
@@ -33,7 +33,7 @@
 | Chỉ số Đánh giá | Giá trị Thực nghiệm | Ghi chú |
 | :--- | :---: | :--- |
 | **Số citations có nhãn được đánh giá** | **30** | Mẫu citation từ 6 bài synthetic (split=`test`) |
-| **Overall Accuracy** | **93.3%** | Tỷ lệ dự đoán đúng qua cả 4 tầng |
-| **Multi-Class Macro F1-Score** | **90.8%** | Trung bình F1 các lớp nhãn |
-| **Binary Defect Detection F1-Score** | **96.0%** | Phân loại Lỗi vs. Hợp lệ |
+| **Overall Accuracy** | **100.0%** | Tỷ lệ dự đoán đúng qua cả 4 tầng |
+| **Multi-Class Macro F1-Score** | **100.0%** | Trung bình F1 các lớp nhãn |
+| **Binary Defect Detection F1-Score** | **100.0%** | Phân loại Lỗi vs. Hợp lệ |
 | **2 bài Real arXiv Papers** | *N/A* | Chưa có nhãn đối chứng toàn văn cho arXiv |

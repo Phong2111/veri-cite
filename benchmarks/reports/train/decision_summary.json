@@ -1,7 +1,7 @@
 {
   "benchmark_mode": "decision",
   "metadata": {
-    "timestamp": "2026-10-28T04:05:15.217405+00:00",
+    "timestamp": "2026-11-25T03:39:00.741463+00:00",
     "split": "train",
     "total_fixtures": 63,
     "labeled_fixtures_count": 63,
@@ -115,9 +115,9 @@
     }
   },
   "decision_latency": {
-    "avg_ms": 0.005,
-    "median_ms": 0.003,
-    "p95_ms": 0.011
+    "avg_ms": 0.004,
+    "median_ms": 0.004,
+    "p95_ms": 0.01
   },
   "eval_rows": [
     {
@@ -142,7 +142,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.011
+      "decision_time_ms": 0.013
     },
     {
       "case_id": "DEC_FIX_CTRL_03",
@@ -154,7 +154,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.006
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_CTRL_05",
@@ -166,7 +166,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_CTRL_08",
@@ -178,7 +178,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_CTRL_09",
@@ -202,7 +202,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_CTRL_12",
@@ -214,7 +214,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_CTRL_13",
@@ -226,7 +226,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_CTRL_14",
@@ -238,7 +238,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_CTRL_15",
@@ -250,7 +250,7 @@
       "pred_type": "NONE",
       "rule_id": "RULE_07_VERIFIED",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_01",
@@ -286,7 +286,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.006
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_05",
@@ -298,7 +298,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.011
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_08",
@@ -310,7 +310,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_09",
@@ -322,7 +322,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE1_10",
@@ -358,7 +358,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE1_14",
@@ -382,7 +382,7 @@
       "pred_type": "TYPE_1_FABRICATED",
       "rule_id": "RULE_01_FABRICATED",
       "match": true,
-      "decision_time_ms": 0.003
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE2_01",
@@ -394,7 +394,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.006
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE2_02",
@@ -514,7 +514,7 @@
       "pred_type": "TYPE_2_METADATA_MISMATCH",
       "rule_id": "RULE_04_METADATA_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.01
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE3_01",
@@ -526,7 +526,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.012
+      "decision_time_ms": 0.01
     },
     {
       "case_id": "DEC_FIX_TYPE3_02",
@@ -538,7 +538,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.008
+      "decision_time_ms": 0.007
     },
     {
       "case_id": "DEC_FIX_TYPE3_03",
@@ -598,7 +598,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE3_12",
@@ -622,7 +622,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.005
+      "decision_time_ms": 0.004
     },
     {
       "case_id": "DEC_FIX_TYPE3_14",
@@ -646,7 +646,7 @@
       "pred_type": "TYPE_3_CONTEXT_MISMATCH",
       "rule_id": "RULE_05_CONTEXT_MISMATCH",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.005
     },
     {
       "case_id": "DEC_FIX_TYPE4_01",
@@ -658,7 +658,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_02_GHOST_FORWARD",
       "match": true,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_TYPE4_02",
@@ -790,7 +790,7 @@
       "pred_type": "TYPE_4_GHOST_CITATION",
       "rule_id": "RULE_06_ORPHAN",
       "match": false,
-      "decision_time_ms": 0.004
+      "decision_time_ms": 0.003
     },
     {
       "case_id": "DEC_FIX_ORPHAN_02",
