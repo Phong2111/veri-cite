@@ -306,8 +306,7 @@ class DocumentStore:
                 SET email = 'lecturer@university.edu',
                     name = 'Lecturer Test',
                     avatar = 'https://ui-avatars.com/api/?name=Lecturer+Test&background=2563eb&color=fff&size=128'
-                WHERE email = 'thanhphongvo21112005@gmail.com'
-                   OR (id = 'user-002' AND (email LIKE '%@gmail.com' OR name LIKE '%Phong%'));
+                WHERE id = 'user-002' AND email LIKE '%@gmail.com';
                 """
             )
 

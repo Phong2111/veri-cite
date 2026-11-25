@@ -41,6 +41,12 @@ export const Settings: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
+    api.getCurrentUser()
+      .then((u) => {
+        setName(u.name);
+        setEmail(u.email);
+      })
+      .catch(() => {});
     api.getSettings().then((s) => {
       setCitationStyle(s.citationStyle);
       setSimilarityThreshold(s.similarityThreshold);

@@ -25,6 +25,15 @@ async def lifespan(app: FastAPI):
     _log = logging.getLogger("vericite.startup")
     settings = get_settings()
 
+    if (
+        not settings.DEBUG
+        and settings.JWT_SECRET_KEY == "vericite-super-secret-jwt-key-for-academic-integrity-2026"
+    ):
+        _log.warning(
+            "Using default development JWT_SECRET_KEY while DEBUG=False. "
+            "Set a strong random JWT_SECRET_KEY before production deployment."
+        )
+
     # Áp dụng System Settings do admin đã lưu và khôi phục lịch sử background jobs
     try:
         from backend.app.api.deps import get_document_store

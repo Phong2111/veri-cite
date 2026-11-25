@@ -73,15 +73,14 @@ def seed_default_users():
     store = DocumentStore(settings)
     conn = store._connect()
     try:
-        # Migration dọn dẹp các email cá nhân bị nhầm trước đây
+        # Migration dọn dẹp các email cá nhân cũ sang tài khoản giảng viên mẫu
         conn.execute(
             """
             UPDATE users
             SET email = 'lecturer@university.edu',
                 name = 'Lecturer Test',
                 avatar = 'https://ui-avatars.com/api/?name=Lecturer+Test&background=2563eb&color=fff&size=128'
-            WHERE email = 'thanhphongvo21112005@gmail.com'
-               OR (id = 'user-002' AND (email LIKE '%@gmail.com' OR name LIKE '%Phong%'));
+            WHERE id = 'user-002' AND email LIKE '%@gmail.com';
             """
         )
 
