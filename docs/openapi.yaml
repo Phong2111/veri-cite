@@ -1,0 +1,3004 @@
+openapi: 3.0.3
+info:
+  title: VeriCite API
+  description: Neuro-Symbolic Citation Integrity & Source Hallucination Checker. Upload student essays (PDF) and verify academic
+    citation integrity across CrossRef, Semantic Scholar, and OpenAlex databases.
+  version: 1.0.0
+  contact:
+    name: VeriCite Team (Lê Văn Triều An & Võ Thanh Phong)
+servers:
+- url: http://localhost:8000
+  description: Local Development / Docker Backend
+tags:
+- name: System
+  description: Kiểm tra trạng thái hệ thống và sức khỏe pipeline
+- name: Auth
+  description: Đăng nhập, đăng ký và thông tin người dùng JWT
+- name: Documents
+  description: Tải lên PDF, liệt kê và thống kê tài liệu đã phân tích
+- name: Jobs
+  description: Theo dõi tiến độ phân tích bất đồng bộ (Polling & SSE)
+- name: Reports
+  description: Truy xuất báo cáo chi tiết và xuất báo cáo Audit PDF
+- name: History
+  description: Lịch sử phân tích tài liệu
+- name: Settings
+  description: Cấu hình ngưỡng phân tích cá nhân
+- name: Notifications
+  description: Thông báo hoàn tất / lỗi tiến trình trong ứng dụng
+- name: Admin
+  description: Quản trị hệ thống (yêu cầu quyền role = admin)
+paths:
+  /api/v1/health/pipeline:
+    get:
+      tags:
+      - System
+      summary: Diagnose pipeline component health
+      description: 'Kiểm tra từng thành phần của pipeline:
+
+        - PyMuPDF (pdf_extractor)
+
+        - SQLite cache
+
+        - sentence-transformers model
+
+        - NLI model'
+      operationId: pipeline_health_api_v1_health_pipeline_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Pipeline Health Api V1 Health Pipeline Get
+  /api/v1/documents/upload-async:
+    post:
+      tags:
+      - Documents
+      summary: Upload PDF essay and start asynchronous analysis job with progress tracking
+      description: 'Tải lên tệp PDF và khởi tạo tác vụ phân tích bất đồng bộ.
+
+        Trả về ngay HTTP 202 cùng job_id, stream_url (SSE), và poll_url.'
+      operationId: upload_and_analyze_async_api_v1_documents_upload_async_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_and_analyze_async_api_v1_documents_upload_async_post'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Upload And Analyze Async Api V1 Documents Upload Async Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/upload:
+    post:
+      tags:
+      - Documents
+      summary: Upload PDF essay and run citation verification pipeline
+      description: 'Upload a student essay PDF and run the full Neuro-Symbolic verification pipeline.
+
+
+        - Nếu async_mode=True: Trả về HTTP 202 với job_id (phục vụ SSE/Polling).
+
+        - Nếu async_mode=False (mặc định): Chờ pipeline hoàn thành và trả về AnalysisReportResponse đầy đủ.'
+      operationId: upload_and_analyze_api_v1_documents_upload_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: async_mode
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: If True, returns 202 Accepted with job_id
+          default: false
+          title: Async Mode
+        description: If True, returns 202 Accepted with job_id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_upload_and_analyze_api_v1_documents_upload_post'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}:
+    get:
+      tags:
+      - Jobs
+      summary: Get current status and progress of an analysis job (Polling)
+      description: 'Truy vấn trạng thái tiến độ của tác vụ phân tích PDF (Polling API).
+
+
+        Trả về:
+
+        - job_id: mã định danh job
+
+        - status: pending | processing | completed | failed
+
+        - step: extract | verify | compare | report
+
+        - progress: 0..100
+
+        - message: mô tả tiến độ hiện tại
+
+        - result: AnalysisReportResponse (khi status = completed)
+
+        - error: thông điệp lỗi (khi status = failed)'
+      operationId: get_job_status_api_v1_jobs__job_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Job Status Api V1 Jobs  Job Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}/events:
+    get:
+      tags:
+      - Jobs
+      summary: Stream real-time progress events via Server-Sent Events (SSE)
+      description: 'Stream tiến độ phân tích thời gian thực qua Server-Sent Events (SSE - W3C Standard).
+
+
+        Client có thể lắng nghe bằng `new EventSource(''/api/v1/jobs/{job_id}/events'')`.
+
+        Các event phát ra dạng:
+
+        data: {"job_id": "...", "status": "processing", "step": "verify", "progress": 45, "message": "..."}'
+      operationId: stream_job_events_api_v1_jobs__job_id__events_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Server-Sent Events stream (text/event-stream)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/notifications:
+    get:
+      tags:
+      - Notifications
+      summary: List my notifications
+      operationId: list_my_notifications_api_v1_notifications_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: unreadOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Unreadonly
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 30
+          title: Limit
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/notifications/read:
+    post:
+      tags:
+      - Notifications
+      summary: Mark notifications as read (all when ids is omitted)
+      operationId: mark_my_notifications_read_api_v1_notifications_read_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadPayload'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/{report_id}:
+    get:
+      tags:
+      - Reports
+      summary: Get detailed analysis report by ID
+      description: 'Retrieve the full citation verification report for a previously analyzed document.
+
+
+        The report contains:
+
+        - Overall integrity score and status counts
+
+        - Per-citation forensic details (existence, metadata, semantic similarity, NLI)
+
+        - Decision engine explanations and recommendations
+
+
+        Backed by SQLite — survives backend restarts.'
+      operationId: get_analysis_report_api_v1_reports__report_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Report Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisReportResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/{report_id}/export-pdf:
+    get:
+      tags:
+      - Reports
+      summary: Export analysis report as PDF document
+      description: 'Generate and download a publication-quality PDF audit report for the given report ID.
+
+        Supports ''summary'' mode (default) and ''full'' audit trail mode.'
+      operationId: export_analysis_report_pdf_api_v1_reports__report_id__export_pdf_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Report Id
+      - name: mode
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(summary|full)$
+          description: 'PDF export mode: ''summary'' (executive overview + top flagged items) or ''full'' (complete audit
+            trail of all citations)'
+          default: summary
+          title: Mode
+        description: 'PDF export mode: ''summary'' (executive overview + top flagged items) or ''full'' (complete audit trail
+          of all citations)'
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Returns the generated verification report as a PDF binary attachment.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Report not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents:
+    get:
+      tags:
+      - Documents
+      summary: List all analyzed documents
+      description: Return list of all previously analyzed documents (most recent first). Backed by SQLite.
+      operationId: list_documents_api_v1_documents_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentListItem'
+                title: Response List Documents Api V1 Documents Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/stats:
+    get:
+      tags:
+      - Documents
+      summary: Get aggregated statistics across all analyzed documents
+      description: 'Return aggregated citation counts and document metrics for the Dashboard overview.
+
+
+        DEF-01 FIX: Enables Dashboard Overview cards to reflect real SQLite counts dynamically.'
+      operationId: get_document_stats_api_v1_documents_stats_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentStatsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documents/{document_id}:
+    get:
+      tags:
+      - Documents
+      summary: Get a single analyzed document by ID
+      description: 'Return a single document list entry by ID.
+
+
+        BUG-013 FIX: Frontend calls GET /documents/{id} but this endpoint
+
+        was previously missing, causing 404/405 errors.
+
+        Now backed by SQLite DocumentStore.'
+      operationId: get_document_api_v1_documents__document_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Document Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentListItem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/history:
+    get:
+      tags:
+      - History
+      summary: Get analysis history
+      description: Return complete audit trail of all analyzed student essays. Backed by SQLite.
+      operationId: get_history_api_v1_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentListItem'
+                title: Response Get History Api V1 History Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/settings:
+    get:
+      tags:
+      - Settings
+      summary: Get analysis settings
+      description: Return current analysis configuration.
+      operationId: get_settings_api_v1_settings_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Settings
+      summary: Update analysis settings
+      description: Update analysis configuration.
+      operationId: update_settings_api_v1_settings_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Login and obtain real JWT access token
+      description: Authenticate user credentials with bcrypt and return a signed JWT Bearer token.
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register a new researcher account and return JWT access token
+      description: Register a new user with bcrypt-hashed password and return JWT Bearer token.
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Get current authenticated user profile
+      description: Return currently authenticated user profile from verified JWT Bearer token.
+      operationId: get_current_user_profile_api_v1_auth_me_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/stats:
+    get:
+      tags:
+      - Admin
+      summary: Get system-wide overview statistics for Admin Dashboard
+      description: Trả về KPI toàn hệ thống, tỷ lệ phân bổ trích dẫn, xu hướng tải lên và tài liệu cần chú ý.
+      operationId: get_system_stats_api_v1_admin_stats_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/users:
+    get:
+      tags:
+      - Admin
+      summary: List all users with search, role/status filter and pagination
+      description: Danh sách người dùng hệ thống.
+      operationId: get_users_api_v1_admin_users_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          description: Search by name or email
+          title: Search
+          type: string
+          nullable: true
+        description: Search by name or email
+      - name: role
+        in: query
+        required: false
+        schema:
+          description: 'Filter by role: all | admin | lecturer | student'
+          default: all
+          title: Role
+          type: string
+          nullable: true
+        description: 'Filter by role: all | admin | lecturer | student'
+      - name: status
+        in: query
+        required: false
+        schema:
+          description: 'Filter by status: all | active | locked'
+          default: all
+          title: Status
+          type: string
+          nullable: true
+        description: 'Filter by status: all | active | locked'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 10
+          title: Pagesize
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_AdminUser_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Admin
+      summary: Create a new user account with secure password hashing
+      description: Tạo người dùng mới.
+      operationId: create_user_api_v1_admin_users_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserPayload'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/users/{user_id}:
+    get:
+      tags:
+      - Admin
+      summary: Get comprehensive user profile, document list, personal stats and audit history
+      description: Chi tiết người dùng chuyên sâu.
+      operationId: get_user_detail_api_v1_admin_users__user_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Admin
+      summary: Update user profile, department, role, or access status
+      description: 'Cập nhật thông tin người dùng.
+
+        Ràng buộc an toàn: Quản trị viên không được phép tự khóa tài khoản hoặc tự hạ quyền của chính mình.'
+      operationId: update_user_api_v1_admin_users__user_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserPayload'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Admin
+      summary: Delete a user account with optional ownership transfer
+      description: 'Xóa tài khoản người dùng.
+
+        Ràng buộc an toàn: Quản trị viên không được tự xóa chính mình.'
+      operationId: delete_user_api_v1_admin_users__user_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: transfer_to
+        in: query
+        required: false
+        schema:
+          description: User ID to transfer documents to
+          title: Transfer To
+          type: string
+          nullable: true
+        description: User ID to transfer documents to
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/users/{user_id}/reset-password:
+    post:
+      tags:
+      - Admin
+      summary: Generate a temporary password and reset account password
+      description: Reset mật khẩu và cấp mật khẩu tạm.
+      operationId: reset_user_password_api_v1_admin_users__user_id__reset_password_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response Reset User Password Api V1 Admin Users  User Id  Reset Password Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/documents:
+    get:
+      tags:
+      - Admin
+      summary: List all documents across all users with filters and pagination
+      description: Quản lý tập trung toàn bộ tài liệu.
+      operationId: get_documents_api_v1_admin_documents_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          description: Search by filename
+          title: Search
+          type: string
+          nullable: true
+        description: Search by filename
+      - name: status
+        in: query
+        required: false
+        schema:
+          default: all
+          title: Status
+          type: string
+          nullable: true
+      - name: ownerId
+        in: query
+        required: false
+        schema:
+          title: Ownerid
+          type: string
+          nullable: true
+      - name: integrityMin
+        in: query
+        required: false
+        schema:
+          title: Integritymin
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+      - name: integrityMax
+        in: query
+        required: false
+        schema:
+          title: Integritymax
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 10
+          title: Pagesize
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_AdminDocumentItem_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/documents/{document_id}:
+    delete:
+      tags:
+      - Admin
+      summary: Delete a document and cascade delete its associated reports
+      description: Xóa tài liệu và báo cáo liên quan.
+      operationId: delete_document_api_v1_admin_documents__document_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Document Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/documents/{document_id}/owner:
+    put:
+      tags:
+      - Admin
+      summary: Reassign ownership of a document (including orphan documents)
+      description: Gán lại chủ sở hữu cho tài liệu.
+      operationId: reassign_owner_api_v1_admin_documents__document_id__owner_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: document_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Document Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReassignOwnerPayload'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDocumentItem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/citations/flagged:
+    get:
+      tags:
+      - Admin
+      summary: List all flagged (suspicious/hallucinated) citations across the system
+      description: Duyệt trích dẫn đáng ngờ hoặc ảo giác trên toàn hệ thống (lọc phía server).
+      operationId: get_flagged_citations_api_v1_admin_citations_flagged_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          description: all | SUSPICIOUS | HALLUCINATED
+          default: all
+          title: Status
+          type: string
+          nullable: true
+        description: all | SUSPICIOUS | HALLUCINATED
+      - name: override
+        in: query
+        required: false
+        schema:
+          description: all | overridden | pending
+          default: all
+          title: Override
+          type: string
+          nullable: true
+        description: all | overridden | pending
+      - name: search
+        in: query
+        required: false
+        schema:
+          description: Search citation text or filename
+          title: Search
+          type: string
+          nullable: true
+        description: Search citation text or filename
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlaggedCitationItem'
+                title: Response Get Flagged Citations Api V1 Admin Citations Flagged Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/citations/{citation_id}/override:
+    post:
+      tags:
+      - Admin
+      summary: Override verification result for a citation (saved to citation_overrides)
+      description: 'Ghi đè kết quả trích dẫn.
+
+        Lưu vào bảng citation_overrides để bảo toàn file JSON gốc của AI.'
+      operationId: override_citation_api_v1_admin_citations__citation_id__override_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: citation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Citation Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CitationOverridePayload'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitationOverrideItem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/pipeline:
+    get:
+      tags:
+      - Admin
+      summary: Get pipeline health status for core modules, external APIs, and jobs
+      description: Giám sát tình trạng kỹ thuật thật của pipeline và background jobs.
+      operationId: get_pipeline_status_api_v1_admin_pipeline_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineStatusResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/jobs/{job_id}/cancel:
+    post:
+      tags:
+      - Admin
+      summary: Cancel a hanging or running analysis background job
+      description: Hủy job đang chạy.
+      operationId: cancel_job_api_v1_admin_jobs__job_id__cancel_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - Admin
+      summary: Get system-wide settings with sensitive keys masked
+      description: Lấy cấu hình hệ thống.
+      operationId: get_settings_api_v1_admin_settings_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemSettingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Admin
+      summary: Update system-wide settings (admin only)
+      description: Cập nhật cấu hình hệ thống.
+      operationId: update_settings_api_v1_admin_settings_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Body
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemSettingsResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/events:
+    get:
+      tags:
+      - Admin
+      summary: 'Server-Sent Events stream: signals when admin data changes (documents, users, audit, pipeline, settings)'
+      description: 'Luồng SSE cho Admin UI: mỗi khi dữ liệu thay đổi server phát ``{"topics": [...]}``
+
+        để trang tương ứng tải lại ngay (không phải chờ chu kỳ polling).
+
+        Xác thực bằng ``?token=`` vì EventSource không gửi được header Authorization.'
+      operationId: stream_admin_events_api_v1_admin_events_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Server-Sent Events stream (text/event-stream)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/audit-logs:
+    get:
+      tags:
+      - Admin
+      summary: List audit logs with search, action filter and pagination
+      description: Truy xuất nhật ký kiểm toán hệ thống.
+      operationId: get_audit_logs_api_v1_admin_audit_logs_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          description: Search user name or action
+          title: Search
+          type: string
+          nullable: true
+        description: Search user name or action
+      - name: action
+        in: query
+        required: false
+        schema:
+          description: Filter by action
+          default: all
+          title: Action
+          type: string
+          nullable: true
+        description: Filter by action
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 10
+          title: Pagesize
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_AuditLogItem_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/analytics:
+    get:
+      tags:
+      - Admin
+      summary: Get in-depth analytics, hallucination trend, department breakdown and top users
+      description: Báo cáo phân tích chuyên sâu toàn hệ thống theo khoảng thời gian.
+      operationId: get_analytics_api_v1_admin_analytics_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: range
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(30d|90d|1y)$
+          description: 'Time range: 30d | 90d | 1y'
+          default: 30d
+          title: Range
+        description: 'Time range: 30d | 90d | 1y'
+      - name: token
+        in: query
+        required: false
+        schema:
+          title: Token
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsDataResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /health:
+    get:
+      tags:
+      - System
+      summary: Health Check
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    AdminDocumentItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        filename:
+          type: string
+          title: Filename
+        fileSize:
+          type: string
+          title: Filesize
+        uploadDate:
+          type: string
+          title: Uploaddate
+        createdAt:
+          title: Createdat
+          type: string
+          nullable: true
+        status:
+          type: string
+          title: Status
+        totalCitations:
+          type: integer
+          title: Totalcitations
+          default: 0
+        verified:
+          type: integer
+          title: Verified
+          default: 0
+        suspicious:
+          type: integer
+          title: Suspicious
+          default: 0
+        hallucinated:
+          type: integer
+          title: Hallucinated
+          default: 0
+        integrityScore:
+          type: integer
+          title: Integrityscore
+          default: 0
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserOwner'
+          nullable: true
+      type: object
+      required:
+      - id
+      - filename
+      - fileSize
+      - uploadDate
+      - status
+      title: AdminDocumentItem
+    AdminUser:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        avatar:
+          title: Avatar
+          type: string
+          nullable: true
+        role:
+          type: string
+          title: Role
+        department:
+          type: string
+          title: Department
+        status:
+          type: string
+          title: Status
+        lastLogin:
+          title: Lastlogin
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          title: Createdat
+        documentCount:
+          type: integer
+          title: Documentcount
+          default: 0
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      - department
+      - status
+      - createdAt
+      title: AdminUser
+    AdminUserDetail:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        avatar:
+          title: Avatar
+          type: string
+          nullable: true
+        role:
+          type: string
+          title: Role
+        department:
+          type: string
+          title: Department
+        status:
+          type: string
+          title: Status
+        lastLogin:
+          title: Lastlogin
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          title: Createdat
+        documentCount:
+          type: integer
+          title: Documentcount
+          default: 0
+        stats:
+          additionalProperties: true
+          type: object
+          title: Stats
+        documents:
+          items:
+            $ref: '#/components/schemas/AdminDocumentItem'
+          type: array
+          title: Documents
+          default: []
+        auditLogs:
+          items:
+            $ref: '#/components/schemas/AuditLogItem'
+          type: array
+          title: Auditlogs
+          default: []
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      - department
+      - status
+      - createdAt
+      - stats
+      title: AdminUserDetail
+    AnalysisDefaultsSettings:
+      properties:
+        similarityThreshold:
+          type: number
+          title: Similaritythreshold
+          default: 0.45
+        citationStyle:
+          type: string
+          title: Citationstyle
+          default: UNKNOWN
+        multilingualSimilarityThreshold:
+          type: number
+          title: Multilingualsimilaritythreshold
+          default: 0.42
+        multilingualNliEnabled:
+          type: boolean
+          title: Multilingualnlienabled
+          default: false
+      type: object
+      title: AnalysisDefaultsSettings
+    AnalysisReportResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        documentId:
+          type: string
+          title: Documentid
+        filename:
+          type: string
+          title: Filename
+        fileSize:
+          title: Filesize
+          type: string
+          nullable: true
+        uploadDate:
+          type: string
+          title: Uploaddate
+        status:
+          type: string
+          title: Status
+          default: COMPLETED
+        totalCitations:
+          type: integer
+          title: Totalcitations
+        verified:
+          type: integer
+          title: Verified
+        suspicious:
+          type: integer
+          title: Suspicious
+        hallucinated:
+          type: integer
+          title: Hallucinated
+        metadataMismatch:
+          title: Metadatamismatch
+          default: 0
+          type: integer
+          nullable: true
+        unverifiable:
+          title: Unverifiable
+          default: 0
+          type: integer
+          nullable: true
+        unverified:
+          title: Unverified
+          default: 0
+          type: integer
+          nullable: true
+        integrityScore:
+          type: integer
+          title: Integrityscore
+        citations:
+          items:
+            $ref: '#/components/schemas/CitationResponse'
+          type: array
+          title: Citations
+        createdAt:
+          type: string
+          title: Createdat
+      type: object
+      required:
+      - id
+      - documentId
+      - filename
+      - uploadDate
+      - totalCitations
+      - verified
+      - suspicious
+      - hallucinated
+      - integrityScore
+      - createdAt
+      title: AnalysisReportResponse
+      description: Maps to frontend `AnalysisReport` type.
+    AnalyticsDataResponse:
+      properties:
+        hallucinationTrend:
+          items:
+            $ref: '#/components/schemas/HallucinationTrendPoint'
+          type: array
+          title: Hallucinationtrend
+        trendDelta:
+          title: Trenddelta
+          type: number
+          nullable: true
+        rangeDays:
+          type: integer
+          title: Rangedays
+          default: 30
+        byDepartment:
+          items:
+            $ref: '#/components/schemas/DepartmentBreakdown'
+          type: array
+          title: Bydepartment
+        integrityDistribution:
+          items:
+            $ref: '#/components/schemas/IntegrityDistributionBucket'
+          type: array
+          title: Integritydistribution
+        topUsers:
+          items:
+            $ref: '#/components/schemas/TopUserItem'
+          type: array
+          title: Topusers
+      type: object
+      title: AnalyticsDataResponse
+    AuditLogItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        userId:
+          title: Userid
+          type: string
+          nullable: true
+        userName:
+          title: Username
+          type: string
+          nullable: true
+        action:
+          type: string
+          title: Action
+        targetType:
+          title: Targettype
+          type: string
+          nullable: true
+        targetId:
+          title: Targetid
+          type: string
+          nullable: true
+        targetLabel:
+          title: Targetlabel
+          type: string
+          nullable: true
+        detail:
+          title: Detail
+          type: string
+          nullable: true
+        ip:
+          title: Ip
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          title: Createdat
+      type: object
+      required:
+      - id
+      - action
+      - createdAt
+      title: AuditLogItem
+    BackgroundJobItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        type:
+          type: string
+          title: Type
+          default: document_analysis
+        documentId:
+          title: Documentid
+          type: string
+          nullable: true
+        documentFilename:
+          title: Documentfilename
+          type: string
+          nullable: true
+        status:
+          type: string
+          title: Status
+        progress:
+          type: integer
+          title: Progress
+          default: 0
+        startedAt:
+          type: string
+          title: Startedat
+        completedAt:
+          title: Completedat
+          type: string
+          nullable: true
+        durationMs:
+          title: Durationms
+          type: integer
+          nullable: true
+        errorMessage:
+          title: Errormessage
+          type: string
+          nullable: true
+        step:
+          title: Step
+          type: string
+          nullable: true
+        message:
+          title: Message
+          type: string
+          nullable: true
+      type: object
+      required:
+      - id
+      - status
+      - startedAt
+      title: BackgroundJobItem
+    Body_upload_and_analyze_api_v1_documents_upload_post:
+      properties:
+        file:
+          type: string
+          title: File
+          format: binary
+      type: object
+      required:
+      - file
+      title: Body_upload_and_analyze_api_v1_documents_upload_post
+    Body_upload_and_analyze_async_api_v1_documents_upload_async_post:
+      properties:
+        file:
+          type: string
+          title: File
+          format: binary
+      type: object
+      required:
+      - file
+      title: Body_upload_and_analyze_async_api_v1_documents_upload_async_post
+    CitationBreakdown:
+      properties:
+        verified:
+          type: integer
+          title: Verified
+          default: 0
+        suspicious:
+          type: integer
+          title: Suspicious
+          default: 0
+        hallucinated:
+          type: integer
+          title: Hallucinated
+          default: 0
+        unverifiable:
+          type: integer
+          title: Unverifiable
+          default: 0
+      type: object
+      title: CitationBreakdown
+    CitationOverrideItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        citationId:
+          type: string
+          title: Citationid
+        documentId:
+          type: string
+          title: Documentid
+        documentFilename:
+          type: string
+          title: Documentfilename
+        originalStatus:
+          type: string
+          title: Originalstatus
+        newStatus:
+          type: string
+          title: Newstatus
+        reason:
+          type: string
+          title: Reason
+        reviewerId:
+          type: string
+          title: Reviewerid
+        reviewerName:
+          type: string
+          title: Reviewername
+        createdAt:
+          type: string
+          title: Createdat
+      type: object
+      required:
+      - id
+      - citationId
+      - documentId
+      - documentFilename
+      - originalStatus
+      - newStatus
+      - reason
+      - reviewerId
+      - reviewerName
+      - createdAt
+      title: CitationOverrideItem
+    CitationOverridePayload:
+      properties:
+        newStatus:
+          type: string
+          title: Newstatus
+        reason:
+          type: string
+          title: Reason
+      type: object
+      required:
+      - newStatus
+      - reason
+      title: CitationOverridePayload
+    CitationResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        ref_id:
+          type: string
+          title: Ref Id
+        marker:
+          type: string
+          title: Marker
+        citationText:
+          type: string
+          title: Citationtext
+        authors:
+          items:
+            type: string
+          type: array
+          title: Authors
+        primaryAuthor:
+          title: Primaryauthor
+          type: string
+          nullable: true
+        displayAuthor:
+          title: Displayauthor
+          default: Unknown Author
+          type: string
+          nullable: true
+        matchedPrimaryAuthor:
+          title: Matchedprimaryauthor
+          type: string
+          nullable: true
+        matchedAuthors:
+          items:
+            type: string
+          type: array
+          title: Matchedauthors
+        authorMatched:
+          title: Authormatched
+          type: boolean
+          nullable: true
+        year:
+          title: Year
+          type: integer
+          nullable: true
+        title:
+          type: string
+          title: Title
+        venue:
+          title: Venue
+          type: string
+          nullable: true
+        doi:
+          title: Doi
+          type: string
+          nullable: true
+        url:
+          title: Url
+          type: string
+          nullable: true
+        status:
+          type: string
+          title: Status
+        errorType:
+          title: Errortype
+          type: string
+          nullable: true
+        existenceVerified:
+          type: boolean
+          title: Existenceverified
+          default: false
+        apiSource:
+          title: Apisource
+          type: string
+          nullable: true
+        metadataSimilarity:
+          title: Metadatasimilarity
+          type: number
+          nullable: true
+        semanticSimilarity:
+          title: Semanticsimilarity
+          type: number
+          nullable: true
+        similarityThreshold:
+          title: Similaritythreshold
+          type: number
+          nullable: true
+        similarityHighThreshold:
+          title: Similarityhighthreshold
+          type: number
+          nullable: true
+        nliLabel:
+          title: Nlilabel
+          type: string
+          nullable: true
+        nliEntailmentProb:
+          title: Nlientailmentprob
+          type: number
+          nullable: true
+        nliContradictionProb:
+          title: Nlicontradictionprob
+          type: number
+          nullable: true
+        contextStatus:
+          title: Contextstatus
+          type: string
+          nullable: true
+        languageWarning:
+          title: Languagewarning
+          type: string
+          nullable: true
+        confidence:
+          type: number
+          title: Confidence
+          default: 0.0
+        explanation:
+          type: string
+          title: Explanation
+          default: ''
+        claimSentence:
+          type: string
+          title: Claimsentence
+          default: ''
+        sourceAbstract:
+          title: Sourceabstract
+          type: string
+          nullable: true
+        searchAttempts:
+          title: Searchattempts
+          items:
+            $ref: '#/components/schemas/SearchAttemptResponse'
+          type: array
+          nullable: true
+        decisionRule:
+          title: Decisionrule
+          type: string
+          nullable: true
+      type: object
+      required:
+      - id
+      - ref_id
+      - marker
+      - citationText
+      - title
+      - status
+      title: CitationResponse
+      description: Maps to frontend `Citation` type.
+    CreateUserPayload:
+      properties:
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          title: Password
+        role:
+          type: string
+          title: Role
+          default: lecturer
+        department:
+          type: string
+          title: Department
+          default: Faculty of Information Technology
+      type: object
+      required:
+      - name
+      - email
+      - password
+      title: CreateUserPayload
+    DepartmentBreakdown:
+      properties:
+        department:
+          type: string
+          title: Department
+        hallucinated:
+          type: integer
+          title: Hallucinated
+          default: 0
+        suspicious:
+          type: integer
+          title: Suspicious
+          default: 0
+        verified:
+          type: integer
+          title: Verified
+          default: 0
+      type: object
+      required:
+      - department
+      title: DepartmentBreakdown
+    DocumentListItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        filename:
+          type: string
+          title: Filename
+        fileSize:
+          type: string
+          title: Filesize
+        uploadDate:
+          type: string
+          title: Uploaddate
+        status:
+          type: string
+          title: Status
+          default: COMPLETED
+        totalCitations:
+          type: integer
+          title: Totalcitations
+        verified:
+          type: integer
+          title: Verified
+        suspicious:
+          type: integer
+          title: Suspicious
+        hallucinated:
+          type: integer
+          title: Hallucinated
+        integrityScore:
+          type: integer
+          title: Integrityscore
+      type: object
+      required:
+      - id
+      - filename
+      - fileSize
+      - uploadDate
+      - totalCitations
+      - verified
+      - suspicious
+      - hallucinated
+      - integrityScore
+      title: DocumentListItem
+      description: Maps to frontend `DocumentItem` type.
+    DocumentStatsResponse:
+      properties:
+        totalDocuments:
+          type: integer
+          title: Totaldocuments
+          default: 0
+        totalCitations:
+          type: integer
+          title: Totalcitations
+          default: 0
+        verified:
+          type: integer
+          title: Verified
+          default: 0
+        suspicious:
+          type: integer
+          title: Suspicious
+          default: 0
+        hallucinated:
+          type: integer
+          title: Hallucinated
+          default: 0
+        avgIntegrityScore:
+          type: number
+          title: Avgintegrityscore
+          default: 0.0
+      type: object
+      title: DocumentStatsResponse
+      description: Aggregated statistics across all analyzed documents in DocumentStore.
+    ExternalSourceHealthItem:
+      properties:
+        name:
+          type: string
+          title: Name
+        displayName:
+          type: string
+          title: Displayname
+        status:
+          type: string
+          title: Status
+        cacheSize:
+          title: Cachesize
+          type: integer
+          nullable: true
+        lastPing:
+          type: string
+          title: Lastping
+        responseTimeMs:
+          title: Responsetimems
+          type: integer
+          nullable: true
+      type: object
+      required:
+      - name
+      - displayName
+      - status
+      - lastPing
+      title: ExternalSourceHealthItem
+    FlaggedCitationItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        citationText:
+          type: string
+          title: Citationtext
+        status:
+          type: string
+          title: Status
+        confidence:
+          type: number
+          title: Confidence
+        documentId:
+          type: string
+          title: Documentid
+        documentFilename:
+          type: string
+          title: Documentfilename
+        owner:
+          additionalProperties:
+            type: string
+          type: object
+          title: Owner
+        flagged:
+          type: boolean
+          title: Flagged
+          default: false
+        override:
+          allOf:
+          - $ref: '#/components/schemas/CitationOverrideItem'
+          nullable: true
+        createdAt:
+          type: string
+          title: Createdat
+      type: object
+      required:
+      - id
+      - citationText
+      - status
+      - confidence
+      - documentId
+      - documentFilename
+      - owner
+      - createdAt
+      title: FlaggedCitationItem
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HallucinationTrendPoint:
+      properties:
+        date:
+          type: string
+          title: Date
+        rate:
+          type: number
+          title: Rate
+      type: object
+      required:
+      - date
+      - rate
+      title: HallucinationTrendPoint
+    IntegrationsSettings:
+      properties:
+        openAlexMailto:
+          type: string
+          title: Openalexmailto
+          default: ''
+        semanticScholarApiKey:
+          type: string
+          title: Semanticscholarapikey
+          default: ''
+        vnLocalEnabled:
+          type: boolean
+          title: Vnlocalenabled
+          default: true
+        doajEnabled:
+          type: boolean
+          title: Doajenabled
+          default: true
+        coreApiKey:
+          type: string
+          title: Coreapikey
+          default: ''
+      type: object
+      title: IntegrationsSettings
+    IntegrityDistributionBucket:
+      properties:
+        range:
+          type: string
+          title: Range
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - range
+      - count
+      title: IntegrityDistributionBucket
+    LoginRequest:
+      properties:
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          title: Password
+      type: object
+      required:
+      - email
+      - password
+      title: LoginRequest
+    MarkReadPayload:
+      properties:
+        ids:
+          title: Ids
+          items:
+            type: string
+          type: array
+          nullable: true
+      type: object
+      title: MarkReadPayload
+    ModuleHealthItem:
+      properties:
+        name:
+          type: string
+          title: Name
+        displayName:
+          type: string
+          title: Displayname
+        status:
+          type: string
+          title: Status
+        latencyMs:
+          title: Latencyms
+          type: integer
+          nullable: true
+        modelLoaded:
+          title: Modelloaded
+          type: boolean
+          nullable: true
+        lastCheck:
+          type: string
+          title: Lastcheck
+      type: object
+      required:
+      - name
+      - displayName
+      - status
+      - lastCheck
+      title: ModuleHealthItem
+    NotificationItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        userId:
+          type: string
+          title: Userid
+        type:
+          type: string
+          title: Type
+        title:
+          type: string
+          title: Title
+        message:
+          type: string
+          title: Message
+        documentId:
+          title: Documentid
+          type: string
+          nullable: true
+        isRead:
+          type: boolean
+          title: Isread
+          default: false
+        createdAt:
+          type: string
+          title: Createdat
+      type: object
+      required:
+      - id
+      - userId
+      - type
+      - title
+      - message
+      - createdAt
+      title: NotificationItem
+    NotificationListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/NotificationItem'
+          type: array
+          title: Items
+        unreadCount:
+          type: integer
+          title: Unreadcount
+      type: object
+      required:
+      - items
+      - unreadCount
+      title: NotificationListResponse
+    NotificationsSettings:
+      properties:
+        emailNotificationsEnabled:
+          type: boolean
+          title: Emailnotificationsenabled
+          default: true
+        notifyOnComplete:
+          type: boolean
+          title: Notifyoncomplete
+          default: true
+      type: object
+      title: NotificationsSettings
+    PaginatedResponse_AdminDocumentItem_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminDocumentItem'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+        totalPages:
+          type: integer
+          title: Totalpages
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      - totalPages
+      title: PaginatedResponse[AdminDocumentItem]
+    PaginatedResponse_AdminUser_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminUser'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+        totalPages:
+          type: integer
+          title: Totalpages
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      - totalPages
+      title: PaginatedResponse[AdminUser]
+    PaginatedResponse_AuditLogItem_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AuditLogItem'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pageSize:
+          type: integer
+          title: Pagesize
+        totalPages:
+          type: integer
+          title: Totalpages
+      type: object
+      required:
+      - items
+      - total
+      - page
+      - pageSize
+      - totalPages
+      title: PaginatedResponse[AuditLogItem]
+    PipelineStatusResponse:
+      properties:
+        modules:
+          items:
+            $ref: '#/components/schemas/ModuleHealthItem'
+          type: array
+          title: Modules
+        externalSources:
+          items:
+            $ref: '#/components/schemas/ExternalSourceHealthItem'
+          type: array
+          title: Externalsources
+        activeJobs:
+          type: integer
+          title: Activejobs
+        jobs:
+          items:
+            $ref: '#/components/schemas/BackgroundJobItem'
+          type: array
+          title: Jobs
+      type: object
+      required:
+      - modules
+      - externalSources
+      - activeJobs
+      - jobs
+      title: PipelineStatusResponse
+    ReassignOwnerPayload:
+      properties:
+        userId:
+          type: string
+          title: Userid
+      type: object
+      required:
+      - userId
+      title: ReassignOwnerPayload
+    RegisterRequest:
+      properties:
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          title: Password
+        role:
+          title: Role
+          default: lecturer
+          type: string
+          nullable: true
+        department:
+          title: Department
+          default: Faculty of Information Technology
+          type: string
+          nullable: true
+      type: object
+      required:
+      - name
+      - email
+      - password
+      title: RegisterRequest
+    SearchAttemptResponse:
+      properties:
+        source:
+          type: string
+          title: Source
+        status:
+          type: string
+          title: Status
+        details:
+          title: Details
+          type: string
+          nullable: true
+      type: object
+      required:
+      - source
+      - status
+      title: SearchAttemptResponse
+    SecuritySettings:
+      properties:
+        allowPublicRegistration:
+          type: boolean
+          title: Allowpublicregistration
+          default: true
+        jwtExpireMinutes:
+          type: integer
+          title: Jwtexpireminutes
+          default: 1440
+      type: object
+      title: SecuritySettings
+    SettingsResponse:
+      properties:
+        citationStyle:
+          type: string
+          title: Citationstyle
+          default: APA
+        similarityThreshold:
+          type: number
+          title: Similaritythreshold
+          default: 0.45
+        notifyOnComplete:
+          type: boolean
+          title: Notifyoncomplete
+          default: true
+        emailNotification:
+          type: boolean
+          title: Emailnotification
+          default: false
+      type: object
+      title: SettingsResponse
+      description: Maps to frontend `AnalysisSettings` type.
+    SettingsUpdateRequest:
+      properties:
+        citationStyle:
+          title: Citationstyle
+          type: string
+          nullable: true
+        similarityThreshold:
+          title: Similaritythreshold
+          type: number
+          nullable: true
+        notifyOnComplete:
+          title: Notifyoncomplete
+          type: boolean
+          nullable: true
+        emailNotification:
+          title: Emailnotification
+          type: boolean
+          nullable: true
+      type: object
+      title: SettingsUpdateRequest
+    SystemSettingsResponse:
+      properties:
+        uploadPolicy:
+          $ref: '#/components/schemas/UploadPolicySettings'
+        analysisDefaults:
+          $ref: '#/components/schemas/AnalysisDefaultsSettings'
+        notifications:
+          $ref: '#/components/schemas/NotificationsSettings'
+        security:
+          $ref: '#/components/schemas/SecuritySettings'
+        integrations:
+          $ref: '#/components/schemas/IntegrationsSettings'
+        smtpConfigured:
+          type: boolean
+          title: Smtpconfigured
+          default: false
+      type: object
+      title: SystemSettingsResponse
+    SystemStatsResponse:
+      properties:
+        totalUsers:
+          type: integer
+          title: Totalusers
+          default: 0
+        totalDocuments:
+          type: integer
+          title: Totaldocuments
+          default: 0
+        totalCitations:
+          type: integer
+          title: Totalcitations
+          default: 0
+        avgIntegrityScore:
+          type: number
+          title: Avgintegrityscore
+          default: 0.0
+        citationBreakdown:
+          $ref: '#/components/schemas/CitationBreakdown'
+        uploadTrend:
+          items:
+            $ref: '#/components/schemas/UploadTrendPoint'
+          type: array
+          title: Uploadtrend
+        recentIssues:
+          items:
+            $ref: '#/components/schemas/AdminDocumentItem'
+          type: array
+          title: Recentissues
+      type: object
+      title: SystemStatsResponse
+    TopUserItem:
+      properties:
+        rank:
+          type: integer
+          title: Rank
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        department:
+          type: string
+          title: Department
+        documentCount:
+          type: integer
+          title: Documentcount
+        avgIntegrity:
+          type: number
+          title: Avgintegrity
+      type: object
+      required:
+      - rank
+      - name
+      - email
+      - department
+      - documentCount
+      - avgIntegrity
+      title: TopUserItem
+    UpdateUserPayload:
+      properties:
+        name:
+          title: Name
+          type: string
+          nullable: true
+        department:
+          title: Department
+          type: string
+          nullable: true
+        role:
+          title: Role
+          type: string
+          nullable: true
+        status:
+          title: Status
+          type: string
+          nullable: true
+      type: object
+      title: UpdateUserPayload
+    UploadPolicySettings:
+      properties:
+        maxFileSizeMB:
+          type: integer
+          title: Maxfilesizemb
+          default: 50
+        allowedFormats:
+          items:
+            type: string
+          type: array
+          title: Allowedformats
+      type: object
+      title: UploadPolicySettings
+    UploadTrendPoint:
+      properties:
+        date:
+          type: string
+          title: Date
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - date
+      - count
+      title: UploadTrendPoint
+    UserOwner:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        avatar:
+          title: Avatar
+          type: string
+          nullable: true
+      type: object
+      required:
+      - id
+      - name
+      - email
+      title: UserOwner
+    UserResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        avatar:
+          title: Avatar
+          type: string
+          nullable: true
+        role:
+          type: string
+          title: Role
+          default: lecturer
+        department:
+          type: string
+          title: Department
+          default: Faculty of IT
+        status:
+          type: string
+          title: Status
+          default: active
+        last_login:
+          title: Last Login
+          type: string
+          nullable: true
+        access_token:
+          title: Access Token
+          type: string
+          nullable: true
+        token_type:
+          title: Token Type
+          default: bearer
+          type: string
+          nullable: true
+      type: object
+      required:
+      - id
+      - name
+      - email
+      title: UserResponse
+      description: Maps to frontend `User` type.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Nhập JWT access token lấy từ POST /api/v1/auth/login
