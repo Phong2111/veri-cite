@@ -892,7 +892,9 @@ class TestSQLitePersistence:
         """
         import subprocess
         import sys
+        from pathlib import Path
 
+        repo_root = str(Path(__file__).resolve().parents[2])
         db_file = str(tmp_db_path / "documents.db")
         doc_id = uploaded_report["id"]
 
@@ -952,7 +954,8 @@ sys.exit(0)
             [sys.executable, "-c", script],
             capture_output=True,
             text=True,
-            cwd=os.getcwd(),
+            cwd=repo_root,
+            env={**os.environ, "PYTHONPATH": repo_root},
         )
 
         assert res.returncode == 0, f"Subprocess restart persistence test failed:\nStdout: {res.stdout}\nStderr: {res.stderr}"

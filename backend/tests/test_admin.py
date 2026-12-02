@@ -418,6 +418,7 @@ def test_settings_are_applied_to_runtime(client, admin_token):
 
     cfg = get_settings()
     env_mailto = cfg.OPENALEX_MAILTO
+    env_s2_key = cfg.SEMANTIC_SCHOLAR_API_KEY
 
     res = client.put(
         "/api/v1/admin/settings",
@@ -459,7 +460,7 @@ def test_settings_are_applied_to_runtime(client, admin_token):
     )
     assert res.status_code == 200
     assert cfg.OPENALEX_MAILTO == env_mailto
-    assert cfg.SEMANTIC_SCHOLAR_API_KEY == ""
+    assert cfg.SEMANTIC_SCHOLAR_API_KEY == env_s2_key
     assert cfg.DEFAULT_CITATION_STYLE == "UNKNOWN"
 
 
