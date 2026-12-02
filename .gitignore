@@ -30,6 +30,7 @@ coverage/
 *.db-wal
 /models/
 /data/
+*.docx
 
 # IDE & OS
 .vscode/
