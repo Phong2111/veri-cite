@@ -103,16 +103,24 @@ def create_app(lifespan_override=None) -> FastAPI:
         lifespan=lifespan_override or lifespan,
     )
 
-    # CORS — allow frontend dev server and Docker frontend
+    # CORS — allow frontend dev server, Docker frontend, Vercel deployments, and CORS_ORIGINS
     origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://frontend:5173",
         "http://localhost:3000",
     ]
+    extra_origins = os.getenv("CORS_ORIGINS", "")
+    if extra_origins:
+        origins.extend(
+            [o.strip().rstrip("/") for o in extra_origins.split(",") if o.strip()]
+        )
+    origin_regex = os.getenv("CORS_ALLOW_ORIGIN_REGEX", r"https://.*\.vercel\.app") or None
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
+        allow_origin_regex=origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
