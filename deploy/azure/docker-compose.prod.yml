@@ -1,0 +1,80 @@
+# ─── VeriCite Production Stack on Azure Linux VM ────────────────────────────
+# Runs:
+#   1. backend : FastAPI + Neuro-Symbolic 4-Tier Pipeline (pre-built from GHCR)
+#   2. caddy   : Automatic Let's Encrypt HTTPS reverse proxy (SSE-friendly)
+#
+# Both containers use `restart: unless-stopped` so they come back automatically
+# every morning at 07:30 VN when Azure VM starts.
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+  backend:
+    image: ${VERICITE_BACKEND_IMAGE:-ghcr.io/phong2111/veri-cite-backend:latest}
+    container_name: vericite-backend
+    init: true
+    restart: unless-stopped
+    ports:
+      # Bind localhost only so port 8000 is reachable for healthchecks on the VM,
+      # while public internet traffic goes exclusively through Caddy (80/443).
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: ./.env
+        required: true
+    environment:
+      - PYTHONPATH=/app
+      - SQLITE_CACHE_DB_PATH=/app/backend/data/api_cache.db
+      - SQLITE_DOCS_DB_PATH=/app/backend/data/documents.db
+      - SQLITE_VN_INDEX_DB_PATH=/app/backend/data/vn_index.db
+      - HF_HOME=/root/.cache/huggingface
+      - SENTENCE_TRANSFORMERS_HOME=/root/.cache/huggingface
+    volumes:
+      # Persistent local SSD volumes (native POSIX filesystem — safe for SQLite WAL)
+      - vericite_data:/app/backend/data
+      - vericite_hf_cache:/root/.cache/huggingface
+    networks:
+      - vericite-prod-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vericite-caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      # Set API_DOMAIN in .env (e.g. vericite-api.duckdns.org). Defaults to HTTP :80.
+      - API_DOMAIN=${API_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - vericite-prod-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+networks:
+  vericite-prod-net:
+    name: vericite-prod-net
+    driver: bridge
+
+volumes:
+  vericite_data:
+    name: vericite_data
+  vericite_hf_cache:
+    name: vericite_hf_cache
+  caddy_data:
+    name: caddy_data
+  caddy_config:
+    name: caddy_config

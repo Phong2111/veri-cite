@@ -1,0 +1,45 @@
+# ─── VeriCite Backend — Production Image (Azure VM / Cloud Docker) ──────────
+# Optimized for CPU-only inference (PyTorch CPU + Multilingual SBERT + NLI).
+# No --reload; single Uvicorn worker to keep SQLite + in-memory JobManager consistent.
+# ────────────────────────────────────────────────────────────────────────────
+
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app \
+    TOKENIZERS_PARALLELISM=false \
+    HF_HOME=/root/.cache/huggingface \
+    SENTENCE_TRANSFORMERS_HOME=/root/.cache/huggingface \
+    OMP_NUM_THREADS=2 \
+    MKL_NUM_THREADS=2
+
+WORKDIR /app
+
+# System packages for PyMuPDF, numpy, healthchecks, and Unicode Vietnamese PDF fonts
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    curl \
+    fonts-dejavu-core \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install CPU-only PyTorch first (~200 MB vs ~2.5 GB CUDA wheel)
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install torch --index-url https://download.pytorch.org/whl/cpu && \
+    pip install -r requirements.txt
+
+# Copy backend source code
+COPY . /app/backend
+RUN mkdir -p /app/backend/data /root/.cache/huggingface
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=150s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:8000/health || exit 1
+
+CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

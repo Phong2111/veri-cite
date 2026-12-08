@@ -1,0 +1,23 @@
+# ─── VeriCite Caddy Reverse Proxy ───────────────────────────────────────────
+# Set API_DOMAIN in /opt/vericite/.env:
+#   - With a domain (recommended, e.g. DuckDNS): API_DOMAIN=vericite-api.duckdns.org
+#     -> Caddy automatically issues and renews a free Let's Encrypt HTTPS cert.
+#   - Quick IP-only HTTP test: API_DOMAIN=:80
+# ────────────────────────────────────────────────────────────────────────────
+
+{$API_DOMAIN::80} {
+    # Allow PDF uploads up to 25 MB
+    request_body {
+        max_size 25MB
+    }
+
+    reverse_proxy backend:8000 {
+        # Disable response buffering so SSE streams (/jobs/{id}/events, /admin/events) flush immediately
+        flush_interval -1
+
+        transport http {
+            read_timeout 180s
+            write_timeout 180s
+        }
+    }
+}

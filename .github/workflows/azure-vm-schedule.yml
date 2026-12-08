@@ -1,0 +1,133 @@
+name: Azure VM Power Schedule (VN Time)
+
+# Automatically deallocates the Azure VM at 00:30 VN (17:30 UTC) to stop compute
+# billing ($0/hr overnight) and starts it at 07:30 VN (00:30 UTC), pulling any new
+# Docker image pushed during off-hours.
+#
+# Timezone conversion: Vietnam Time = UTC+7 (no daylight saving)
+#   - 00:30 VN  ==  17:30 UTC  ->  cron: '30 17 * * *'
+#   - 07:30 VN  ==  00:30 UTC  ->  cron: '30 0 * * *'
+
+on:
+  schedule:
+    - cron: "30 17 * * *"
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Manual power action for Azure VM"
+        required: true
+        type: choice
+        default: status
+        options:
+          - start
+          - deallocate
+          - status
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: azure-vm-power-schedule
+  cancel-in-progress: false
+
+jobs:
+  vm-schedule:
+    name: Manage Azure VM Power State
+    if: github.event_name == 'workflow_dispatch' || vars.AZURE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine requested action
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ACTION="${{ inputs.action }}"
+          elif [ "${{ github.event.schedule }}" = "30 17 * * *" ]; then
+            ACTION="deallocate"
+          elif [ "${{ github.event.schedule }}" = "30 0 * * *" ]; then
+            ACTION="start"
+          else
+            echo "::error::Unrecognized schedule '${{ github.event.schedule }}'"
+            exit 1
+          fi
+          echo "action=${ACTION}" >> "$GITHUB_OUTPUT"
+          echo "Scheduled/Manual action: ${ACTION}"
+
+      - name: Authenticate to Azure via OIDC
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Execute VM power action
+        env:
+          RG_NAME: ${{ vars.AZURE_RESOURCE_GROUP }}
+          VM_NAME: ${{ vars.AZURE_VM_NAME }}
+          ACTION: ${{ steps.plan.outputs.action }}
+        run: |
+          set -euo pipefail
+
+          CURRENT_STATE=$(az vm get-instance-view \
+            --resource-group "$RG_NAME" \
+            --name "$VM_NAME" \
+            --query "instanceView.statuses[?starts_with(code, 'PowerState/')].displayStatus | [0]" \
+            -o tsv)
+          echo "Current state of ${VM_NAME}: ${CURRENT_STATE}"
+
+          case "$ACTION" in
+            deallocate)
+              if [ "$CURRENT_STATE" = "VM deallocated" ]; then
+                echo "VM is already deallocated ($0/hr compute). Nothing to do."
+              else
+                echo "Deallocating VM ${VM_NAME} (00:30 VN credit-saving shutdown)..."
+                az vm deallocate --resource-group "$RG_NAME" --name "$VM_NAME"
+                echo "[OK] VM deallocated. Compute billing stopped."
+              fi
+              {
+                echo "### Azure VM Deallocated (00:30 VN Schedule)"
+                echo "- VM \`${VM_NAME}\` is now **VM deallocated** (\$0/hr compute charge)."
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+
+            start)
+              if [ "$CURRENT_STATE" != "VM running" ]; then
+                echo "Starting VM ${VM_NAME} (07:30 VN schedule)..."
+                az vm start --resource-group "$RG_NAME" --name "$VM_NAME"
+                sleep 20
+              else
+                echo "VM is already running."
+              fi
+
+              echo "Syncing latest container image & checking /health..."
+              OUTPUT=$(az vm run-command invoke \
+                --resource-group "$RG_NAME" \
+                --name "$VM_NAME" \
+                --command-id RunShellScript \
+                --scripts "if [ -f /opt/vericite/deploy-on-vm.sh ]; then bash /opt/vericite/deploy-on-vm.sh; else curl -fsS http://127.0.0.1:8000/health; fi" \
+                --query "value[0].message" \
+                -o tsv)
+              echo "$OUTPUT"
+
+              if ! echo "$OUTPUT" | grep -qE "\[OK\] Backend healthy|\"status\":\"healthy\""; then
+                echo "::warning::VM started, but backend /health check did not confirm healthy yet."
+              fi
+
+              {
+                echo "### Azure VM Started (07:30 VN Schedule)"
+                echo "- VM \`${VM_NAME}\` is **VM running** and containers refreshed."
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+
+            status)
+              PUBLIC_IP=$(az vm show -d --resource-group "$RG_NAME" --name "$VM_NAME" --query publicIps -o tsv)
+              echo "VM: ${VM_NAME} | State: ${CURRENT_STATE} | Public IP: ${PUBLIC_IP}"
+              {
+                echo "### Azure VM Status"
+                echo "- **VM:** \`${VM_NAME}\` (\`${RG_NAME}\`)"
+                echo "- **Power State:** \`${CURRENT_STATE}\`"
+                echo "- **Public IP:** \`${PUBLIC_IP}\`"
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
