@@ -185,6 +185,30 @@ def test_unannotated_documents_do_not_produce_100_percent_extraction(tmp_path):
     pdf_dir = PROJECT_ROOT / "benchmarks" / "raw_pdfs"
     gt_file = PROJECT_ROOT / "benchmarks" / "ground_truth_dataset.json"
 
+    if not pdf_dir.exists() or not any(pdf_dir.glob("*.pdf")):
+        # On clean CI checkouts where raw_pdfs (*.pdf) are gitignored, synthesize
+        # a lightweight unannotated arXiv-style PDF in tmp_path so the invariant
+        # is still genuinely exercised instead of crashing or skipping.
+        import fitz
+
+        pdf_dir = tmp_path / "ci_raw_pdfs"
+        pdf_dir.mkdir(parents=True, exist_ok=True)
+        sample_pdf = pdf_dir / "arxiv_ci_unannotated_sample.pdf"
+        doc = fitz.open()
+        page = doc.new_page()
+        page.insert_text(
+            (72, 72),
+            (
+                "Sample Unannotated Paper\n\n"
+                "Recent transformers improve language understanding [1].\n\n"
+                "References\n"
+                "[1] A. Vaswani et al., Attention Is All You Need, NeurIPS, 2017.\n"
+            ),
+            fontsize=11,
+        )
+        doc.save(str(sample_pdf))
+        doc.close()
+
     evaluator = ExtractionBenchmark(
         pdf_dir=pdf_dir,
         ground_truth_path=gt_file,
