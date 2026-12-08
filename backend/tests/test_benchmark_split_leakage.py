@@ -12,6 +12,7 @@ Validates:
 """
 
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -61,7 +62,15 @@ def test_manifest_metadata_and_hash_integrity(manifest_data):
     """Verify manifest records the real SHA256 of the dataset and total counts match."""
     meta = manifest_data["metadata"]
     actual_sha = compute_file_sha256(DATASET_PATH)
-    assert meta["dataset_sha256"] == actual_sha, "Manifest SHA-256 does not match dataset file"
+    # Git checkouts on Linux normalize CRLF -> LF, whereas the frozen manifest was
+    # generated on Windows (CRLF); accept either exact raw bytes or CRLF-normalized bytes.
+    raw_bytes = DATASET_PATH.read_bytes()
+    crlf_sha = hashlib.sha256(
+        raw_bytes.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    ).hexdigest()
+    assert meta["dataset_sha256"] in (actual_sha, crlf_sha), (
+        "Manifest SHA-256 does not match dataset file"
+    )
 
     total = meta["total_samples"]
     summ = manifest_data["summary_by_split"]

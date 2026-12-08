@@ -189,12 +189,12 @@ def test_unannotated_documents_do_not_produce_100_percent_extraction(tmp_path):
         # On clean CI checkouts where raw_pdfs (*.pdf) are gitignored, synthesize
         # a lightweight unannotated arXiv-style PDF in tmp_path so the invariant
         # is still genuinely exercised instead of crashing or skipping.
-        import fitz
+        import pymupdf
 
         pdf_dir = tmp_path / "ci_raw_pdfs"
         pdf_dir.mkdir(parents=True, exist_ok=True)
         sample_pdf = pdf_dir / "arxiv_ci_unannotated_sample.pdf"
-        doc = fitz.open()
+        doc = pymupdf.open()
         page = doc.new_page()
         page.insert_text(
             (72, 72),
