@@ -1,24 +1,27 @@
 name: Azure VM Power Schedule (VN Time)
 
-# Automatically deallocates the Azure VM at 00:30 VN (17:30 UTC) to stop compute
-# billing ($0/hr overnight) and starts it at 07:30 VN (00:30 UTC), pulling any new
-# Docker image pushed during off-hours.
-#
-# Timezone conversion: Vietnam Time = UTC+7 (no daylight saving)
-#   - 00:30 VN  ==  17:30 UTC  ->  cron: '30 17 * * *'
-#   - 07:30 VN  ==  00:30 UTC  ->  cron: '30 0 * * *'
+# Hardened dual-tick schedule avoiding GitHub Actions peak congestion (:00 / :30 UTC):
+#   - Shutdown ~00:30 VN (UTC+7):
+#       * Primary : 27 17 * * *  (00:27 VN) -> az vm deallocate ($0/hr compute)
+#       * Backup  : 42 17 * * *  (00:42 VN) -> idempotent safety check
+#       * Plus Azure native Auto-shutdown at 17:30 UTC (00:30 VN) as 3rd hardware layer
+#   - Startup ~07:30 VN (UTC+7):
+#       * Primary : 23 0 * * *   (07:23 VN) -> start VM + sync image so ready by 07:30 VN
+#       * Backup  : 43 0 * * *   (07:43 VN) -> idempotent retry if GitHub dropped 07:23 tick
 
 on:
   schedule:
-    - cron: "30 17 * * *"
-    - cron: "30 0 * * *"
+    - cron: "27 17 * * *"
+    - cron: "42 17 * * *"
+    - cron: "23 0 * * *"
+    - cron: "43 0 * * *"
   workflow_dispatch:
     inputs:
       action:
         description: "Manual power action for Azure VM"
         required: true
         type: choice
-        default: status
+        default: start
         options:
           - start
           - deallocate
@@ -41,18 +44,23 @@ jobs:
       - name: Determine requested action
         id: plan
         run: |
+          SCHED="${{ github.event.schedule }}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ACTION="${{ inputs.action }}"
-          elif [ "${{ github.event.schedule }}" = "30 17 * * *" ]; then
+            IS_BACKUP="false"
+          elif [ "$SCHED" = "27 17 * * *" ] || [ "$SCHED" = "42 17 * * *" ]; then
             ACTION="deallocate"
-          elif [ "${{ github.event.schedule }}" = "30 0 * * *" ]; then
+            IS_BACKUP=$([ "$SCHED" = "42 17 * * *" ] && echo "true" || echo "false")
+          elif [ "$SCHED" = "23 0 * * *" ] || [ "$SCHED" = "43 0 * * *" ]; then
             ACTION="start"
+            IS_BACKUP=$([ "$SCHED" = "43 0 * * *" ] && echo "true" || echo "false")
           else
-            echo "::error::Unrecognized schedule '${{ github.event.schedule }}'"
+            echo "::error::Unrecognized schedule '${SCHED}'"
             exit 1
           fi
           echo "action=${ACTION}" >> "$GITHUB_OUTPUT"
-          echo "Scheduled/Manual action: ${ACTION}"
+          echo "is_backup=${IS_BACKUP}" >> "$GITHUB_OUTPUT"
+          echo "Resolved action=${ACTION} (backup_tick=${IS_BACKUP}, schedule='${SCHED}')"
 
       - name: Authenticate to Azure via OIDC
         uses: azure/login@v3
@@ -66,6 +74,7 @@ jobs:
           RG_NAME: ${{ vars.AZURE_RESOURCE_GROUP }}
           VM_NAME: ${{ vars.AZURE_VM_NAME }}
           ACTION: ${{ steps.plan.outputs.action }}
+          IS_BACKUP: ${{ steps.plan.outputs.is_backup }}
         run: |
           set -euo pipefail
 
@@ -79,7 +88,7 @@ jobs:
           case "$ACTION" in
             deallocate)
               if [ "$CURRENT_STATE" = "VM deallocated" ]; then
-                echo "VM is already deallocated ($0/hr compute). Nothing to do."
+                echo "[OK] VM is already deallocated ($0/hr compute). Skipping."
               else
                 echo "Deallocating VM ${VM_NAME} (00:30 VN credit-saving shutdown)..."
                 az vm deallocate --resource-group "$RG_NAME" --name "$VM_NAME"
@@ -87,20 +96,59 @@ jobs:
               fi
               {
                 echo "### Azure VM Deallocated (00:30 VN Schedule)"
-                echo "- VM \`${VM_NAME}\` is now **VM deallocated** (\$0/hr compute charge)."
+                echo "- VM \`${VM_NAME}\` is **VM deallocated** (\$0/hr compute charge)."
+                echo "- Trigger: \`${{ github.event_name }}\` (backup tick: \`${IS_BACKUP}\`)"
               } >> "$GITHUB_STEP_SUMMARY"
               ;;
 
             start)
-              if [ "$CURRENT_STATE" != "VM running" ]; then
+              WAS_RUNNING="false"
+              if [ "$CURRENT_STATE" = "VM running" ]; then
+                WAS_RUNNING="true"
+                echo "VM is already running."
+              else
                 echo "Starting VM ${VM_NAME} (07:30 VN schedule)..."
                 az vm start --resource-group "$RG_NAME" --name "$VM_NAME"
-                sleep 20
-              else
-                echo "VM is already running."
               fi
 
-              echo "Syncing latest container image & checking /health..."
+              # Fast path on backup tick (07:43 VN): if already running and healthy, exit without touching containers
+              if [ "$IS_BACKUP" = "true" ] && [ "$WAS_RUNNING" = "true" ]; then
+                echo "Backup tick (07:43 VN): VM already running; checking /health..."
+                HEALTH_OUT=$(az vm run-command invoke \
+                  --resource-group "$RG_NAME" \
+                  --name "$VM_NAME" \
+                  --command-id RunShellScript \
+                  --scripts "curl -fsS http://127.0.0.1:8000/health || echo UNHEALTHY" \
+                  --query "value[0].message" \
+                  -o tsv)
+                echo "$HEALTH_OUT"
+                if echo "$HEALTH_OUT" | grep -q '"status":"healthy"'; then
+                  echo "[OK] Already running and healthy. Skipping redundant pull."
+                  {
+                    echo "### Azure VM Backup Check Passed (07:43 VN)"
+                    echo "- VM \`${VM_NAME}\` was already **VM running** and \`/health\` is **healthy**."
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                fi
+                echo "Backend not healthy yet on backup tick -> running recovery deploy..."
+              fi
+
+              # Wait cleanly for Azure VM Guest Agent to be Ready before invoking RunCommand
+              echo "Waiting for Azure VM Guest Agent to be Ready..."
+              for i in $(seq 1 18); do
+                AGENT_STATUS=$(az vm get-instance-view \
+                  --resource-group "$RG_NAME" \
+                  --name "$VM_NAME" \
+                  --query "instanceView.vmAgent.statuses[0].displayStatus" \
+                  -o tsv || true)
+                echo "  [${i}/18] VM Agent status: ${AGENT_STATUS:-unknown}"
+                if [ "$AGENT_STATUS" = "Ready" ]; then
+                  break
+                fi
+                sleep 5
+              done
+
+              echo "Syncing latest container image & verifying /health..."
               OUTPUT=$(az vm run-command invoke \
                 --resource-group "$RG_NAME" \
                 --name "$VM_NAME" \
@@ -111,12 +159,14 @@ jobs:
               echo "$OUTPUT"
 
               if ! echo "$OUTPUT" | grep -qE "\[OK\] Backend healthy|\"status\":\"healthy\""; then
-                echo "::warning::VM started, but backend /health check did not confirm healthy yet."
+                echo "::error::VM started, but backend /health check failed!"
+                exit 1
               fi
 
               {
-                echo "### Azure VM Started (07:30 VN Schedule)"
-                echo "- VM \`${VM_NAME}\` is **VM running** and containers refreshed."
+                echo "### Azure VM Started & Healthy (07:30 VN Schedule)"
+                echo "- VM \`${VM_NAME}\` is **VM running** and backend \`/health\` passed."
+                echo "- Trigger: \`${{ github.event_name }}\` (backup tick: \`${IS_BACKUP}\`)"
               } >> "$GITHUB_STEP_SUMMARY"
               ;;
 
