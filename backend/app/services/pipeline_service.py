@@ -15,6 +15,7 @@ Quy trình tuần tự:
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
@@ -257,7 +258,29 @@ class DocumentPipelineService:
                 detected_style = configured_style
         else:
             detected_style = configured_style or CitationStyle.IEEE
-        parsed_citations = self.intext_parser.parse(body_text, style=detected_style)
+
+        paren_num_refs = sum(
+            1 for r in references
+            if re.match(r"^\s*(?:\d{1,3}\)|\(\d{1,3}\))\s+", r.raw_text or "")
+        )
+        apa_style_refs = sum(1 for r in references if r.style == CitationStyle.APA)
+        allow_paren_numeric = (paren_num_refs >= 2 and apa_style_refs < 2)
+        ref_styles = {r.style for r in references if r.style != CitationStyle.UNKNOWN}
+        has_bracket_refs = any(re.match(r"^\s*\[\d+\]", r.raw_text or "") for r in references)
+        allow_mixed = (
+            len(ref_styles) >= 2
+            or (
+                has_bracket_refs
+                and bool(re.search(r"\[[1-9]\d*(?:\s*[-–,;]\s*[1-9]\d*)*\]", body_text))
+                and bool(re.search(r"\([A-Za-zÀ-ỹ][^()]{1,80}(?:19|20)\d{2}[a-z]?\)", body_text))
+            )
+        )
+        parsed_citations = self.intext_parser.parse(
+            body_text,
+            style=detected_style,
+            allow_paren_numeric=allow_paren_numeric,
+            allow_mixed=allow_mixed,
+        )
         logger.info("Extracted %d in-text citations from body text", len(parsed_citations))
 
         # Ghép cặp In-text và References + phát hiện Ghost / Orphan

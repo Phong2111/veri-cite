@@ -1,0 +1,4080 @@
+[
+  {
+    "essay_id": "01_standard_apa7_en",
+    "filename": "01_standard_apa7_en.pdf",
+    "source_type": "crafted",
+    "style_category": "Standard APA 7 (English, hanging indent, corporate author, year suffixes)",
+    "expected_style": "APA",
+    "expected_has_references": true,
+    "trailing_noise_section": null,
+    "expected_references": [
+      {
+        "ref_id": "Brown2020",
+        "authors": [
+          "Brown, T. B.",
+          "Mann, B.",
+          "Ryder, N.",
+          "Amodei, D."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Language models are few-shot learners",
+        "venue": "Advances in Neural Information Processing Systems",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Devlin2019",
+        "authors": [
+          "Devlin, J.",
+          "Chang, M.-W.",
+          "Lee, K.",
+          "Toutanova, K."
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "BERT: Pre-training of deep bidirectional transformers for language understanding",
+        "venue": "Proceedings of NAACL-HLT",
+        "doi": "10.18653/v1/N19-1423",
+        "url": null
+      },
+      {
+        "ref_id": "He2016",
+        "authors": [
+          "He, K.",
+          "Zhang, X.",
+          "Ren, S.",
+          "Sun, J."
+        ],
+        "year": 2016,
+        "year_suffix": null,
+        "title": "Deep residual learning for image recognition",
+        "venue": "IEEE CVPR",
+        "doi": "10.1109/CVPR.2016.90",
+        "url": null
+      },
+      {
+        "ref_id": "Smith2023a",
+        "authors": [
+          "Smith, J. A."
+        ],
+        "year": 2023,
+        "year_suffix": "2023a",
+        "title": "Evaluating citation fidelity in generative models",
+        "venue": "Journal of AI Integrity",
+        "doi": "10.1000/jai.2023.01",
+        "url": null
+      },
+      {
+        "ref_id": "Smith2023b",
+        "authors": [
+          "Smith, J. A."
+        ],
+        "year": 2023,
+        "year_suffix": "2023b",
+        "title": "Benchmarks for reference verification pipelines",
+        "venue": "Journal of AI Integrity",
+        "doi": "10.1000/jai.2023.02",
+        "url": null
+      },
+      {
+        "ref_id": "van der Berg2020",
+        "authors": [
+          "van der Berg, M.",
+          "de la Cruz, R."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Structured parsing of noisy bibliographies",
+        "venue": "Information Processing & Management",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Vaswani2017",
+        "authors": [
+          "Vaswani, A.",
+          "Shazeer, N.",
+          "Parmar, N.",
+          "Uszkoreit, J."
+        ],
+        "year": 2017,
+        "year_suffix": null,
+        "title": "Attention is all you need",
+        "venue": "Advances in Neural Information Processing Systems",
+        "doi": "10.48550/arXiv.1706.03762",
+        "url": null
+      },
+      {
+        "ref_id": "World Health Organization2022",
+        "authors": [
+          "World Health Organization"
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Ethics and governance of artificial intelligence for health",
+        "venue": "WHO Press",
+        "doi": null,
+        "url": "https://www.who.int/publications/i/item/9789240029200"
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(Vaswani et al., 2017)",
+        "target_ref_ids": [
+          "Vaswani2017"
+        ],
+        "is_ghost": false,
+        "author_hint": "Vaswani",
+        "year_hint": "2017",
+        "number_hint": null
+      },
+      {
+        "marker": "Smith (2023a, 2023b)",
+        "target_ref_ids": [
+          "Smith2023a"
+        ],
+        "is_ghost": false,
+        "author_hint": "Smith",
+        "year_hint": "2023a",
+        "number_hint": null
+      },
+      {
+        "marker": "Smith (2023a, 2023b)",
+        "target_ref_ids": [
+          "Smith2023b"
+        ],
+        "is_ghost": false,
+        "author_hint": "Smith",
+        "year_hint": "2023b",
+        "number_hint": null
+      },
+      {
+        "marker": "(van der Berg & de la Cruz, 2020, p. 14)",
+        "target_ref_ids": [
+          "van der Berg2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "van der Berg",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "van der Berg and de la Cruz (2020)",
+        "target_ref_ids": [
+          "van der Berg2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "van der Berg",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(World Health Organization, 2022)",
+        "target_ref_ids": [
+          "World Health Organization2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "World Health Organization",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(WHO, 2022)",
+        "target_ref_ids": [
+          "World Health Organization2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "WHO",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Devlin et al., 2019; Brown et al., 2020)",
+        "target_ref_ids": [
+          "Devlin2019"
+        ],
+        "is_ghost": false,
+        "author_hint": "Devlin",
+        "year_hint": "2019",
+        "number_hint": null
+      },
+      {
+        "marker": "(Devlin et al., 2019; Brown et al., 2020)",
+        "target_ref_ids": [
+          "Brown2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "Brown",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Hallucinated, 2025)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "Hallucinated",
+        "year_hint": "2025",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "He2016"
+    ],
+    "false_positive_traps": [
+      "(Table 1, 2022)",
+      "(see Figure 2, 2021)",
+      "(Python 3.11, released 2023)",
+      "Section 3 (2020)"
+    ]
+  },
+  {
+    "essay_id": "02_standard_ieee_2col",
+    "filename": "02_standard_ieee_2col.pdf",
+    "source_type": "crafted",
+    "style_category": "Standard IEEE (2-Column, [4]-[6] ranges, math bracket traps, Appendix A)",
+    "expected_style": "IEEE",
+    "expected_has_references": true,
+    "trailing_noise_section": "Experimental Hyperparameters",
+    "expected_references": [
+      {
+        "ref_id": "1",
+        "authors": [
+          "A. Vaswani",
+          "N. Shazeer",
+          "N. Parmar",
+          "J. Uszkoreit"
+        ],
+        "year": 2017,
+        "year_suffix": null,
+        "title": "Attention is all you need",
+        "venue": "in Proc. NeurIPS",
+        "doi": "10.48550/arXiv.1706.03762",
+        "url": null
+      },
+      {
+        "ref_id": "2",
+        "authors": [
+          "K. He",
+          "X. Zhang",
+          "S. Ren",
+          "J. Sun"
+        ],
+        "year": 2016,
+        "year_suffix": null,
+        "title": "Deep residual learning for image recognition",
+        "venue": "in Proc. IEEE CVPR",
+        "doi": "10.1109/CVPR.2016.90",
+        "url": null
+      },
+      {
+        "ref_id": "3",
+        "authors": [
+          "J. Devlin",
+          "M.-W. Chang",
+          "K. Lee",
+          "K. Toutanova"
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "BERT: Pre-training of deep bidirectional transformers for language understanding",
+        "venue": "in Proc. NAACL-HLT",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "4",
+        "authors": [
+          "P. Lewis"
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Retrieval-augmented generation for knowledge-intensive NLP tasks",
+        "venue": "in Proc. NeurIPS",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "5",
+        "authors": [
+          "Z. Ji"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Survey of hallucination in natural language generation",
+        "venue": "ACM Comput. Surv.",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "6",
+        "authors": [
+          "L. Huang"
+        ],
+        "year": 2025,
+        "year_suffix": null,
+        "title": "A survey on hallucination in large language models",
+        "venue": "ACM Trans. Inf. Syst.",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "7",
+        "authors": [
+          "HuggingFace"
+        ],
+        "year": 2025,
+        "year_suffix": null,
+        "title": "Transformers Documentation",
+        "venue": null,
+        "doi": null,
+        "url": "https://huggingface.co/docs/transformers"
+      },
+      {
+        "ref_id": "8",
+        "authors": [
+          "Y. Liu"
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "RoBERTa: A robustly optimized BERT pretraining approach",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.1907.11692",
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "[1]",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "[2, 3]",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 2
+      },
+      {
+        "marker": "[2, 3]",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "[4]-[6]",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "[4]-[6]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[4]-[6]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[7]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[1, 4]",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "[1, 4]",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "[99]",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 99
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "8"
+    ],
+    "false_positive_traps": [
+      "[0, 1]",
+      "[16, 32]",
+      "Eq. (1)",
+      "[64]"
+    ]
+  },
+  {
+    "essay_id": "03_harvard_chicago_mla_en",
+    "filename": "03_harvard_chicago_mla_en.pdf",
+    "source_type": "crafted",
+    "style_category": "Harvard / Chicago Author-Date / MLA ('Works Cited', single quotes, space-separated)",
+    "expected_style": "APA",
+    "expected_has_references": true,
+    "trailing_noise_section": null,
+    "expected_references": [
+      {
+        "ref_id": "da Silva2022",
+        "authors": [
+          "da Silva, E. M.",
+          "Dutra, M. L."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "A roadmap toward automatic literature reviews",
+        "venue": "Scientometrics",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Garcia2021",
+        "authors": [
+          "Garcia, Maria"
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Evaluating Bibliographic Parsers on Noisy PDFs",
+        "venue": "Review of Digital Humanities",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Kahneman2021",
+        "authors": [
+          "Kahneman, D.",
+          "Sibony, O.",
+          "Sunstein, C. R."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Noise: A Flaw in Human Judgment",
+        "venue": "Little, Brown Spark",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Miller2019",
+        "authors": [
+          "Miller, R.",
+          "Chen, L."
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "Automated Scholarly Information Extraction",
+        "venue": "Cambridge University Press",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "O'Connor2018",
+        "authors": [
+          "O'Connor, P."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "Academic Writing Standards",
+        "venue": "Oxford University Press",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Patel2023",
+        "authors": [
+          "Patel, A."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Large language models in peer review",
+        "venue": "Nature Machine Intelligence",
+        "doi": "10.1038/s42256-023-00650-x",
+        "url": null
+      },
+      {
+        "ref_id": "Smith2020",
+        "authors": [
+          "Smith, J."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Citation verification in digital libraries",
+        "venue": "Journal of Documentation",
+        "doi": null,
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(Smith 2020)",
+        "target_ref_ids": [
+          "Smith2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "Smith",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Smith 2020: 815)",
+        "target_ref_ids": [
+          "Smith2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "Smith",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Miller and Chen 2019, Garcia 2021)",
+        "target_ref_ids": [
+          "Miller2019"
+        ],
+        "is_ghost": false,
+        "author_hint": "Miller",
+        "year_hint": "2019",
+        "number_hint": null
+      },
+      {
+        "marker": "(Miller and Chen 2019, Garcia 2021)",
+        "target_ref_ids": [
+          "Garcia2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Garcia",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "da Silva and Dutra (2022)",
+        "target_ref_ids": [
+          "da Silva2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "da Silva",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "Kahneman, Sibony, and Sunstein (2021)",
+        "target_ref_ids": [
+          "Kahneman2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kahneman",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Patel 2023)",
+        "target_ref_ids": [
+          "Patel2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Patel",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(FakeAuthor 2024)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "FakeAuthor",
+        "year_hint": "2024",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "O'Connor2018"
+    ],
+    "false_positive_traps": [
+      "(ISO 27001, 2022)",
+      "(Conference Proceedings, 2020)"
+    ]
+  },
+  {
+    "essay_id": "04_vancouver_numbered_variants",
+    "filename": "04_vancouver_numbered_variants.pdf",
+    "source_type": "crafted",
+    "style_category": "Vancouver / Numbered Variants (1) refs + (1), (2,3), (4-6) in-text + Supplementary",
+    "expected_style": "IEEE",
+    "expected_has_references": true,
+    "trailing_noise_section": "Table S1 lists the screening prompts",
+    "expected_references": [
+      {
+        "ref_id": "1",
+        "authors": [
+          "Felizardo KR",
+          "Carver JC"
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Automating systematic literature review",
+        "venue": "Empir Softw Eng",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "2",
+        "authors": [
+          "Adhikari S"
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "NLP based machine learning approaches for text summarization",
+        "venue": "Proc ICCMC",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "3",
+        "authors": [
+          "Yuan W",
+          "Liu P",
+          "Neubig G"
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Can we automate scientific reviewing?",
+        "venue": "J Artif Intell Res",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "4",
+        "authors": [
+          "Cachola I",
+          "Lo K",
+          "Cohan A",
+          "Weld DS"
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "TLDR: Extreme summarization of scientific documents",
+        "venue": null,
+        "doi": "10.48550/arXiv.2004.15011",
+        "url": null
+      },
+      {
+        "ref_id": "5",
+        "authors": [
+          "Jaspers S",
+          "De Troyer E",
+          "Aerts M"
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "Machine learning techniques for systematic reviews",
+        "venue": "EFSA Support Publ",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "6",
+        "authors": [
+          "Susnjak T",
+          "Hwang P",
+          "Reyes NH"
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "Automating research synthesis with domain-specific LLMs",
+        "venue": null,
+        "doi": "10.48550/arXiv.2404.08680",
+        "url": null
+      },
+      {
+        "ref_id": "7",
+        "authors": [
+          "Karakan B",
+          "Wagner S",
+          "Bogner J"
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Tool support for systematic literature reviews",
+        "venue": "Univ Stuttgart",
+        "doi": null,
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(1)",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "(2, 3)",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 2
+      },
+      {
+        "marker": "(2, 3)",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "(4-6)",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "(4-6)",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "(4-6)",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "(1)",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "(12)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 12
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "7"
+    ],
+    "false_positive_traps": [
+      "(n = 120)",
+      "(p < 0.05)",
+      "(2021)",
+      "(Fig. 1)",
+      "Eq. (2)"
+    ]
+  },
+  {
+    "essay_id": "05_vietnamese_bgddt_tcvn",
+    "filename": "05_vietnamese_bgddt_tcvn.pdf",
+    "source_type": "crafted",
+    "style_category": "Vietnamese BGDĐT/TCVN (comma-separated, subgroups I/II/III, Phụ lục A, VN legal traps)",
+    "expected_style": "APA",
+    "expected_has_references": true,
+    "trailing_noise_section": "Bảng khảo sát ý kiến sinh viên",
+    "expected_references": [
+      {
+        "ref_id": "1",
+        "authors": [
+          "Nguyễn Văn An"
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Ứng dụng trí tuệ nhân tạo trong giáo dục đại học Việt Nam",
+        "venue": "Tạp chí Khoa học Giáo dục",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "2",
+        "authors": [
+          "Nguyễn Minh Tuấn"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Phân tích trích dẫn học thuật trong luận văn sau đại học",
+        "venue": "Tạp chí Khoa học và Công nghệ",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "3",
+        "authors": [
+          "Nguyễn Thị Lan",
+          "Trần Quốc Hùng"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Đánh giá độ tin cậy của mô hình ngôn ngữ lớn tiếng Việt",
+        "venue": "Tạp chí Công nghệ Thông tin và Truyền thông",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "4",
+        "authors": [
+          "Đặng Thị Hoa"
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Chuyển đổi số tại các trường đại học vùng Đồng bằng sông Cửu Long",
+        "venue": "Tạp chí Giáo dục",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "5",
+        "authors": [
+          "Lê Thành Tâm"
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "Phương pháp nghiên cứu khoa học xã hội",
+        "venue": "NXB Đại học Quốc gia TP.HCM",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "6",
+        "authors": [
+          "Vaswani, A.",
+          "Shazeer, N.",
+          "Parmar, N."
+        ],
+        "year": 2017,
+        "year_suffix": null,
+        "title": "Attention is all you need",
+        "venue": "Advances in Neural Information Processing Systems",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "7",
+        "authors": [
+          "Nguyen, D. Q.",
+          "Nguyen, A. T."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "PhoBERT: Pre-trained language models for Vietnamese",
+        "venue": "Findings of EMNLP 2020",
+        "doi": "10.18653/v1/2020.findings-emnlp.92",
+        "url": null
+      },
+      {
+        "ref_id": "8",
+        "authors": [
+          "Bộ Giáo dục và Đào tạo"
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "Báo cáo tổng kết chuyển đổi số ngành giáo dục năm 2024",
+        "venue": null,
+        "doi": null,
+        "url": "https://moet.gov.vn/chuyen-doi-so-2024"
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "Theo Nguyễn Văn An (2022)",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Văn An",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Nguyen Van An, 2022)",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyen Van An",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Nguyễn Minh Tuấn, 2023, tr. 48)",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Minh Tuấn",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Nguyễn Thị Lan và Trần Quốc Hùng, 2023)",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Thị Lan",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "Đặng Thị Hoa (2021)",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": "Đặng Thị Hoa",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Vaswani và cs., 2017)",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": "Vaswani",
+        "year_hint": "2017",
+        "number_hint": null
+      },
+      {
+        "marker": "Nguyen và Nguyen (2020)",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyen",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Bộ Giáo dục và Đào tạo, 2024)",
+        "target_ref_ids": [
+          "8"
+        ],
+        "is_ghost": false,
+        "author_hint": "Bộ Giáo dục và Đào tạo",
+        "year_hint": "2024",
+        "number_hint": null
+      },
+      {
+        "marker": "(Hoàng Gia Bảo, 2025)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "Hoàng Gia Bảo",
+        "year_hint": "2025",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "5"
+    ],
+    "false_positive_traps": [
+      "Luật An ninh mạng (2018)",
+      "Nghị định số 13/2023/NĐ-CP (2023)",
+      "Bộ luật Hình sự (2015)",
+      "(xem Bảng 2, 2022)"
+    ]
+  },
+  {
+    "essay_id": "06_adhoc_messy_student_en",
+    "filename": "06_adhoc_messy_student_en.pdf",
+    "source_type": "crafted",
+    "style_category": "Ad-hoc / Chaotic English Student Essay ('Sources', bullets/dashes/URL-only, mixed APA+IEEE)",
+    "expected_style": "MIXED",
+    "expected_has_references": true,
+    "trailing_noise_section": "prepared for the CS401 seminar",
+    "expected_references": [
+      {
+        "ref_id": "Vaswani2017",
+        "authors": [
+          "Vaswani"
+        ],
+        "year": 2017,
+        "year_suffix": null,
+        "title": "Attention Is All You Need",
+        "venue": "NeurIPS",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "OpenAI2023",
+        "authors": [
+          "OpenAI"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "GPT-4 Technical Report",
+        "venue": null,
+        "doi": "10.48550/arXiv.2303.08774",
+        "url": "https://arxiv.org/abs/2303.08774"
+      },
+      {
+        "ref_id": "He2016",
+        "authors": [
+          "Kaiming He"
+        ],
+        "year": 2016,
+        "year_suffix": null,
+        "title": "Deep Residual Learning for Image Recognition",
+        "venue": "CVPR",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "4",
+        "authors": [
+          "Devlin, J."
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "BERT: Pre-training of Deep Bidirectional Transformers",
+        "venue": "NAACL",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Stanford2024",
+        "authors": [
+          "Stanford HAI"
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "AI Index Report",
+        "venue": null,
+        "doi": null,
+        "url": "https://aiindex.stanford.edu/report/"
+      },
+      {
+        "ref_id": "Mozilla_nd",
+        "authors": [
+          "Mozilla MDN Web Docs"
+        ],
+        "year": null,
+        "year_suffix": null,
+        "title": "HTTP Security Headers",
+        "venue": null,
+        "doi": null,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+      },
+      {
+        "ref_id": "url_github",
+        "authors": [],
+        "year": null,
+        "year_suffix": null,
+        "title": "github.com/huggingface/transformers",
+        "venue": null,
+        "doi": null,
+        "url": "https://github.com/huggingface/transformers"
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(Vaswani et al., 2017)",
+        "target_ref_ids": [
+          "Vaswani2017"
+        ],
+        "is_ghost": false,
+        "author_hint": "Vaswani",
+        "year_hint": "2017",
+        "number_hint": null
+      },
+      {
+        "marker": "OpenAI (2023)",
+        "target_ref_ids": [
+          "OpenAI2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "OpenAI",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "He et al. (2016)",
+        "target_ref_ids": [
+          "He2016"
+        ],
+        "is_ghost": false,
+        "author_hint": "He",
+        "year_hint": "2016",
+        "number_hint": null
+      },
+      {
+        "marker": "[4]",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "(Stanford HAI, 2024)",
+        "target_ref_ids": [
+          "Stanford2024"
+        ],
+        "is_ghost": false,
+        "author_hint": "Stanford HAI",
+        "year_hint": "2024",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zuckerberg, 2025)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "Zuckerberg",
+        "year_hint": "2025",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "Mozilla_nd",
+      "url_github"
+    ],
+    "false_positive_traps": [
+      "(see link in appendix)",
+      "(Version 2.0, 2023)"
+    ]
+  },
+  {
+    "essay_id": "07_adhoc_messy_student_vi",
+    "filename": "07_adhoc_messy_student_vi.pdf",
+    "source_type": "crafted",
+    "style_category": "Ad-hoc / Chaotic Vietnamese Student Essay ('Nguồn tham khảo', dashes/+/1)/URL, mixed)",
+    "expected_style": "MIXED",
+    "expected_has_references": true,
+    "trailing_noise_section": "cảm ơn thầy cô đã hướng dẫn",
+    "expected_references": [
+      {
+        "ref_id": "Nguyen2023",
+        "authors": [
+          "Nguyễn Văn Hùng"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Trí tuệ nhân tạo trong giáo dục Việt Nam",
+        "venue": "Tạp chí Giáo dục",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Tran2022",
+        "authors": [
+          "Trần Thị Mai"
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Phân tích dữ liệu lớn trong thương mại điện tử",
+        "venue": null,
+        "doi": null,
+        "url": "https://vjol.info.vn/example/2022"
+      },
+      {
+        "ref_id": "1",
+        "authors": [
+          "Phạm Quang Huy"
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Ứng dụng học máy phát hiện gian lận tài chính",
+        "venue": "Kỷ yếu Hội thảo CNTT",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "2",
+        "authors": [
+          "Lê Minh Đức"
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "Xây dựng hệ thống gợi ý cho sinh viên",
+        "venue": null,
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Bo2023",
+        "authors": [
+          "Bộ Giáo dục và Đào tạo"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Báo cáo chuyển đổi số giáo dục đại học",
+        "venue": null,
+        "doi": null,
+        "url": "https://moet.gov.vn/bao-cao-2023"
+      },
+      {
+        "ref_id": "VnExpress2024",
+        "authors": [
+          "VnExpress"
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "ai-trong-giao-duc-2024.html",
+        "venue": null,
+        "doi": null,
+        "url": "https://vnexpress.net/ai-trong-giao-duc-2024.html"
+      },
+      {
+        "ref_id": "Brown2020",
+        "authors": [
+          "Brown"
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Language Models are Few-Shot Learners",
+        "venue": null,
+        "doi": "10.48550/arXiv.2005.14165",
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "Nguyễn Văn Hùng (2023)",
+        "target_ref_ids": [
+          "Nguyen2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Văn Hùng",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tran Thi Mai, 2022)",
+        "target_ref_ids": [
+          "Tran2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tran Thi Mai",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "[1]",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "(Lê Minh Đức và cs., 2024)",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": "Lê Minh Đức",
+        "year_hint": "2024",
+        "number_hint": null
+      },
+      {
+        "marker": "(Brown et al., 2020)",
+        "target_ref_ids": [
+          "Brown2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "Brown",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Vũ Hoàng Nam, 2025)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "Vũ Hoàng Nam",
+        "year_hint": "2025",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "Bo2023",
+      "VnExpress2024"
+    ],
+    "false_positive_traps": [
+      "(năm 2023)",
+      "(xem thêm tại https://example.com)",
+      "Chiến lược Quốc gia (2021)"
+    ]
+  },
+  {
+    "essay_id": "08_real_vn_essay",
+    "filename": "08_real_vn_essay.pdf",
+    "source_type": "real",
+    "style_category": "Real Vietnamese APA Essay (single-column, single-newline wrapped entries)",
+    "expected_style": "APA",
+    "expected_has_references": true,
+    "trailing_noise_section": null,
+    "expected_references": [
+      {
+        "ref_id": "Đinh2023",
+        "authors": [
+          "Đinh Hồng Hải"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Nghiên cứu tôn giáo, tín ngưỡng và sự phát triển của Nhân học Tôn giáo ở Việt Nam",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "NguyễnVân2023",
+        "authors": [
+          "Nguyễn Thị Thanh Vân",
+          "Hoàng Văn Chung"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Một số vấn đề về công tác bảo tồn di tích tín ngưỡng ở Hà Nội hiện nay",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "NguyễnHoàng2023",
+        "authors": [
+          "Nguyễn Quốc Hoàng"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Hoạt động giáo dục của Giáo hội Phật giáo Việt Nam tỉnh Kiên Giang hiện nay: Kết quả đạt được và những vấn đề đạt ra",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "NguyễnDung2004",
+        "authors": [
+          "Nguyễn Nhựt Xuân Dung",
+          "Đào Thị Mỹ Tiên",
+          "Lưu Hữu Mãnh"
+        ],
+        "year": 2004,
+        "year_suffix": null,
+        "title": "Ảnh hưởng các mức độ đồng và kẽm lên năng suất heo con theo mẹ đến cai sữa",
+        "venue": "CTU Journal of Science",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "TrầnMinh2025",
+        "authors": [
+          "Trần Quang Minh"
+        ],
+        "year": 2025,
+        "year_suffix": null,
+        "title": "Mô hình ngôn ngữ lớn chuyên biệt cho phân tích ngữ nghĩa văn bản pháp luật Việt Nam",
+        "venue": "Tạp chí Khoa học Công nghệ và Trí tuệ nhân tạo Quốc gia",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Lê2019",
+        "authors": [
+          "Lê Thành Tâm"
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "Công giáo ở tỉnh Tây Ninh",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "TrầnNgọc2023",
+        "authors": [
+          "Trần Thị Thúy Ngọc"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Phật giáo dấn thân của Thiền sư Thích Nhất Hạnh",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Dương2023",
+        "authors": [
+          "Dương Thanh Mừng"
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Quá trình hình thành và hoạt động của Hội Thiên Thai thiền Giáo tông Liên hữu",
+        "venue": "Tạp chí Nghiên cứu Tôn Giáo",
+        "doi": null,
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(Đinh Hồng Hải, 2023)",
+        "target_ref_ids": [
+          "Đinh2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Đinh Hồng Hải",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Nguyễn Thị Thanh Vân & Hoàng Văn Chung, 2023)",
+        "target_ref_ids": [
+          "NguyễnVân2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Thị Thanh Vân",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Nguyễn Quốc Hoàng, 2023)",
+        "target_ref_ids": [
+          "NguyễnHoàng2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Quốc Hoàng",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "Nguyễn Nhựt Xuân Dung và cộng sự (2004)",
+        "target_ref_ids": [
+          "NguyễnDung2004"
+        ],
+        "is_ghost": false,
+        "author_hint": "Nguyễn Nhựt Xuân Dung",
+        "year_hint": "2004",
+        "number_hint": null
+      },
+      {
+        "marker": "(Trần Quang Minh, 2025)",
+        "target_ref_ids": [
+          "TrầnMinh2025"
+        ],
+        "is_ghost": false,
+        "author_hint": "Trần Quang Minh",
+        "year_hint": "2025",
+        "number_hint": null
+      },
+      {
+        "marker": "(Lê Thành Tâm, 2019)",
+        "target_ref_ids": [
+          "Lê2019"
+        ],
+        "is_ghost": false,
+        "author_hint": "Lê Thành Tâm",
+        "year_hint": "2019",
+        "number_hint": null
+      },
+      {
+        "marker": "Trần Thị Thúy Ngọc (2023)",
+        "target_ref_ids": [
+          "TrầnNgọc2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Trần Thị Thúy Ngọc",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Phạm Đức Anh, 2024)",
+        "target_ref_ids": [],
+        "is_ghost": true,
+        "author_hint": "Phạm Đức Anh",
+        "year_hint": "2024",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 1,
+    "expected_orphan_ref_ids": [
+      "Dương2023"
+    ],
+    "false_positive_traps": []
+  },
+  {
+    "essay_id": "09_real_arxiv_hybrid_messy",
+    "filename": "09_real_arxiv_hybrid_messy.pdf",
+    "source_type": "real",
+    "style_category": "Real arXiv Hybrid IEEE+APA+Markdown/Bullets (arxiv_2411.04143v1)",
+    "expected_style": "IEEE",
+    "expected_has_references": true,
+    "trailing_noise_section": null,
+    "expected_references": [
+      {
+        "ref_id": "1",
+        "authors": [
+          "Li, S.",
+          "Zhang, H.",
+          "Jia, Z.",
+          "Zhong, C.",
+          "Zhang, C.",
+          "Shan, Z.",
+          "Babar, M. A."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Understanding and addressing quality attributes of microservices architecture: A Systematic literature review",
+        "venue": "Information and software technology",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "2",
+        "authors": [
+          "Yarahmadi, H.",
+          "Hasheminejad, S. M. H."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Design pattern detection approaches: A systematic review of the literature",
+        "venue": "Artificial Intelligence Review",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "3",
+        "authors": [
+          "Deryabin, S.",
+          "Temkin, I.",
+          "Rzazade, U.",
+          "Kondratev, E."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Models and Methods of Designing Data-Centric Microservice Architectures of Digital Enterprises",
+        "venue": "Informatics",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "4",
+        "authors": [
+          "Cui, J.",
+          "Wan, Q.",
+          "Wang, W.",
+          "Hu, S.",
+          "Gan, Z.",
+          "Ning, Z."
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "Research on Alibaba company's Digital Human Resource management and Recruitment Information Platform: A systematic case study",
+        "venue": "International Journal of Global Economics and Management",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "5",
+        "authors": [
+          "Cormen, T. H.",
+          "Leiserson, C. E.",
+          "Rivest, R. L.",
+          "Stein, C."
+        ],
+        "year": 2009,
+        "year_suffix": null,
+        "title": "Introduction to algorithms",
+        "venue": "MIT Press",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "6",
+        "authors": [
+          "Evans, E."
+        ],
+        "year": 2004,
+        "year_suffix": null,
+        "title": "Domain-driven design: Tackling complexity in the heart of software",
+        "venue": "Addison-Wesley",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "7",
+        "authors": [
+          "Gamma, E.",
+          "Helm, R.",
+          "Johnson, R.",
+          "Vlissides, J."
+        ],
+        "year": 1994,
+        "year_suffix": null,
+        "title": "Design patterns: Elements of reusable object-oriented software",
+        "venue": "Addison-Wesley",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "8",
+        "authors": [
+          "Newman, S."
+        ],
+        "year": 2015,
+        "year_suffix": null,
+        "title": "Building microservices: Designing fine-grained systems",
+        "venue": "O'Reilly Media",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "9",
+        "authors": [
+          "Pahl, C.",
+          "G, K."
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "Microservices: A systematic mapping study",
+        "venue": "IEEE Access",
+        "doi": "10.1109/ACCESS.2019.2942792",
+        "url": null
+      },
+      {
+        "ref_id": "10",
+        "authors": [
+          "Fowler, M."
+        ],
+        "year": 2014,
+        "year_suffix": null,
+        "title": "Microservices: A definition of this new architectural term",
+        "venue": "MartinFowler.com",
+        "doi": null,
+        "url": "https://martinfowler.com/articles/microservices.html"
+      },
+      {
+        "ref_id": "11",
+        "authors": [
+          "Chen, L.",
+          "Zhang, J."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "Performance evaluation of microservices architectures: A systematic literature review",
+        "venue": "IEEE Access",
+        "doi": "10.1109/ACCESS.2018.2816890",
+        "url": null
+      },
+      {
+        "ref_id": "12",
+        "authors": [
+          "Dragoni, N.",
+          "Giallorenzi, S.",
+          "Litoiu, M."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "Microservices: A systematic mapping study",
+        "venue": "Journal of Systems and Software",
+        "doi": "10.1016/j.jss.2018.11.018",
+        "url": null
+      },
+      {
+        "ref_id": "13",
+        "authors": [
+          "Zhamak Dehghani"
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "How to Move Beyond a Monolith to a Distributed System",
+        "venue": "MartinFowler.com",
+        "doi": null,
+        "url": "https://martinfowler.com/articles/transformingToMicroservices.html"
+      },
+      {
+        "ref_id": "14",
+        "authors": [
+          "Richardson, C."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "Microservices patterns: With examples in Java",
+        "venue": "Manning Publications",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "15",
+        "authors": [
+          "Cui, J.",
+          "Liu, H.",
+          "Wan, Q."
+        ],
+        "year": 2024,
+        "year_suffix": null,
+        "title": "Measuring the Digital Assets, Brand Services and Service Quality Quantitative Analysis: Evidence from China",
+        "venue": "International Journal of Social Sciences and Public Administration",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "16",
+        "authors": [
+          "Hohpe, G.",
+          "Wolf, B."
+        ],
+        "year": 2012,
+        "year_suffix": null,
+        "title": "Enterprise integration patterns: Designing, building, and deploying messaging solutions",
+        "venue": "Addison-Wesley",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "17",
+        "authors": [
+          "Gorton, I.",
+          "Liu, H."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "A survey of microservices: A classification of microservice architectures",
+        "venue": "Journal of Computer Languages, Systems & Structures",
+        "doi": "10.1016/j.cl.2018.05.001",
+        "url": null
+      },
+      {
+        "ref_id": "18",
+        "authors": [
+          "Waseem, M.",
+          "Liang, P.",
+          "Shahin, M."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "A systematic mapping study on microservices architecture in devops",
+        "venue": "Journal of Systems and Software",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "19",
+        "authors": [
+          "Velepucha, V.",
+          "Flores, P."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "A survey on microservices architecture: Principles, patterns and migration challenges",
+        "venue": "IEEE Access",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "20",
+        "authors": [
+          "Blinowski, G.",
+          "Ojdowska, A.",
+          "Przybyłek, A."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Monolithic vs. microservice architecture: A performance and scalability evaluation",
+        "venue": "IEEE Access",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "21",
+        "authors": [
+          "Li, S.",
+          "Zhang, H.",
+          "Jia, Z.",
+          "Zhong, C.",
+          "Zhang, C.",
+          "Shan, Z.",
+          "Babar, M. A."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Understanding and addressing quality attributes of microservices architecture: A Systematic literature review",
+        "venue": "Information and software technology",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "22",
+        "authors": [
+          "Kazanavičius, J.",
+          "Mažeika, D.",
+          "Kalibatienė, D."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "An approach to migrate a monolith database into multi-model polyglot persistence based on microservice architecture: A case study for mainframe database",
+        "venue": "Applied Sciences",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "23",
+        "authors": [
+          "Gortney, M. E.",
+          "Harris, P. E.",
+          "Cerny, T.",
+          "Al Maruf, A.",
+          "Bures, M.",
+          "Taibi, D.",
+          "Tisnovsky, P."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Visualizing microservice architecture in the dynamic perspective: A systematic mapping study",
+        "venue": "IEEE Access",
+        "doi": null,
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "[1]",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "[2]",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 2
+      },
+      {
+        "marker": "[3]",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "[1-3]",
+        "target_ref_ids": [
+          "1"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 1
+      },
+      {
+        "marker": "[1-3]",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 2
+      },
+      {
+        "marker": "[1-3]",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "[4]",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "[3-6]",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "[3-6]",
+        "target_ref_ids": [
+          "4"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 4
+      },
+      {
+        "marker": "[3-6]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[3-6]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[5-6]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[5-6]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[7]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[5]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "8"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 8
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "9"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 9
+      },
+      {
+        "marker": "[2-3]",
+        "target_ref_ids": [
+          "2"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 2
+      },
+      {
+        "marker": "[2-3]",
+        "target_ref_ids": [
+          "3"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 3
+      },
+      {
+        "marker": "[6-7]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[6-7]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[7]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "5"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 5
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "6"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 6
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "7"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 7
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "8"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 8
+      },
+      {
+        "marker": "[5-9]",
+        "target_ref_ids": [
+          "9"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 9
+      },
+      {
+        "marker": "[8]",
+        "target_ref_ids": [
+          "8"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 8
+      },
+      {
+        "marker": "[8-11]",
+        "target_ref_ids": [
+          "8"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 8
+      },
+      {
+        "marker": "[8-11]",
+        "target_ref_ids": [
+          "9"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 9
+      },
+      {
+        "marker": "[8-11]",
+        "target_ref_ids": [
+          "10"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 10
+      },
+      {
+        "marker": "[8-11]",
+        "target_ref_ids": [
+          "11"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 11
+      },
+      {
+        "marker": "[9-10]",
+        "target_ref_ids": [
+          "9"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 9
+      },
+      {
+        "marker": "[9-10]",
+        "target_ref_ids": [
+          "10"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 10
+      },
+      {
+        "marker": "[10]",
+        "target_ref_ids": [
+          "10"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 10
+      },
+      {
+        "marker": "[9-13]",
+        "target_ref_ids": [
+          "9"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 9
+      },
+      {
+        "marker": "[9-13]",
+        "target_ref_ids": [
+          "10"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 10
+      },
+      {
+        "marker": "[9-13]",
+        "target_ref_ids": [
+          "11"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 11
+      },
+      {
+        "marker": "[9-13]",
+        "target_ref_ids": [
+          "12"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 12
+      },
+      {
+        "marker": "[9-13]",
+        "target_ref_ids": [
+          "13"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 13
+      },
+      {
+        "marker": "[13-15]",
+        "target_ref_ids": [
+          "13"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 13
+      },
+      {
+        "marker": "[13-15]",
+        "target_ref_ids": [
+          "14"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 14
+      },
+      {
+        "marker": "[13-15]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[15]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[13-17]",
+        "target_ref_ids": [
+          "13"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 13
+      },
+      {
+        "marker": "[13-17]",
+        "target_ref_ids": [
+          "14"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 14
+      },
+      {
+        "marker": "[13-17]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[13-17]",
+        "target_ref_ids": [
+          "16"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 16
+      },
+      {
+        "marker": "[13-17]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[15]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "16"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 16
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[17-19]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[17-19]",
+        "target_ref_ids": [
+          "18"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 18
+      },
+      {
+        "marker": "[17-19]",
+        "target_ref_ids": [
+          "19"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 19
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "15"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 15
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "16"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 16
+      },
+      {
+        "marker": "[15-17]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[16-18]",
+        "target_ref_ids": [
+          "16"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 16
+      },
+      {
+        "marker": "[16-18]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[16-18]",
+        "target_ref_ids": [
+          "18"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 18
+      },
+      {
+        "marker": "[19-20]",
+        "target_ref_ids": [
+          "19"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 19
+      },
+      {
+        "marker": "[19-20]",
+        "target_ref_ids": [
+          "20"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 20
+      },
+      {
+        "marker": "[16]",
+        "target_ref_ids": [
+          "16"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 16
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "17"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 17
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "18"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 18
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "19"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 19
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "20"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 20
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "21"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 21
+      },
+      {
+        "marker": "[17-22]",
+        "target_ref_ids": [
+          "22"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 22
+      },
+      {
+        "marker": "[20]",
+        "target_ref_ids": [
+          "20"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 20
+      },
+      {
+        "marker": "[18-21]",
+        "target_ref_ids": [
+          "18"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 18
+      },
+      {
+        "marker": "[18-21]",
+        "target_ref_ids": [
+          "19"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 19
+      },
+      {
+        "marker": "[18-21]",
+        "target_ref_ids": [
+          "20"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 20
+      },
+      {
+        "marker": "[18-21]",
+        "target_ref_ids": [
+          "21"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 21
+      },
+      {
+        "marker": "[20-22]",
+        "target_ref_ids": [
+          "20"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 20
+      },
+      {
+        "marker": "[20-22]",
+        "target_ref_ids": [
+          "21"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 21
+      },
+      {
+        "marker": "[20-22]",
+        "target_ref_ids": [
+          "22"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 22
+      },
+      {
+        "marker": "[21-22]",
+        "target_ref_ids": [
+          "21"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 21
+      },
+      {
+        "marker": "[21-22]",
+        "target_ref_ids": [
+          "22"
+        ],
+        "is_ghost": false,
+        "author_hint": null,
+        "year_hint": null,
+        "number_hint": 22
+      }
+    ],
+    "expected_ghost_count": 0,
+    "expected_orphan_ref_ids": [
+      "23"
+    ],
+    "false_positive_traps": []
+  },
+  {
+    "essay_id": "10_real_arxiv_aaai_2col",
+    "filename": "10_real_arxiv_aaai_2col.pdf",
+    "source_type": "real",
+    "style_category": "Real arXiv 2-Column AAAI Author-Year (arxiv_2407.08029v1, semicolon authors, LaTeX diacritics)",
+    "expected_style": "APA",
+    "expected_has_references": true,
+    "trailing_noise_section": null,
+    "expected_references": [
+      {
+        "ref_id": "Caselli2017",
+        "authors": [
+          "Caselli, T.",
+          "Vossen, P."
+        ],
+        "year": 2017,
+        "year_suffix": null,
+        "title": "The event storyline corpus: A new benchmark for causal and temporal relation extraction",
+        "venue": "Proceedings of the Events and Stories in the News Workshop",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Frohberg2021",
+        "authors": [
+          "Frohberg, J.",
+          "Binder, F."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Crass: A novel data set and benchmark to test counterfactual reasoning of large language models",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2112.11941",
+        "url": null
+      },
+      {
+        "ref_id": "Gao2023",
+        "authors": [
+          "Gao, J.",
+          "Ding, X.",
+          "Qin, B.",
+          "Liu, T."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Is ChatGPT a Good Causal Reasoner? A Comprehensive Evaluation",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2305.07375",
+        "url": null
+      },
+      {
+        "ref_id": "Gordon2012",
+        "authors": [
+          "Gordon, A.",
+          "Kozareva, Z.",
+          "Roemmele, M."
+        ],
+        "year": 2012,
+        "year_suffix": null,
+        "title": "SemEval-2012 task 7: Choice of plausible alternatives: An evaluation of commonsense causal reasoning",
+        "venue": "In * SEM 2012",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Jin2023",
+        "authors": [
+          "Jin, Z.",
+          "Liu, J.",
+          "Lyu, Z.",
+          "Poff, S.",
+          "Sachan, M.",
+          "Mihalcea, R.",
+          "Diab, M.",
+          "Schölkopf, B."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Can Large Language Models Infer Causation from Correlation?",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2306.05836",
+        "url": null
+      },
+      {
+        "ref_id": "Kaddour2023",
+        "authors": [
+          "Kaddour, J.",
+          "Harris, J.",
+          "Mozes, M.",
+          "Bradley, H.",
+          "Raileanu, R.",
+          "McHardy, R."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Challenges and applications of large language models",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2307.10169",
+        "url": null
+      },
+      {
+        "ref_id": "Karttunen2012",
+        "authors": [
+          "Karttunen, L."
+        ],
+        "year": 2012,
+        "year_suffix": null,
+        "title": "Simple and phrasal implicatives",
+        "venue": "In * SEM 2012",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Kıcıman2023",
+        "authors": [
+          "Kıcıman, E.",
+          "Ness, R.",
+          "Sharma, A.",
+          "Tan, C."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Causal reasoning and large language models: Opening a new frontier for causality",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2305.00050",
+        "url": null
+      },
+      {
+        "ref_id": "Lal2021",
+        "authors": [
+          "Lal, Y. K.",
+          "Chambers, N.",
+          "Mooney, R.",
+          "Balasubramanian, N."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Tellmewhy: A dataset for answering why-questions in narratives",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2106.06132",
+        "url": null
+      },
+      {
+        "ref_id": "Li2022",
+        "authors": [
+          "Li, J.",
+          "Yu, L.",
+          "Ettinger, A."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Counterfactual reasoning: Do Language Models need world knowledge for causal inference?",
+        "venue": "NeurIPS 2022 Workshop on Neuro Causal and Symbolic AI",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Li2021",
+        "authors": [
+          "Li, Z.",
+          "Ding, X.",
+          "Liu, T.",
+          "Hu, J. E.",
+          "Van Durme, B."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "Guided generation of cause and effect",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2107.09846",
+        "url": null
+      },
+      {
+        "ref_id": "Liu2023",
+        "authors": [
+          "Liu, X.",
+          "Yin, D.",
+          "Zhang, C.",
+          "Feng, Y.",
+          "Zhao, D."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "The Magic of IF: Investigating Causal Reasoning Abilities in Large Language Models of Code",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2305.19213",
+        "url": null
+      },
+      {
+        "ref_id": "Mariko2020",
+        "authors": [
+          "Mariko, D.",
+          "Akl, H. A.",
+          "Labidurie, E.",
+          "Durfort, S.",
+          "De Mazancourt, H.",
+          "El-Haj, M."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Financial document causality detection shared task (fincausal 2020)",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2012.02505",
+        "url": null
+      },
+      {
+        "ref_id": "Mooij2016",
+        "authors": [
+          "Mooij, J. M.",
+          "Peters, J.",
+          "Janzing, D.",
+          "Zscheischler, J.",
+          "Schölkopf, B."
+        ],
+        "year": 2016,
+        "year_suffix": null,
+        "title": "Distinguishing cause from effect using observational data: methods and benchmarks",
+        "venue": "The Journal of Machine Learning Research",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Pearl2018",
+        "authors": [
+          "Pearl, J.",
+          "Mackenzie, D."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "The book of why: the new science of cause and effect",
+        "venue": "Basic books",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Singh2021",
+        "authors": [
+          "Singh, S.",
+          "Wen, N.",
+          "Hou, Y.",
+          "Alipoormolabashi, P.",
+          "Wu, T.-L.",
+          "Ma, X.",
+          "Peng, N."
+        ],
+        "year": 2021,
+        "year_suffix": null,
+        "title": "COM2SENSE: A commonsense reasoning benchmark with complementary sentences",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2106.00969",
+        "url": null
+      },
+      {
+        "ref_id": "Srivastava2022",
+        "authors": [
+          "Srivastava, A.",
+          "Rastogi, A.",
+          "Rao, A."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Beyond the imitation game: Quantifying and extrapolating the capabilities of language models",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2206.04615",
+        "url": null
+      },
+      {
+        "ref_id": "Tu2023",
+        "authors": [
+          "Tu, R.",
+          "Ma, C.",
+          "Zhang, C."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Causal-discovery performance of chatgpt in the context of neuropathic pain diagnosis",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2301.13819",
+        "url": null
+      },
+      {
+        "ref_id": "Tu2019",
+        "authors": [
+          "Tu, R.",
+          "Zhang, K.",
+          "Bertilson, B.",
+          "Kjellstrom, H.",
+          "Zhang, C."
+        ],
+        "year": 2019,
+        "year_suffix": null,
+        "title": "Neuropathic pain diagnosis simulator for causal discovery algorithm evaluation",
+        "venue": "Advances in Neural Information Processing Systems",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Valmeekam2023",
+        "authors": [
+          "Valmeekam, K.",
+          "Marquez, M.",
+          "Olmo, A.",
+          "Sreedharan, S.",
+          "Kambhampati, S."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "PlanBench: An Extensible Benchmark for Evaluating Large Language Models on Planning and Reasoning about Change",
+        "venue": "Thirty-seventh Conference on Neural Information Processing Systems",
+        "doi": null,
+        "url": null
+      },
+      {
+        "ref_id": "Valmeekam2022",
+        "authors": [
+          "Valmeekam, K.",
+          "Olmo, A.",
+          "Sreedharan, S.",
+          "Kambhampati, S."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Large Language Models Still Can't Plan (A Benchmark for LLMs on Planning and Reasoning about Change)",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2206.10498",
+        "url": null
+      },
+      {
+        "ref_id": "Wang2018",
+        "authors": [
+          "Wang, A.",
+          "Singh, A.",
+          "Michael, J.",
+          "Hill, F.",
+          "Levy, O.",
+          "Bowman, S. R."
+        ],
+        "year": 2018,
+        "year_suffix": null,
+        "title": "GLUE: A multi-task benchmark and analysis platform for natural language understanding",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.1804.07461",
+        "url": null
+      },
+      {
+        "ref_id": "Wang2022",
+        "authors": [
+          "Wang, Y.",
+          "Mishra, S.",
+          "Alipoormolabashi, P."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Super-naturalinstructions: Generalization via declarative instructions on 1600+ nlp tasks",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2204.07705",
+        "url": null
+      },
+      {
+        "ref_id": "Yang2022",
+        "authors": [
+          "Yang, L.",
+          "Wang, Z.",
+          "Wu, Y.",
+          "Yang, J.",
+          "Zhang, Y."
+        ],
+        "year": 2022,
+        "year_suffix": null,
+        "title": "Towards fine-grained causal reasoning and qa",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2204.07408",
+        "url": null
+      },
+      {
+        "ref_id": "Zečević2023",
+        "authors": [
+          "Zečević, M.",
+          "Willig, M.",
+          "Dhami, D. S.",
+          "Kersting, K."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Causal parrots: Large language models may talk causality but are not causal",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2308.13067",
+        "url": null
+      },
+      {
+        "ref_id": "Zhang2023",
+        "authors": [
+          "Zhang, C.",
+          "Bauer, S.",
+          "Bennett, P.",
+          "Gao, J.",
+          "Gong, W."
+        ],
+        "year": 2023,
+        "year_suffix": null,
+        "title": "Understanding causality with large language models: Feasibility and opportunities",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2304.05524",
+        "url": null
+      },
+      {
+        "ref_id": "Zhang2020_H",
+        "authors": [
+          "Zhang, H.",
+          "Zhao, X.",
+          "Song, Y."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "WinoWhy: A deep diagnosis of essential commonsense knowledge for answering Winograd schema challenge",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2005.05763",
+        "url": null
+      },
+      {
+        "ref_id": "Zhang2020_L",
+        "authors": [
+          "Zhang, L.",
+          "Lyu, Q.",
+          "Callison-Burch, C."
+        ],
+        "year": 2020,
+        "year_suffix": null,
+        "title": "Reasoning about goals, steps, and temporal ordering with WikiHow",
+        "venue": "arXiv preprint",
+        "doi": "10.48550/arXiv.2009.07690",
+        "url": null
+      }
+    ],
+    "expected_intext": [
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023; Zhang et al. 2023;\nGao et al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023; Zhang et al. 2023;\nGao et al. 2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023; Zhang et al. 2023;\nGao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Pearl and Mackenzie 2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang\net al. 2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Pearl and Mackenzie 2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao\net\nal.\n2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Caselli and Vossen 2017; Gao et al.\n2023)",
+        "target_ref_ids": [
+          "Caselli2017"
+        ],
+        "is_ghost": false,
+        "author_hint": "Caselli",
+        "year_hint": "2017",
+        "number_hint": null
+      },
+      {
+        "marker": "(Caselli and Vossen 2017; Gao et al.\n2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Kıcıman et al.\n2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gordon, Kozareva, and Roemmele 2012)",
+        "target_ref_ids": [
+          "Gordon2012"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gordon",
+        "year_hint": "2012",
+        "number_hint": null
+      },
+      {
+        "marker": "(Frohberg\nand Binder 2021)",
+        "target_ref_ids": [
+          "Frohberg2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Frohberg",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al.\n2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao\net al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Li, Yu, and Et-\ntinger 2022)",
+        "target_ref_ids": [
+          "Li2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Li",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Singh et al. 2021)",
+        "target_ref_ids": [
+          "Singh2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Singh",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang, Zhao, and Song 2020)",
+        "target_ref_ids": [
+          "Zhang2020_H"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Lal et al. 2021)",
+        "target_ref_ids": [
+          "Lal2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Lal",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu\net al. 2019; Tu, Ma, and Zhang 2023)",
+        "target_ref_ids": [
+          "Tu2019"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2019",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu\net al. 2019; Tu, Ma, and Zhang 2023)",
+        "target_ref_ids": [
+          "Tu2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang, Lyu, and Callison-Burch 2020)",
+        "target_ref_ids": [
+          "Li2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivas-\ntava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Liu et al. 2023)",
+        "target_ref_ids": [
+          "Li2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Liu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang et al. 2023;\nPearl and Mackenzie 2018)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang et al. 2023;\nPearl and Mackenzie 2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al.\n2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Liu et al. 2023)",
+        "target_ref_ids": [
+          "Li2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Liu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Mariko et al. 2020)",
+        "target_ref_ids": [
+          "Mariko2020"
+        ],
+        "is_ghost": false,
+        "author_hint": "Mariko",
+        "year_hint": "2020",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Yang et al. 2022)",
+        "target_ref_ids": [
+          "Yang2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Yang",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c\net al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Jin et al. 2023)",
+        "target_ref_ids": [
+          "Jin2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Jin",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu, Ma, and Zhang 2023)",
+        "target_ref_ids": [
+          "Tu2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Kıcıman et al. 2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Wang et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Wang2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Wang",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Wang et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Li et al. 2021)",
+        "target_ref_ids": [
+          "Li2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Li",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "(Liu et al. 2023)",
+        "target_ref_ids": [
+          "Li2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Liu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Kıcıman et al. 2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Mooij et al. 2016)",
+        "target_ref_ids": [
+          "Mooij2016"
+        ],
+        "is_ghost": false,
+        "author_hint": "Mooij",
+        "year_hint": "2016",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu et al. 2019; Tu, Ma, and Zhang 2023; Kıcıman\net al. 2023)",
+        "target_ref_ids": [
+          "Tu2019"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2019",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu et al. 2019; Tu, Ma, and Zhang 2023; Kıcıman\net al. 2023)",
+        "target_ref_ids": [
+          "Tu2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Tu et al. 2019; Tu, Ma, and Zhang 2023; Kıcıman\net al. 2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Valmeekam et al. 2023)",
+        "target_ref_ids": [
+          "Valmeekam2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Valmeekam",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zeˇcevi´c et al. 2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zeˇcevi´c",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Karttunen 2012; Srivastava\net al. 2022)",
+        "target_ref_ids": [
+          "Karttunen2012"
+        ],
+        "is_ghost": false,
+        "author_hint": "Karttunen",
+        "year_hint": "2012",
+        "number_hint": null
+      },
+      {
+        "marker": "(Karttunen 2012; Srivastava\net al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Yang\n\net al. 2022)",
+        "target_ref_ids": [
+          "Yang2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Yang",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang\net al. 2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Pearl and Macken-\nzie 2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Wang et al. 2018)",
+        "target_ref_ids": [
+          "Wang2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Wang",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Zhang et al. 2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Pearl and Mackenzie 2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "(Kaddour et al. 2023)",
+        "target_ref_ids": [
+          "Kaddour2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kaddour",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao\net al. 2023; Gordon, Kozareva, and Roemmele 2012; Srivas-\ntava et al. 2022)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao\net al. 2023; Gordon, Kozareva, and Roemmele 2012; Srivas-\ntava et al. 2022)",
+        "target_ref_ids": [
+          "Gordon2012"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gordon",
+        "year_hint": "2012",
+        "number_hint": null
+      },
+      {
+        "marker": "(Gao\net al. 2023; Gordon, Kozareva, and Roemmele 2012; Srivas-\ntava et al. 2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Sri-\nvastava et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Sri-\nvastava et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al. 2022; Gao et al. 2023)",
+        "target_ref_ids": [
+          "Gao2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Gao",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "(Srivastava et al.\n2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "(Valmeekam\net al. 2022)",
+        "target_ref_ids": [
+          "Valmeekam2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Valmeekam",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "Zhang et al. (2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "aligns with the hierarchy from Zhang et al. (2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "with review papers such as Zeˇcevi´c et al. (2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zečević",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "Srivastava et al. (2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "ce (e.g., cause-effects pairs in Wang et al. (2022)",
+        "target_ref_ids": [
+          "Wang2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Wang",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "causal reasoning (e.g., in Tu, Ma, and Zhang (2023)",
+        "target_ref_ids": [
+          "Tu2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Tu",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "Recall that the hierarchy from Zhang et al. (2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "Meanwhile, Pearl and Mackenzie (2018)",
+        "target_ref_ids": [
+          "Pearl2018"
+        ],
+        "is_ghost": false,
+        "author_hint": "Pearl",
+        "year_hint": "2018",
+        "number_hint": null
+      },
+      {
+        "marker": "ples from com2sense (taken from Singh et al. (2021)",
+        "target_ref_ids": [
+          "Singh2021"
+        ],
+        "is_ghost": false,
+        "author_hint": "Singh",
+        "year_hint": "2021",
+        "number_hint": null
+      },
+      {
+        "marker": "Srivastava et al. (2022)",
+        "target_ref_ids": [
+          "Srivastava2022"
+        ],
+        "is_ghost": false,
+        "author_hint": "Srivastava",
+        "year_hint": "2022",
+        "number_hint": null
+      },
+      {
+        "marker": "cause-effect pairs dataset of Kıcıman et al. (2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "he causal discovery task of Zeˇcevi´c et al. (2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zečević",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "s ; 2) as further outlined in Kıcıman et al. (2023)",
+        "target_ref_ids": [
+          "Kıcıman2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Kıcıman",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "ype 2 and Type 3 ques- tions in Zhang et al. (2023)",
+        "target_ref_ids": [
+          "Zhang2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zhang",
+        "year_hint": "2023",
+        "number_hint": null
+      },
+      {
+        "marker": "natural word chain tasks of Zeˇcevi´c et al. (2023)",
+        "target_ref_ids": [
+          "Zečević2023"
+        ],
+        "is_ghost": false,
+        "author_hint": "Zečević",
+        "year_hint": "2023",
+        "number_hint": null
+      }
+    ],
+    "expected_ghost_count": 0,
+    "expected_orphan_ref_ids": [],
+    "false_positive_traps": [
+      "(39 arXiv:2407.08029v1 [cs.LG] 10 Jul 2024 in total)"
+    ]
+  }
+]

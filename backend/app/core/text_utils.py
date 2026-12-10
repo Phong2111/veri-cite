@@ -22,7 +22,11 @@ _SPECIAL_CHAR_MAP = {
     "Æ": "AE",
     "œ": "oe",
     "Œ": "OE",
+    "ı": "i",
+    "İ": "I",
 }
+
+_SPACING_DIACRITICS = frozenset({"\u02c7", "\u00b4", "\u00a8", "\u02dc", "\u02c6"})
 
 # Distinct Vietnamese characters outside plain ASCII / common Western diacritics
 _VI_SPECIFIC_RE = re.compile(
@@ -55,7 +59,10 @@ def fold_diacritics(text: str) -> str:
         if ch in s:
             s = s.replace(ch, rep)
     decomposed = unicodedata.normalize("NFD", s)
-    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
+    return "".join(
+        c for c in decomposed
+        if unicodedata.category(c) != "Mn" and c not in _SPACING_DIACRITICS
+    )
 
 
 def has_vietnamese_diacritics(text: str) -> bool:
