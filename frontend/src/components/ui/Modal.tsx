@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface ModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = 'md',
 }) => {
+  const { t } = useLanguage();
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -71,7 +73,7 @@ export const Modal: React.FC<ModalProps> = ({
             onClick={onClose}
             className="p-1.5 rounded-md transition-colors ml-4 flex-shrink-0"
             style={{ color: 'var(--text-muted)' }}
-            aria-label="Close dialog"
+            aria-label={t('common.close')}
             onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
             onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
           >

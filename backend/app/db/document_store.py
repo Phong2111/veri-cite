@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
     similarity_threshold REAL DEFAULT NULL,
     notify_on_complete   INTEGER DEFAULT NULL,
     email_notification   INTEGER DEFAULT NULL,
+    language             TEXT DEFAULT 'vi',
     updated_at           TEXT NOT NULL DEFAULT (datetime('now'))
 );
 """
@@ -301,6 +302,10 @@ class DocumentStore:
                 pass
             try:
                 conn.execute("ALTER TABLE users ADD COLUMN last_login TEXT DEFAULT NULL;")
+            except sqlite3.OperationalError:
+                pass
+            try:
+                conn.execute("ALTER TABLE user_settings ADD COLUMN language TEXT DEFAULT 'vi';")
             except sqlite3.OperationalError:
                 pass
 
@@ -1443,12 +1448,15 @@ class DocumentStore:
             if (row and row["email_notification"] is not None)
             else True
         )
+        raw_lang = row["language"] if (row and "language" in row.keys() and row["language"]) else "vi"
+        lang = raw_lang if raw_lang in ("vi", "en") else "vi"
 
         return {
             "citationStyle": custom_style if custom_style in ("APA", "IEEE", "UNKNOWN") else default_style,
             "similarityThreshold": float(custom_thr) if custom_thr is not None else default_threshold,
             "notifyOnComplete": custom_notify,
             "emailNotification": custom_email,
+            "language": lang,
             "isCustomCitationStyle": custom_style is not None,
             "isCustomSimilarityThreshold": custom_thr is not None,
             "systemDefaults": {
@@ -1494,6 +1502,11 @@ class DocumentStore:
                 similarity_threshold = existing["similarity_threshold"] if existing else None
                 notify_on_complete = existing["notify_on_complete"] if existing else None
                 email_notification = existing["email_notification"] if existing else None
+                language = (
+                    existing["language"]
+                    if (existing and "language" in existing.keys() and existing["language"] in ("vi", "en"))
+                    else "vi"
+                )
 
                 if "citationStyle" in updates:
                     val = updates["citationStyle"]
@@ -1509,17 +1522,22 @@ class DocumentStore:
                     notify_on_complete = 1 if updates["notifyOnComplete"] else 0
                 if "emailNotification" in updates and updates["emailNotification"] is not None:
                     email_notification = 1 if updates["emailNotification"] else 0
+                if "language" in updates and updates["language"] is not None:
+                    lang_norm = str(updates["language"]).strip().lower()
+                    if lang_norm in ("vi", "en"):
+                        language = lang_norm
 
                 conn.execute(
                     """
                     INSERT INTO user_settings
-                        (user_id, citation_style, similarity_threshold, notify_on_complete, email_notification, updated_at)
-                    VALUES (?, ?, ?, ?, ?, datetime('now'))
+                        (user_id, citation_style, similarity_threshold, notify_on_complete, email_notification, language, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
                     ON CONFLICT(user_id) DO UPDATE SET
                         citation_style = excluded.citation_style,
                         similarity_threshold = excluded.similarity_threshold,
                         notify_on_complete = excluded.notify_on_complete,
                         email_notification = excluded.email_notification,
+                        language = excluded.language,
                         updated_at = datetime('now')
                     """,
                     (
@@ -1528,6 +1546,7 @@ class DocumentStore:
                         similarity_threshold,
                         notify_on_complete,
                         email_notification,
+                        language,
                     ),
                 )
                 conn.commit()

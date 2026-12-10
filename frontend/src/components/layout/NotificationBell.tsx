@@ -3,19 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle2, AlertCircle, CheckCheck, FileText } from 'lucide-react';
 import { api } from '../../services/api';
 import { NotificationItem } from '../../types';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface NotificationBellProps {
   placement?: 'sidebar' | 'topbar';
-}
-
-function formatRelativeTime(iso: string): string {
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return '';
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Just now';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 'sidebar' }) => {
@@ -25,6 +16,17 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
   const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
+
+  const formatRelativeTime = (iso: string): string => {
+    const ts = Date.parse(iso);
+    if (Number.isNaN(ts)) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return t('common.justNow');
+    if (diffSec < 3600) return t('common.minutesAgo', { n: Math.floor(diffSec / 60) });
+    if (diffSec < 86400) return t('common.hoursAgo', { n: Math.floor(diffSec / 3600) });
+    return new Date(ts).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric' });
+  };
 
   const fetchNotifications = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
@@ -116,8 +118,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
           color: open ? 'var(--text-primary)' : 'var(--text-muted)',
           background: open ? 'rgba(128,128,128,0.1)' : 'transparent',
         }}
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-        title="Notifications"
+        aria-label={t('notif.title')}
+        title={t('notif.title')}
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
@@ -148,7 +150,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
           >
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Notifications
+                {t('notif.title')}
               </span>
               {unreadCount > 0 && (
                 <span
@@ -158,7 +160,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
                     color: 'var(--status-hallucinated)',
                   }}
                 >
-                  {unreadCount} new
+                  {t('notif.newCount', { n: unreadCount })}
                 </span>
               )}
             </div>
@@ -170,7 +172,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
                 style={{ color: 'var(--text-secondary)' }}
               >
                 <CheckCheck className="w-3 h-3" />
-                Mark all read
+                {t('notif.markAllRead')}
               </button>
             )}
           </div>
@@ -179,16 +181,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ placement = 
           <div className="max-h-80 overflow-y-auto divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
             {loading ? (
               <div className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                Loading notifications…
+                {t('notif.loading')}
               </div>
             ) : items.length === 0 ? (
               <div className="p-6 text-center space-y-1">
                 <Bell className="w-5 h-5 mx-auto opacity-30" style={{ color: 'var(--text-muted)' }} />
                 <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  You&apos;re all caught up
+                  {t('notif.emptyTitle')}
                 </p>
                 <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
-                  Completed essay analyses will appear here.
+                  {t('notif.emptyDesc')}
                 </p>
               </div>
             ) : (

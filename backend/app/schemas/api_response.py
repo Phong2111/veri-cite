@@ -116,6 +116,7 @@ class SettingsResponse(BaseModel):
     similarityThreshold: float = 0.45
     notifyOnComplete: bool = True
     emailNotification: bool = False
+    language: str = "vi"
     # Read-only server policy & default metadata for honest UI rendering
     isCustomCitationStyle: bool = False
     isCustomSimilarityThreshold: bool = False

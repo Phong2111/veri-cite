@@ -25,6 +25,7 @@ import {
 } from 'recharts';
 import { adminApi } from '../../services/adminApi';
 import { PipelineStatus, SystemStats } from '../../types/admin';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 // ─── KPI Card ──────────────────────────────────────────────────────────────────
 const KpiCard: React.FC<{
@@ -86,10 +87,11 @@ const StatusDot: React.FC<{ status: 'healthy' | 'degraded' | 'offline' }> = ({ s
 };
 
 // ─── Custom Tooltip ────────────────────────────────────────────────────────────
-const CustomTooltip: React.FC<{ active?: boolean; payload?: { value: number; name: string }[]; label?: string }> = ({
+const CustomTooltip: React.FC<{ active?: boolean; payload?: { value: number; name: string }[]; label?: string; unitFn: (n: number) => string }> = ({
   active,
   payload,
   label,
+  unitFn,
 }) => {
   if (!active || !payload?.length) return null;
   return (
@@ -104,7 +106,7 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: { value: number; nam
       <p style={{ color: 'var(--text-muted)' }}>{label}</p>
       {payload.map((p, i) => (
         <p key={i} className="font-medium">
-          {p.value} uploads
+          {unitFn(p.value)}
         </p>
       ))}
     </div>
@@ -114,6 +116,7 @@ const CustomTooltip: React.FC<{ active?: boolean; payload?: { value: number; nam
 // ─── Main Component ────────────────────────────────────────────────────────────
 export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData<{
     stats: SystemStats;
     pipeline: PipelineStatus | null;
@@ -133,10 +136,10 @@ export const AdminDashboard: React.FC = () => {
 
   const pieData = stats
     ? [
-        { name: 'Verified', value: stats.citationBreakdown.verified, color: 'var(--status-verified)' },
-        { name: 'Suspicious', value: stats.citationBreakdown.suspicious, color: 'var(--status-suspicious)' },
-        { name: 'Hallucinated', value: stats.citationBreakdown.hallucinated, color: 'var(--status-hallucinated)' },
-        { name: 'Unverifiable', value: stats.citationBreakdown.unverifiable, color: 'var(--status-unverifiable)' },
+        { name: t('status.VERIFIED'), value: stats.citationBreakdown.verified, color: 'var(--status-verified)' },
+        { name: t('status.SUSPICIOUS'), value: stats.citationBreakdown.suspicious, color: 'var(--status-suspicious)' },
+        { name: t('status.HALLUCINATED'), value: stats.citationBreakdown.hallucinated, color: 'var(--status-hallucinated)' },
+        { name: t('status.UNVERIFIABLE'), value: stats.citationBreakdown.unverifiable, color: 'var(--status-unverifiable)' },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -153,10 +156,10 @@ export const AdminDashboard: React.FC = () => {
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--admin-accent-muted)' }}>
-            System Overview
+            {t('admin.dash.eyebrow')}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Admin Dashboard
+            {t('admin.dash.title')}
           </h1>
         </div>
         <RefreshControl
@@ -193,28 +196,28 @@ export const AdminDashboard: React.FC = () => {
           {/* ── KPI Row ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard
-              label="Total Users"
+              label={t('admin.dash.totalUsers')}
               value={stats.totalUsers}
               icon={<Users className="w-3.5 h-3.5" />}
-              trend="Across all roles"
+              trend={t('admin.dash.acrossRoles')}
             />
             <KpiCard
-              label="Total Documents"
+              label={t('admin.dash.totalDocs')}
               value={stats.totalDocuments}
               icon={<FileText className="w-3.5 h-3.5" />}
-              trend="All time"
+              trend={t('admin.dash.allTime')}
             />
             <KpiCard
-              label="Citations Analyzed"
+              label={t('admin.dash.citationsAnalyzed')}
               value={stats.totalCitations}
               icon={<BookOpen className="w-3.5 h-3.5" />}
-              trend="Processed by AI"
+              trend={t('admin.dash.processedByAi')}
             />
             <KpiCard
-              label="Avg Integrity Score"
+              label={t('admin.dash.avgIntegrity')}
               value={`${stats.avgIntegrityScore.toFixed(1)}`}
               icon={<TrendingUp className="w-3.5 h-3.5" />}
-              trend="System-wide average"
+              trend={t('admin.dash.systemWideAvg')}
               accent
             />
           </div>
@@ -227,7 +230,7 @@ export const AdminDashboard: React.FC = () => {
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)' }}
             >
               <p className="text-sm font-medium mb-4" style={{ color: 'var(--text-primary)' }}>
-                Citation Quality Breakdown
+                {t('admin.dash.citationBreakdown')}
               </p>
               <div className="flex items-center gap-6">
                 <ResponsiveContainer width={160} height={160}>
@@ -273,7 +276,7 @@ export const AdminDashboard: React.FC = () => {
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)' }}
             >
               <p className="text-sm font-medium mb-4" style={{ color: 'var(--text-primary)' }}>
-                Upload Activity — Last 7 Days
+                {t('admin.dash.uploadActivity')}
               </p>
               <ResponsiveContainer width="100%" height={160}>
                 <AreaChart data={stats.uploadTrend} margin={{ top: 0, right: 0, bottom: 0, left: -20 }}>
@@ -296,7 +299,7 @@ export const AdminDashboard: React.FC = () => {
                     tickLine={false}
                     allowDecimals={false}
                   />
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<CustomTooltip unitFn={(n) => t('admin.dash.uploadsCount', { n })} />} />
                   <Area
                     type="monotone"
                     dataKey="count"
@@ -320,14 +323,14 @@ export const AdminDashboard: React.FC = () => {
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                  System Status
+                  {t('admin.dash.systemStatus')}
                 </p>
                 <button
                   onClick={() => navigate('/admin/pipeline')}
                   className="text-2xs font-medium transition-colors"
                   style={{ color: 'var(--admin-accent-text)' }}
                 >
-                  View pipeline →
+                  {t('admin.dash.viewPipeline')}
                 </button>
               </div>
               <div className="space-y-2">
@@ -338,7 +341,7 @@ export const AdminDashboard: React.FC = () => {
                       {module.displayName}
                     </span>
                     <span
-                      className="text-2xs font-medium capitalize"
+                      className="text-2xs font-medium"
                       style={{
                         color:
                           module.status === 'healthy'
@@ -348,13 +351,17 @@ export const AdminDashboard: React.FC = () => {
                               : 'var(--status-hallucinated)',
                       }}
                     >
-                      {module.status}
+                      {module.status === 'healthy'
+                        ? t('health.healthy')
+                        : module.status === 'degraded'
+                          ? t('health.degraded')
+                          : t('health.offline')}
                     </span>
                   </div>
                 ))}
                 {!pipeline && (
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Pipeline status unavailable
+                    {t('admin.dash.pipelineUnavailable')}
                   </p>
                 )}
                 <div
@@ -363,9 +370,7 @@ export const AdminDashboard: React.FC = () => {
                 >
                   <Activity className="w-3.5 h-3.5" style={{ color: 'var(--admin-accent)' }} />
                   <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    {pipeline
-                      ? `${pipeline.activeJobs} active job${pipeline.activeJobs === 1 ? '' : 's'} running`
-                      : '—'}
+                    {pipeline ? t('admin.dash.activeJobs', { n: pipeline.activeJobs }) : '—'}
                   </span>
                 </div>
               </div>
@@ -378,14 +383,14 @@ export const AdminDashboard: React.FC = () => {
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Recent Issues
+                  {t('admin.dash.recentIssues')}
                 </p>
                 <button
                   onClick={() => navigate('/admin/documents')}
                   className="text-2xs font-medium transition-colors"
                   style={{ color: 'var(--admin-accent-text)' }}
                 >
-                  View all →
+                  {t('common.viewAll')} →
                 </button>
               </div>
               <div className="space-y-2">
@@ -403,7 +408,7 @@ export const AdminDashboard: React.FC = () => {
                         {doc.filename}
                       </p>
                       <p className="text-2xs" style={{ color: 'var(--text-muted)' }}>
-                        {doc.owner?.name ?? 'Orphan'} · {doc.totalCitations} citations
+                        {doc.owner?.name ?? t('common.orphan')} · {t('docs.citationsCount', { n: doc.totalCitations })}
                       </p>
                     </div>
                     <span
@@ -416,7 +421,7 @@ export const AdminDashboard: React.FC = () => {
                 ))}
                 {stats.recentIssues.length === 0 && (
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    No issues found 🎉
+                    {t('admin.dash.noIssues')}
                   </p>
                 )}
               </div>

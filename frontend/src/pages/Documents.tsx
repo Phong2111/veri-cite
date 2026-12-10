@@ -20,12 +20,11 @@ import { AnalysisProgressModal } from '../components/analysis/AnalysisProgressMo
 import { IntegrityRing } from '../components/analysis/IntegrityRing';
 import { api } from '../services/api';
 import { DocumentItem, DocumentStatus, AnalysisStepId } from '../types';
+import { useLanguage } from '../contexts/LanguageContext';
+import { docStatusLabel } from '../i18n';
 
 const getIntegrityColor = (score: number) =>
   score >= 80 ? 'var(--status-verified)' : score >= 65 ? 'var(--status-suspicious)' : 'var(--status-hallucinated)';
-
-const getIntegrityLabel = (score: number) =>
-  score >= 80 ? 'High integrity' : score >= 65 ? 'Moderate risk' : 'Critical';
 
 type ViewMode = 'grid' | 'list';
 
@@ -41,6 +40,10 @@ export const Documents: React.FC = () => {
   const [activeFileName, setActiveFileName] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
+
+  const getIntegrityLabel = (score: number) =>
+    score >= 80 ? t('docs.integrity.high') : score >= 65 ? t('docs.integrity.moderate') : t('docs.integrity.critical');
 
   useEffect(() => { api.getDocuments().then(setDocuments).catch(() => {}); }, []);
 
@@ -72,15 +75,15 @@ export const Documents: React.FC = () => {
     } catch (err) {
       console.error(err);
       setIsAnalyzing(false);
-      setUploadError(err instanceof Error && err.message ? err.message : 'Analysis failed. Please try again.');
+      setUploadError(err instanceof Error && err.message ? err.message : t('dash.analysisFailed'));
     }
   };
 
   const filterTabs = [
-    { key: 'ALL', label: 'All', count: counts.all },
-    { key: 'COMPLETED', label: 'Completed', count: counts.completed },
-    { key: 'PROCESSING', label: 'Processing', count: counts.processing },
-    { key: 'FAILED', label: 'Failed', count: counts.failed },
+    { key: 'ALL', label: t('common.all'), count: counts.all },
+    { key: 'COMPLETED', label: t('docStatus.COMPLETED'), count: counts.completed },
+    { key: 'PROCESSING', label: t('docStatus.PROCESSING'), count: counts.processing },
+    { key: 'FAILED', label: t('docStatus.FAILED'), count: counts.failed },
   ];
 
   return (
@@ -89,10 +92,10 @@ export const Documents: React.FC = () => {
       <div className="page-header flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Documents
+            {t('docs.title')}
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-            Manage essays and review citation verification status.
+            {t('docs.subtitle')}
           </p>
         </div>
         <Button
@@ -101,7 +104,7 @@ export const Documents: React.FC = () => {
           leftIcon={<Plus className="w-3.5 h-3.5" />}
           size="sm"
         >
-          Upload essay
+          {t('docs.uploadBtn')}
         </Button>
       </div>
 
@@ -120,7 +123,7 @@ export const Documents: React.FC = () => {
             onClick={() => setUploadError(null)}
             className="underline text-2xs"
           >
-            Dismiss
+            {t('common.dismiss')}
           </button>
         </div>
       )}
@@ -156,7 +159,7 @@ export const Documents: React.FC = () => {
             <Input
               id="documents-search"
               type="text"
-              placeholder="Search..."
+              placeholder={t('docs.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               leftIcon={<Search className="w-3.5 h-3.5" />}
@@ -170,7 +173,7 @@ export const Documents: React.FC = () => {
             <button
               id="view-grid-btn"
               onClick={() => setViewMode('grid')}
-              title="Grid view"
+              title={t('docs.gridView')}
               className="p-1.5 rounded-md transition-colors"
               style={{
                 background: viewMode === 'grid' ? 'rgba(255,255,255,0.08)' : 'transparent',
@@ -182,7 +185,7 @@ export const Documents: React.FC = () => {
             <button
               id="view-list-btn"
               onClick={() => setViewMode('list')}
-              title="List view"
+              title={t('docs.listView')}
               className="p-1.5 rounded-md transition-colors"
               style={{
                 background: viewMode === 'list' ? 'rgba(255,255,255,0.08)' : 'transparent',
@@ -199,9 +202,9 @@ export const Documents: React.FC = () => {
       {filteredDocs.length === 0 ? (
         <EmptyState
           icon={<FileText className="w-7 h-7" />}
-          title="No documents found"
-          description="Upload a student essay in PDF format to start checking for hallucinated citations."
-          actionLabel="Upload essay"
+          title={t('docs.emptyTitle')}
+          description={t('docs.emptyDesc')}
+          actionLabel={t('docs.uploadBtn')}
           onAction={() => setIsUploadModalOpen(true)}
         />
       ) : viewMode === 'grid' ? (
@@ -231,15 +234,15 @@ export const Documents: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <span className="badge badge-verified flex-shrink-0">Completed</span>
+                  <span className="badge badge-verified flex-shrink-0">{docStatusLabel(lang, doc.status)}</span>
                 </div>
 
                 {/* Metrics */}
                 <div className="grid grid-cols-3 gap-1.5 text-center">
                   {[
-                    { icon: <CheckCircle2 className="w-3 h-3" />, label: 'Verified', value: doc.verified, color: 'var(--status-verified)' },
-                    { icon: <AlertTriangle className="w-3 h-3" />, label: 'Suspicious', value: doc.suspicious, color: 'var(--status-suspicious)' },
-                    { icon: <XCircle className="w-3 h-3" />, label: 'Hallucinated', value: doc.hallucinated, color: 'var(--status-hallucinated)' },
+                    { icon: <CheckCircle2 className="w-3 h-3" />, label: t('status.VERIFIED'), value: doc.verified, color: 'var(--status-verified)' },
+                    { icon: <AlertTriangle className="w-3 h-3" />, label: t('status.SUSPICIOUS'), value: doc.suspicious, color: 'var(--status-suspicious)' },
+                    { icon: <XCircle className="w-3 h-3" />, label: t('status.HALLUCINATED'), value: doc.hallucinated, color: 'var(--status-hallucinated)' },
                   ].map((m) => (
                     <div
                       key={m.label}
@@ -262,7 +265,7 @@ export const Documents: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <IntegrityRing score={doc.integrityScore} size={44} strokeWidth={4} />
                     <div>
-                      <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>Integrity</p>
+                      <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>{t('docs.integrityLabel')}</p>
                       <p className="text-xs font-semibold" style={{ color: getIntegrityColor(doc.integrityScore) }}>
                         {getIntegrityLabel(doc.integrityScore)}
                       </p>
@@ -275,7 +278,7 @@ export const Documents: React.FC = () => {
                     onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
                     onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                   >
-                    Report
+                    {t('common.report')}
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -306,7 +309,7 @@ export const Documents: React.FC = () => {
                   {doc.filename}
                 </p>
                 <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
-                  {doc.uploadDate} · {doc.fileSize} · {doc.totalCitations} citations
+                  {doc.uploadDate} · {doc.fileSize} · {t('docs.citationsCount', { n: doc.totalCitations })}
                 </p>
               </div>
               <div className="hidden sm:flex items-center gap-4 text-xs font-mono font-semibold">
@@ -327,8 +330,8 @@ export const Documents: React.FC = () => {
       <Modal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
-        title="Upload essay"
-        description="Select a PDF with APA or IEEE formatted citations."
+        title={t('docs.modalTitle')}
+        description={t('docs.modalDesc')}
         maxWidth="lg"
       >
         <FileUpload onAnalyze={handleAnalyzeFromModal} />

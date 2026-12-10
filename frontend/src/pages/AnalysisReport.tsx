@@ -20,16 +20,12 @@ import { IntegrityRing } from '../components/analysis/IntegrityRing';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { api } from '../services/api';
 import { AnalysisReport as IAnalysisReport, Citation } from '../types';
-
-const getVerdictLabel = (score: number) => {
-  if (score >= 80) return { text: 'High integrity', color: 'var(--status-verified)' };
-  if (score >= 65) return { text: 'Moderate risk', color: 'var(--status-suspicious)' };
-  return { text: 'Critical anomalies', color: 'var(--status-hallucinated)' };
-};
+import { useLanguage } from '../contexts/LanguageContext';
 
 export const AnalysisReport: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
   const [report, setReport] = useState<IAnalysisReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
@@ -38,6 +34,12 @@ export const AnalysisReport: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  const getVerdictLabel = (score: number) => {
+    if (score >= 80) return { text: t('report.verdict.high'), color: 'var(--status-verified)' };
+    if (score >= 65) return { text: t('report.verdict.moderate'), color: 'var(--status-suspicious)' };
+    return { text: t('report.verdict.critical'), color: 'var(--status-hallucinated)' };
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -58,7 +60,7 @@ export const AnalysisReport: React.FC = () => {
     try {
       setIsExporting(true);
       setIsExportMenuOpen(false);
-      await api.exportReportPdf(report.id, report.filename, mode);
+      await api.exportReportPdf(report.id, report.filename, mode, lang);
     } catch (err) {
       console.error('Failed to export PDF, falling back to print:', err);
       window.print();
@@ -69,12 +71,25 @@ export const AnalysisReport: React.FC = () => {
 
   useEffect(() => {
     if (id) {
-      setLoading(true);
-      api.getAnalysisReport(id)
-        .then((data) => { setReport(data); setLoading(false); })
-        .catch((err) => { console.error(err); setLoading(false); });
+      let active = true;
+      setLoading((prev) => (report ? prev : true));
+      api.getAnalysisReport(id, lang)
+        .then((data) => {
+          if (!active) return;
+          setReport(data);
+          setSelectedCitation((prev) =>
+            prev ? data.citations.find((c) => c.id === prev.id) ?? prev : null,
+          );
+          setLoading(false);
+        })
+        .catch((err) => {
+          console.error(err);
+          if (active) setLoading(false);
+        });
+      return () => { active = false; };
     }
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, lang]);
 
   const handleOpenCitationDetail = (citation: Citation) => {
     const idx = report?.citations.findIndex((c) => c.id === citation.id) ?? -1;
@@ -90,7 +105,7 @@ export const AnalysisReport: React.FC = () => {
           <div className="absolute inset-0 rounded-full" style={{ border: '1px solid var(--border-subtle)' }} />
           <div className="absolute inset-0 rounded-full animate-spin-slow" style={{ border: '1px solid transparent', borderTop: '1px solid var(--text-muted)' }} />
         </div>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Loading report</p>
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('report.loading')}</p>
       </div>
     );
   }
@@ -98,9 +113,9 @@ export const AnalysisReport: React.FC = () => {
   if (!report) {
     return (
       <div className="text-center py-16 space-y-4">
-        <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Report not found</p>
+        <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{t('report.notFound')}</p>
         <Button size="sm" variant="secondary" onClick={() => navigate('/documents')}>
-          Back to Documents
+          {t('report.backToDocs')}
         </Button>
       </div>
     );
@@ -121,7 +136,7 @@ export const AnalysisReport: React.FC = () => {
             onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = 'var(--text-muted)')}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Documents
+            {t('nav.documents')}
           </Link>
           <div>
             <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
@@ -135,7 +150,7 @@ export const AnalysisReport: React.FC = () => {
                 <Cpu className="w-3.5 h-3.5" /> Neuro-Symbolic v1.0
               </span>
               <span className="badge badge-verified">
-                <CheckCircle2 className="w-3 h-3" /> Completed
+                <CheckCircle2 className="w-3 h-3" /> {t('docStatus.COMPLETED')}
               </span>
             </div>
           </div>
@@ -158,7 +173,7 @@ export const AnalysisReport: React.FC = () => {
                 )
               }
             >
-              {isExporting ? 'Exporting…' : 'Export PDF'}
+              {isExporting ? t('report.exporting') : t('report.exportPdf')}
             </Button>
             <Button
               variant="secondary"
@@ -166,8 +181,8 @@ export const AnalysisReport: React.FC = () => {
               className="rounded-l-none px-2"
               onClick={() => setIsExportMenuOpen((prev) => !prev)}
               disabled={isExporting}
-              title="Tùy chọn xuất báo cáo"
-              aria-label="Tùy chọn xuất báo cáo"
+              title={t('report.exportOptions')}
+              aria-label={t('report.exportOptions')}
             >
               <ChevronDown className="w-3.5 h-3.5" />
             </Button>
@@ -183,7 +198,7 @@ export const AnalysisReport: React.FC = () => {
               }}
             >
               <div className="px-3 py-1.5 text-2xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-xmuted)' }}>
-                Chế độ xuất PDF
+                {t('report.exportMenuTitle')}
               </div>
               <button
                 type="button"
@@ -193,10 +208,10 @@ export const AnalysisReport: React.FC = () => {
                 <FileText className="w-4 h-4 mt-0.5 flex-shrink-0 text-indigo-400" />
                 <div>
                   <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Summary PDF <span className="text-2xs font-normal text-indigo-300 ml-1">(Mặc định)</span>
+                    {t('report.exportSummaryTitle')} <span className="text-2xs font-normal text-indigo-300 ml-1">{t('report.exportSummaryDefault')}</span>
                   </div>
                   <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Scorecard, tỷ lệ và danh sách trích dẫn cần lưu ý (tối đa 10 mục).
+                    {t('report.exportSummaryDesc')}
                   </p>
                 </div>
               </button>
@@ -208,10 +223,10 @@ export const AnalysisReport: React.FC = () => {
                 <ListFilter className="w-4 h-4 mt-0.5 flex-shrink-0 text-emerald-400" />
                 <div>
                   <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Full Audit PDF
+                    {t('report.exportFullTitle')}
                   </div>
                   <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    Bảng kiểm định toàn bộ {report.totalCitations} trích dẫn và dữ liệu đối chiếu.
+                    {t('report.exportFullDesc', { n: report.totalCitations })}
                   </p>
                 </div>
               </button>
@@ -232,16 +247,16 @@ export const AnalysisReport: React.FC = () => {
               <IntegrityRing score={report.integrityScore} size={110} strokeWidth={9} />
               <div className="space-y-2">
                 <p className="text-2xs font-medium uppercase tracking-widest" style={{ color: 'var(--text-xmuted)' }}>
-                  Integrity rating
+                  {t('report.integrityRating')}
                 </p>
                 <h2 className="text-lg font-semibold" style={{ color: verdict.color }}>
                   {verdict.text}
                 </h2>
                 <p className="text-xs leading-relaxed max-w-sm" style={{ color: 'var(--text-muted)' }}>
-                  {report.totalCitations} citations analyzed.{' '}
-                  <span style={{ color: 'var(--status-verified)' }}>{report.verified} verified</span>,{' '}
-                  <span style={{ color: 'var(--status-suspicious)' }}>{report.suspicious} suspicious</span>, and{' '}
-                  <span style={{ color: 'var(--status-hallucinated)' }}>{report.hallucinated} fabricated</span>.
+                  {t('report.summaryLine', { total: report.totalCitations })}{' '}
+                  <span style={{ color: 'var(--status-verified)' }}>{t('report.summaryVerified', { n: report.verified })}</span>,{' '}
+                  <span style={{ color: 'var(--status-suspicious)' }}>{t('report.summarySuspicious', { n: report.suspicious })}</span>,{' '}
+                  <span style={{ color: 'var(--status-hallucinated)' }}>{t('report.summaryFabricated', { n: report.hallucinated })}</span>.
                 </p>
               </div>
             </div>
@@ -252,9 +267,9 @@ export const AnalysisReport: React.FC = () => {
               style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px' }}
             >
               {[
-                { icon: <CheckCircle2 className="w-3.5 h-3.5" />, label: 'Verified', value: report.verified, color: 'var(--status-verified)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
-                { icon: <AlertTriangle className="w-3.5 h-3.5" />, label: 'Suspicious', value: report.suspicious, color: 'var(--status-suspicious)', bg: 'var(--status-suspicious-bg)', border: 'var(--status-suspicious-border)' },
-                { icon: <XCircle className="w-3.5 h-3.5" />, label: 'Hallucinated', value: report.hallucinated, color: 'var(--status-hallucinated)', bg: 'var(--status-hallucinated-bg)', border: 'var(--status-hallucinated-border)' },
+                { icon: <CheckCircle2 className="w-3.5 h-3.5" />, label: t('status.VERIFIED'), value: report.verified, color: 'var(--status-verified)', bg: 'var(--status-verified-bg)', border: 'var(--status-verified-border)' },
+                { icon: <AlertTriangle className="w-3.5 h-3.5" />, label: t('status.SUSPICIOUS'), value: report.suspicious, color: 'var(--status-suspicious)', bg: 'var(--status-suspicious-bg)', border: 'var(--status-suspicious-border)' },
+                { icon: <XCircle className="w-3.5 h-3.5" />, label: t('status.HALLUCINATED'), value: report.hallucinated, color: 'var(--status-hallucinated)', bg: 'var(--status-hallucinated-bg)', border: 'var(--status-hallucinated-border)' },
               ].map((s) => (
                 <div
                   key={s.label}
@@ -278,9 +293,9 @@ export const AnalysisReport: React.FC = () => {
               size="sm"
               showLabel
               segments={[
-                { value: report.verified, color: 'bg-emerald-500', label: 'Verified' },
-                { value: report.suspicious, color: 'bg-amber-500', label: 'Suspicious' },
-                { value: report.hallucinated, color: 'bg-rose-500', label: 'Hallucinated' },
+                { value: report.verified, color: 'bg-emerald-500', label: t('status.VERIFIED') },
+                { value: report.suspicious, color: 'bg-amber-500', label: t('status.SUSPICIOUS') },
+                { value: report.hallucinated, color: 'bg-rose-500', label: t('status.HALLUCINATED') },
               ]}
             />
           </div>
@@ -292,7 +307,7 @@ export const AnalysisReport: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <h2 className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>
-              Detected citations
+              {t('report.detectedCitations')}
             </h2>
             <span
               className="text-2xs px-2 py-0.5 rounded font-mono"
@@ -302,11 +317,11 @@ export const AnalysisReport: React.FC = () => {
                 color: 'var(--text-xmuted)',
               }}
             >
-              {report.citations.length} found
+              {t('report.foundCount', { n: report.citations.length })}
             </span>
           </div>
           <span className="text-2xs hidden sm:inline" style={{ color: 'var(--text-xmuted)' }}>
-            Click row to view details
+            {t('report.clickRowHint')}
           </span>
         </div>
 

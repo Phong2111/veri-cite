@@ -264,7 +264,7 @@ export const api = {
   /**
    * Analysis Reports
    */
-  async getAnalysisReport(reportOrDocId: string): Promise<AnalysisReport> {
+  async getAnalysisReport(reportOrDocId: string, lang?: 'vi' | 'en'): Promise<AnalysisReport> {
     if (USE_MOCK) {
       await delay(350);
       // Support matching either documentId or reportId
@@ -276,7 +276,8 @@ export const api = {
         mockReports['doc-1'];
       return report;
     }
-    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}`);
+    const qs = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}${qs}`);
     if (!response.ok) throw new Error('Failed to fetch analysis report');
     return response.json();
   },
@@ -284,7 +285,8 @@ export const api = {
   async exportReportPdf(
     reportId: string,
     filename?: string,
-    mode: 'summary' | 'full' = 'summary'
+    mode: 'summary' | 'full' = 'summary',
+    lang: 'vi' | 'en' = 'vi'
   ): Promise<void> {
     if (USE_MOCK) {
       await delay(400);
@@ -292,7 +294,7 @@ export const api = {
       return;
     }
     const response = await fetchWithRetry(
-      `${API_BASE_URL}/reports/${reportId}/export-pdf?mode=${mode}`
+      `${API_BASE_URL}/reports/${reportId}/export-pdf?mode=${mode}&lang=${lang}`
     );
     if (!response.ok) {
       throw new Error(`Failed to export PDF: ${response.statusText}`);

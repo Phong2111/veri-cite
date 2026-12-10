@@ -11,6 +11,7 @@ import { AnalysisReport } from './pages/AnalysisReport';
 import { History } from './pages/History';
 import { Settings } from './pages/Settings';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { LanguageProvider } from './contexts/LanguageContext';
 
 // Admin Panel Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -26,7 +27,8 @@ import { AdminAnalytics } from './pages/admin/AdminAnalytics';
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <BrowserRouter>
+      <LanguageProvider>
+        <BrowserRouter>
         <Routes>
           {/* Authentication Routes */}
           <Route element={<AuthLayout />}>
@@ -66,7 +68,8 @@ export const App: React.FC = () => {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </LanguageProvider>
     </ThemeProvider>
   );
 };

@@ -16,11 +16,13 @@ import { adminApi } from '../../services/adminApi';
 import { subscribeAdminEvents } from '../../services/adminEvents';
 import { IntegrationKeySource, SystemSettings } from '../../types/admin';
 import { RefreshControl } from '../../components/ui/RefreshControl';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const KeySourceBadge: React.FC<{ source?: IntegrationKeySource; pendingClear?: boolean }> = ({
   source,
   pendingClear,
 }) => {
+  const { t } = useLanguage();
   if (pendingClear) {
     return (
       <span
@@ -31,7 +33,7 @@ const KeySourceBadge: React.FC<{ source?: IntegrationKeySource; pendingClear?: b
           border: '1px solid var(--status-suspicious-border)',
         }}
       >
-        Will clear on save
+        {t('admin.settings.keySource.clearing')}
       </span>
     );
   }
@@ -45,7 +47,7 @@ const KeySourceBadge: React.FC<{ source?: IntegrationKeySource; pendingClear?: b
           border: '1px solid var(--status-verified-border)',
         }}
       >
-        Saved in DB
+        {t('admin.settings.keySource.db')}
       </span>
     );
   }
@@ -59,7 +61,7 @@ const KeySourceBadge: React.FC<{ source?: IntegrationKeySource; pendingClear?: b
           border: '1px solid rgba(59,130,246,0.24)',
         }}
       >
-        From server .env
+        {t('admin.settings.keySource.env')}
       </span>
     );
   }
@@ -72,12 +74,13 @@ const KeySourceBadge: React.FC<{ source?: IntegrationKeySource; pendingClear?: b
         border: '1px solid var(--border-subtle)',
       }}
     >
-      Not configured
+      {t('admin.settings.keySource.none')}
     </span>
   );
 };
 
 export const AdminSettings: React.FC = () => {
+  const { t } = useLanguage();
   const [settings, setSettings] = useState<SystemSettings | null>(null);
   const [saved, setSaved] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -98,7 +101,7 @@ export const AdminSettings: React.FC = () => {
   dirtyRef.current = dirty;
 
   const load = async (force = false) => {
-    if (dirtyRef.current && !force && !window.confirm('Discard unsaved changes and reload from server?')) return;
+    if (dirtyRef.current && !force && !window.confirm(t('admin.settings.discardConfirm'))) return;
     setRefreshing(true);
     try {
       const s = await adminApi.getSettings();
@@ -110,7 +113,7 @@ export const AdminSettings: React.FC = () => {
       setLoadError(null);
       setLastUpdated(new Date());
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load settings');
+      setLoadError(err instanceof Error ? err.message : t('admin.settings.loadError'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -154,12 +157,12 @@ export const AdminSettings: React.FC = () => {
 
     const maxMb = Number(settings.uploadPolicy.maxFileSizeMB);
     if (!Number.isInteger(maxMb) || maxMb < 1 || maxMb > 200) {
-      setSaveError('Maximum file size must be a whole number between 1 and 200 MB.');
+      setSaveError(t('admin.settings.errMaxSize'));
       return;
     }
     const jwtMin = Number(settings.security.jwtExpireMinutes);
     if (!Number.isInteger(jwtMin) || jwtMin < 5 || jwtMin > 43200) {
-      setSaveError('JWT session lifespan must be a whole number between 5 and 43200 minutes.');
+      setSaveError(t('admin.settings.errJwt'));
       return;
     }
 
@@ -189,9 +192,9 @@ export const AdminSettings: React.FC = () => {
       setClearCoreKey(false);
       setRemoteChanged(false);
       setLastUpdated(new Date());
-      triggerToast('System settings have been successfully updated.');
+      triggerToast(t('admin.settings.savedToast'));
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to update system settings');
+      setSaveError(err instanceof Error ? err.message : t('admin.settings.saveError'));
     } finally {
       setSaving(false);
     }
@@ -205,7 +208,7 @@ export const AdminSettings: React.FC = () => {
           style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
         />
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Loading system configuration…
+          {t('admin.settings.loading')}
         </p>
       </div>
     );
@@ -241,17 +244,17 @@ export const AdminSettings: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            System Settings & Policies
+            {t('admin.settings.title')}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Configure global file upload quotas, verification algorithm thresholds, security rules, and external API keys.
+            {t('admin.settings.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
           {dirty && (
             <span className="text-2xs font-medium" style={{ color: 'var(--status-suspicious)' }}>
-              ● Unsaved changes
+              {t('admin.settings.unsaved')}
             </span>
           )}
           <RefreshControl
@@ -272,7 +275,7 @@ export const AdminSettings: React.FC = () => {
             }}
           >
             <Save className="w-4 h-4" />
-            {saving ? 'Saving changes…' : 'Save All Settings'}
+            {saving ? t('admin.settings.savingAll') : t('admin.settings.saveAll')}
           </button>
         </div>
       </div>
@@ -286,13 +289,13 @@ export const AdminSettings: React.FC = () => {
             color: 'var(--status-suspicious)',
           }}
         >
-          <span>System settings were updated in another session while you have unsaved edits.</span>
+          <span>{t('admin.settings.remoteBanner')}</span>
           <button
             type="button"
             onClick={() => load(true)}
             className="inline-flex items-center gap-1 font-semibold underline shrink-0"
           >
-            <RefreshCw className="w-3 h-3" /> Reload latest
+            <RefreshCw className="w-3 h-3" /> {t('admin.settings.reloadLatest')}
           </button>
         </div>
       )}
@@ -319,14 +322,14 @@ export const AdminSettings: React.FC = () => {
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <UploadCloud className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Document Upload Policy
+              {t('admin.settings.sec1')}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Maximum File Size (MB)
+                {t('admin.settings.maxSize')}
               </label>
               <input
                 type="number"
@@ -347,12 +350,12 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">Recommended between 10MB and 50MB</span>
+              <span className="text-3xs text-zinc-500 block">{t('admin.settings.maxSizeHint')}</span>
             </div>
 
             <div className="space-y-1.5">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Allowed File Formats
+                {t('admin.settings.allowedFormats')}
               </label>
               <div className="flex items-center gap-3 pt-2">
                 <label className="flex items-center gap-1.5 select-none opacity-85 cursor-not-allowed">
@@ -364,7 +367,7 @@ export const AdminSettings: React.FC = () => {
                   />
                   <span className="font-mono text-2xs uppercase" style={{ color: 'var(--text-primary)' }}>.pdf</span>
                   <span className="text-3xs" style={{ color: 'var(--text-muted)' }}>
-                    (Required by citation pipeline)
+                    {t('admin.settings.pdfRequired')}
                   </span>
                 </label>
               </div>
@@ -380,7 +383,7 @@ export const AdminSettings: React.FC = () => {
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <Sliders className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Analysis & Scoring Thresholds
+              {t('admin.settings.sec2')}
             </h2>
           </div>
 
@@ -388,7 +391,7 @@ export const AdminSettings: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Similarity Match Threshold
+                  {t('admin.settings.simThreshold')}
                 </label>
                 <span className="font-mono text-amber-400 font-bold">
                   {(settings.analysisDefaults.similarityThreshold * 100).toFixed(0)}%
@@ -412,13 +415,13 @@ export const AdminSettings: React.FC = () => {
                 className="w-full accent-amber-500"
               />
               <span className="text-3xs text-zinc-500 block">
-                Applied immediately to the pipeline (range 20%–90%). Citations whose similarity falls below this are flagged as SUSPICIOUS or HALLUCINATED.
+                {t('admin.settings.simThresholdHint')}
               </span>
             </div>
 
             <div className="space-y-1.5">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Default Citation Style
+                {t('admin.settings.defaultStyle')}
               </label>
               <select
                 value={settings.analysisDefaults.citationStyle}
@@ -438,19 +441,19 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               >
-                <option value="UNKNOWN">Auto-detect Style</option>
-                <option value="APA">Fallback to APA 7th Edition</option>
-                <option value="IEEE">Fallback to IEEE Reference Standard</option>
+                <option value="UNKNOWN">{t('admin.settings.styleAuto')}</option>
+                <option value="APA">{t('admin.settings.styleApa')}</option>
+                <option value="IEEE">{t('admin.settings.styleIeee')}</option>
               </select>
               <span className="text-3xs text-zinc-500 block">
-                Used when the style of a document cannot be detected automatically.
+                {t('admin.settings.defaultStyleHint')}
               </span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Multilingual / Vietnamese Threshold
+                  {t('admin.settings.multiThreshold')}
                 </label>
                 <span className="font-mono text-amber-400 font-bold">
                   {((settings.analysisDefaults.multilingualSimilarityThreshold ?? 0.42) * 100).toFixed(0)}%
@@ -474,7 +477,7 @@ export const AdminSettings: React.FC = () => {
                 className="w-full accent-amber-500"
               />
               <span className="text-3xs text-zinc-500 block">
-                Cosine support floor for Vietnamese / bilingual essays using paraphrase-multilingual-MiniLM-L12-v2 (default 42%).
+                {t('admin.settings.multiThresholdHint')}
               </span>
             </div>
 
@@ -485,10 +488,10 @@ export const AdminSettings: React.FC = () => {
               >
                 <div className="pr-3">
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Multilingual NLI Verification
+                    {t('admin.settings.multiNli')}
                   </p>
                   <p className="text-3xs text-zinc-400">
-                    Run mDeBERTa XNLI on Vietnamese/non-English gray-zone claims (uses additional RAM/CPU; when off, skips English-only NLI safely)
+                    {t('admin.settings.multiNliHint')}
                   </p>
                 </div>
                 <input
@@ -518,7 +521,7 @@ export const AdminSettings: React.FC = () => {
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <Bell className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Notifications & Alerts
+              {t('admin.settings.sec3')}
             </h2>
           </div>
 
@@ -526,12 +529,12 @@ export const AdminSettings: React.FC = () => {
             <label className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors" style={{ background: 'var(--bg-elevated)' }}>
               <div>
                 <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Email Notifications System
+                  {t('admin.settings.emailNotif')}
                 </p>
-                <p className="text-3xs text-zinc-400">Email users when their analysis finishes or fails</p>
+                <p className="text-3xs text-zinc-400">{t('admin.settings.emailNotifHint')}</p>
                 {!settings.smtpConfigured && (
                   <p className="text-3xs mt-0.5" style={{ color: 'var(--status-suspicious)' }}>
-                    SMTP is not configured on the server (SMTP_HOST) – in-app notifications only.
+                    {t('admin.settings.smtpMissing')}
                   </p>
                 )}
               </div>
@@ -554,9 +557,9 @@ export const AdminSettings: React.FC = () => {
             <label className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors" style={{ background: 'var(--bg-elevated)' }}>
               <div>
                 <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Notify Users upon Analysis Completion
+                  {t('admin.settings.inAppNotif')}
                 </p>
-                <p className="text-3xs text-zinc-400">Send an instant notification when a submitted thesis or paper finish verification</p>
+                <p className="text-3xs text-zinc-400">{t('admin.settings.inAppNotifHint')}</p>
               </div>
               <input
                 type="checkbox"
@@ -584,14 +587,14 @@ export const AdminSettings: React.FC = () => {
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <Shield className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Security & Authentication
+              {t('admin.settings.sec4')}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                JWT Session Lifespan (Minutes)
+                {t('admin.settings.jwtMinutes')}
               </label>
               <input
                 type="number"
@@ -615,16 +618,16 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">Valid range: 5–43200 minutes (default 1440 = 24 hours)</span>
+              <span className="text-3xs text-zinc-500 block">{t('admin.settings.jwtHint')}</span>
             </div>
 
             <div className="space-y-1.5 flex flex-col justify-center">
               <label className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors" style={{ background: 'var(--bg-elevated)' }}>
                 <div>
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Public Self-Registration
+                    {t('admin.settings.publicReg')}
                   </p>
-                  <p className="text-3xs text-zinc-400">Allow students & researchers to register without admin invitation</p>
+                  <p className="text-3xs text-zinc-400">{t('admin.settings.publicRegHint')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -653,14 +656,14 @@ export const AdminSettings: React.FC = () => {
           <div className="flex items-center gap-2 pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <Key className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              External API Credentials & Integrations
+              {t('admin.settings.sec5')}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="space-y-1.5">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                OpenAlex Mailto Identifier
+                {t('admin.settings.openAlexMailto')}
               </label>
               <input
                 type="email"
@@ -682,13 +685,13 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">Enables high-rate-limit polite pool access for OpenAlex</span>
+              <span className="text-3xs text-zinc-500 block">{t('admin.settings.openAlexHint')}</span>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Semantic Scholar API Key
+                  {t('admin.settings.s2Key')}
                 </label>
                 <KeySourceBadge source={settings.semanticScholarKeySource} pendingClear={clearS2Key} />
               </div>
@@ -723,7 +726,7 @@ export const AdminSettings: React.FC = () => {
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs text-zinc-500">Leave the masked value unchanged to keep the stored key</span>
+                <span className="text-3xs text-zinc-500">{t('admin.settings.s2Hint')}</span>
                 {settings.semanticScholarKeySource === 'database' && !clearS2Key && (
                   <button
                     type="button"
@@ -737,7 +740,7 @@ export const AdminSettings: React.FC = () => {
                     className="inline-flex items-center gap-1 text-3xs font-medium shrink-0 hover:underline"
                     style={{ color: 'var(--status-hallucinated)' }}
                   >
-                    <Trash2 className="w-3 h-3" /> Clear stored key
+                    <Trash2 className="w-3 h-3" /> {t('admin.settings.clearKey')}
                   </button>
                 )}
               </div>
@@ -746,7 +749,7 @@ export const AdminSettings: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  CORE Academic API Key (Optional)
+                  {t('admin.settings.coreKey')}
                 </label>
                 <KeySourceBadge source={settings.coreKeySource} pendingClear={clearCoreKey} />
               </div>
@@ -764,7 +767,7 @@ export const AdminSettings: React.FC = () => {
                       },
                     });
                   }}
-                  placeholder="Optional CORE v3 Bearer API key"
+                  placeholder={t('admin.settings.corePlaceholder')}
                   className="w-full pl-3 pr-10 py-2 rounded-lg outline-none font-mono text-xs"
                   style={{
                     background: 'var(--bg-elevated)',
@@ -781,7 +784,7 @@ export const AdminSettings: React.FC = () => {
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs text-zinc-500">Enables CORE Open Access repository lookup when configured</span>
+                <span className="text-3xs text-zinc-500">{t('admin.settings.coreHint')}</span>
                 {settings.coreKeySource === 'database' && !clearCoreKey && (
                   <button
                     type="button"
@@ -795,7 +798,7 @@ export const AdminSettings: React.FC = () => {
                     className="inline-flex items-center gap-1 text-3xs font-medium shrink-0 hover:underline"
                     style={{ color: 'var(--status-hallucinated)' }}
                   >
-                    <Trash2 className="w-3 h-3" /> Clear stored key
+                    <Trash2 className="w-3 h-3" /> {t('admin.settings.clearKey')}
                   </button>
                 )}
               </div>
@@ -808,10 +811,10 @@ export const AdminSettings: React.FC = () => {
               >
                 <div className="pr-3">
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    Vietnamese Local OAI-PMH Index (VJOL & National Repos)
+                    {t('admin.settings.vnLocal')}
                   </p>
                   <p className="text-3xs text-zinc-400">
-                    Prioritize fast local SQLite FTS5 lookup over harvested VJOL / university OAI-PMH metadata for Vietnamese & DOI citations
+                    {t('admin.settings.vnLocalHint')}
                   </p>
                 </div>
                 <input
@@ -836,10 +839,10 @@ export const AdminSettings: React.FC = () => {
               >
                 <div className="pr-3">
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    DOAJ Open Access API (Keyless)
+                    {t('admin.settings.doaj')}
                   </p>
                   <p className="text-3xs text-zinc-400">
-                    Query Directory of Open Access Journals for Vietnamese & international open-access journals
+                    {t('admin.settings.doajHint')}
                   </p>
                 </div>
                 <input

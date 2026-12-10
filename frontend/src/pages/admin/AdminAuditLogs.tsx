@@ -21,6 +21,7 @@ import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
 import { AuditAction } from '../../types/admin';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const getActionIcon = (action: AuditAction) => {
   switch (action) {
@@ -59,6 +60,8 @@ const getActionIcon = (action: AuditAction) => {
 };
 
 export const AdminAuditLogs: React.FC = () => {
+  const { t, lang } = useLanguage();
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [actionFilter, setActionFilter] = useState<string>('all');
@@ -112,9 +115,17 @@ export const AdminAuditLogs: React.FC = () => {
       } while (p <= pages && p <= 50);
 
       const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-      const headers = ['ID', 'Action', 'Actor', 'Target', 'Detail', 'IP', 'Timestamp'];
+      const headers = [
+        'ID',
+        t('admin.audit.col.action'),
+        t('admin.audit.col.actor'),
+        t('admin.audit.col.target'),
+        t('admin.audit.col.detail'),
+        t('admin.audit.col.ip'),
+        t('admin.audit.col.time'),
+      ];
       const rows = all.map((l) =>
-        [l.id, l.action, esc(l.userName || 'System'), esc(l.targetLabel || ''), esc(l.detail || ''), l.ip || '', l.createdAt].join(','),
+        [l.id, l.action, esc(l.userName || t('admin.audit.systemActor')), esc(l.targetLabel || ''), esc(l.detail || ''), l.ip || '', l.createdAt].join(','),
       );
       const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -138,10 +149,10 @@ export const AdminAuditLogs: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            System Audit & Compliance Logs
+            {t('admin.audit.title')}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Immutable chronological record of administrative actions, user authentication, and data modifications.
+            {t('admin.audit.subtitle')}
           </p>
         </div>
 
@@ -164,7 +175,7 @@ export const AdminAuditLogs: React.FC = () => {
             }}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
+            <span>{exporting ? t('admin.audit.exporting') : t('admin.audit.exportCsv')}</span>
           </button>
         </div>
       </div>
@@ -181,7 +192,7 @@ export const AdminAuditLogs: React.FC = () => {
           <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search actor, action, target, IP, detail…"
+            placeholder={t('admin.audit.searchPlaceholder')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -199,7 +210,7 @@ export const AdminAuditLogs: React.FC = () => {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400">
             <Filter className="w-3.5 h-3.5" />
-            <span>Action:</span>
+            <span>{t('admin.audit.actionLabel')}</span>
           </div>
           <select
             value={actionFilter}
@@ -214,7 +225,7 @@ export const AdminAuditLogs: React.FC = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <option value="all">All Actions</option>
+            <option value="all">{t('admin.audit.allActions')}</option>
             {[
               'LOGIN_SUCCESS', 'LOGIN_FAIL', 'REGISTER', 'UPDATE_PROFILE', 'CHANGE_PASSWORD',
               'UPDATE_USER_SETTINGS', 'UPLOAD_DOCUMENT', 'DELETE_DOCUMENT',
@@ -244,12 +255,12 @@ export const AdminAuditLogs: React.FC = () => {
               style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
             />
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Loading audit records…
+              {t('admin.audit.loading')}
             </p>
           </div>
         ) : logs.length === 0 ? (
           <div className="p-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            No audit records found matching your filters.
+            {t('admin.audit.empty')}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -263,13 +274,13 @@ export const AdminAuditLogs: React.FC = () => {
                     color: 'var(--text-muted)',
                   }}
                 >
-                  <th className="py-2.5 px-4 w-12 text-center">Type</th>
-                  <th className="py-2.5 px-3">Action</th>
-                  <th className="py-2.5 px-3">Actor</th>
-                  <th className="py-2.5 px-3">Target Object</th>
-                  <th className="py-2.5 px-3">Details & Notes</th>
-                  <th className="py-2.5 px-3">Client IP</th>
-                  <th className="py-2.5 px-3 text-right">Timestamp</th>
+                  <th className="py-2.5 px-4 w-12 text-center">{t('admin.audit.col.type')}</th>
+                  <th className="py-2.5 px-3">{t('admin.audit.col.action')}</th>
+                  <th className="py-2.5 px-3">{t('admin.audit.col.actor')}</th>
+                  <th className="py-2.5 px-3">{t('admin.audit.col.target')}</th>
+                  <th className="py-2.5 px-3">{t('admin.audit.col.detail')}</th>
+                  <th className="py-2.5 px-3">{t('admin.audit.col.ip')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('admin.audit.col.time')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -303,7 +314,7 @@ export const AdminAuditLogs: React.FC = () => {
 
                     <td className="py-3 px-3">
                       <span className="font-medium text-xs block" style={{ color: 'var(--text-primary)' }}>
-                        {log.userName || 'System / Automated'}
+                        {log.userName || t('admin.audit.systemActor')}
                       </span>
                       {log.userId && (
                         <span className="font-mono text-3xs text-zinc-500">ID: {log.userId}</span>
@@ -330,7 +341,7 @@ export const AdminAuditLogs: React.FC = () => {
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono text-2xs text-zinc-400 whitespace-nowrap">
-                      {new Date(log.createdAt).toLocaleString()}
+                      {new Date(log.createdAt).toLocaleString(locale)}
                     </td>
                   </tr>
                 ))}
@@ -345,7 +356,12 @@ export const AdminAuditLogs: React.FC = () => {
           style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
         >
           <span style={{ color: 'var(--text-muted)' }}>
-            Showing <strong>{logs.length}</strong> of <strong>{total}</strong> records (Page {page} of {totalPages})
+            {t('admin.audit.showing', {
+              shown: logs.length,
+              total,
+              page,
+              pages: totalPages,
+            })}
           </span>
 
           <div className="flex items-center gap-1.5">

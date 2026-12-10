@@ -1,6 +1,8 @@
 import React from 'react';
 import { Check, Loader2, Database, Search, FileCheck, Brain } from 'lucide-react';
 import { AnalysisStepId } from '../../types';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { TranslationKey } from '../../i18n';
 
 interface AnalysisProgressModalProps {
   isOpen: boolean;
@@ -9,29 +11,29 @@ interface AnalysisProgressModalProps {
   filename: string;
 }
 
-const steps: { id: AnalysisStepId; title: string; description: string; icon: React.ReactNode }[] = [
+const steps: { id: AnalysisStepId; titleKey: TranslationKey; descKey: TranslationKey; icon: React.ReactNode }[] = [
   {
     id: 'extract',
-    title: 'Symbolic Parser',
-    description: 'Parsing PDF, extracting APA/IEEE citations and mapping in-text markers.',
+    titleKey: 'progress.step.extract.title',
+    descKey: 'progress.step.extract.desc',
     icon: <FileCheck className="w-3.5 h-3.5" />,
   },
   {
     id: 'verify',
-    title: 'Existence Validator',
-    description: 'Querying CrossRef, Semantic Scholar and OpenAlex for source existence.',
+    titleKey: 'progress.step.verify.title',
+    descKey: 'progress.step.verify.desc',
     icon: <Database className="w-3.5 h-3.5" />,
   },
   {
     id: 'compare',
-    title: 'Similarity Checker',
-    description: 'Computing cosine similarity via Sentence-BERT (all-MiniLM-L6-v2).',
+    titleKey: 'progress.step.compare.title',
+    descKey: 'progress.step.compare.desc',
     icon: <Search className="w-3.5 h-3.5" />,
   },
   {
     id: 'report',
-    title: 'Decision Engine',
-    description: 'Applying neuro-symbolic logic rules, computing integrity score.',
+    titleKey: 'progress.step.report.title',
+    descKey: 'progress.step.report.desc',
     icon: <Brain className="w-3.5 h-3.5" />,
   },
 ];
@@ -44,6 +46,7 @@ export const AnalysisProgressModal: React.FC<AnalysisProgressModalProps> = ({
   progressPercent,
   filename,
 }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   const currentIndex = stepOrder.indexOf(currentStep);
@@ -78,7 +81,7 @@ export const AnalysisProgressModal: React.FC<AnalysisProgressModalProps> = ({
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Analyzing essay
+              {t('progress.title')}
             </h2>
             <p className="text-2xs truncate max-w-[280px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
               {filename}
@@ -90,7 +93,7 @@ export const AnalysisProgressModal: React.FC<AnalysisProgressModalProps> = ({
           {/* Progress bar */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-2xs">
-              <span style={{ color: 'var(--text-muted)' }}>Pipeline progress</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('progress.pipeline')}</span>
               <span className="font-mono font-semibold" style={{ color: 'var(--text-secondary)' }}>
                 {progressPercent}%
               </span>
@@ -170,10 +173,10 @@ export const AnalysisProgressModal: React.FC<AnalysisProgressModalProps> = ({
                           : 'var(--text-muted)',
                       }}
                     >
-                      {step.title}
+                      {t(step.titleKey)}
                     </p>
                     <p className="text-2xs mt-0.5 leading-relaxed" style={{ color: 'var(--text-xmuted)' }}>
-                      {step.description}
+                      {t(step.descKey)}
                     </p>
                   </div>
                 </div>
@@ -182,7 +185,7 @@ export const AnalysisProgressModal: React.FC<AnalysisProgressModalProps> = ({
           </div>
 
           <p className="text-center text-2xs" style={{ color: 'var(--text-xmuted)' }}>
-            Usually takes 10–30 seconds
+            {t('progress.eta')}
           </p>
         </div>
       </div>

@@ -142,6 +142,7 @@ class SettingsUpdateRequest(BaseModel):
     similarityThreshold: Optional[Any] = None
     notifyOnComplete: Optional[Any] = None
     emailNotification: Optional[Any] = None
+    language: Optional[str] = None
     resetToDefaults: Optional[bool] = False
 
 
@@ -221,6 +222,15 @@ async def update_settings(
                 detail="emailNotification must be a boolean",
             )
         updates["emailNotification"] = body.emailNotification
+
+    if body.language is not None:
+        lang_norm = str(body.language).strip().lower()
+        if lang_norm not in ("vi", "en"):
+            raise HTTPException(
+                status_code=422,
+                detail="language must be 'vi' or 'en'",
+            )
+        updates["language"] = lang_norm
 
     if updates:
         store.update_user_settings(current_user.id, updates)

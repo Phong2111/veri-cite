@@ -12,11 +12,14 @@ import {
   Eye,
   EyeOff,
   Building,
+  Globe,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
 import { AnalysisSettings, CitationStyle, User } from '../types';
+import { useLanguage } from '../contexts/LanguageContext';
+import { Language, roleLabel } from '../i18n';
 
 interface ToggleProps {
   checked: boolean;
@@ -49,13 +52,8 @@ const Toggle: React.FC<ToggleProps> = ({ checked, onChange, id, disabled = false
   </button>
 );
 
-const STYLE_OPTIONS: { value: CitationStyle; label: string; hint: string }[] = [
-  { value: 'UNKNOWN', label: 'Auto-detect', hint: 'Detect APA / IEEE automatically' },
-  { value: 'APA', label: 'APA 7th', hint: 'Fallback / force APA parsing' },
-  { value: 'IEEE', label: 'IEEE', hint: 'Fallback / force IEEE parsing' },
-];
-
 export const Settings: React.FC = () => {
+  const { lang, setLang, t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -86,6 +84,12 @@ export const Settings: React.FC = () => {
   const [resettingDefaults, setResettingDefaults] = useState(false);
   const [prefsMsg, setPrefsMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const styleOptions: { value: CitationStyle; label: string; hint: string }[] = [
+    { value: 'UNKNOWN', label: t('settings.analysis.style.auto'), hint: t('settings.analysis.style.autoHint') },
+    { value: 'APA', label: t('settings.analysis.style.apa'), hint: t('settings.analysis.style.apaHint') },
+    { value: 'IEEE', label: t('settings.analysis.style.ieee'), hint: t('settings.analysis.style.ieeeHint') },
+  ];
+
   const applyServerSettings = useCallback((s: AnalysisSettings) => {
     setServerSettings(s);
     setCitationStyle(s.citationStyle || 'UNKNOWN');
@@ -105,11 +109,11 @@ export const Settings: React.FC = () => {
       setDepartment(u.department || '');
       applyServerSettings(s);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load settings');
+      setLoadError(err instanceof Error ? err.message : t('settings.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [applyServerSettings]);
+  }, [applyServerSettings, t]);
 
   useEffect(() => {
     loadAll();
@@ -137,11 +141,11 @@ export const Settings: React.FC = () => {
     if (!profileDirty) return;
     setProfileMsg(null);
     if (!name.trim()) {
-      setProfileMsg({ type: 'err', text: 'Full name cannot be empty.' });
+      setProfileMsg({ type: 'err', text: t('settings.profile.nameEmpty') });
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setProfileMsg({ type: 'err', text: 'Please enter a valid email address.' });
+      setProfileMsg({ type: 'err', text: t('settings.profile.emailInvalid') });
       return;
     }
     setSavingProfile(true);
@@ -155,12 +159,12 @@ export const Settings: React.FC = () => {
       setName(updated.name);
       setEmail(updated.email);
       setDepartment(updated.department);
-      setProfileMsg({ type: 'ok', text: 'Profile updated.' });
+      setProfileMsg({ type: 'ok', text: t('settings.profile.saved') });
       setTimeout(() => setProfileMsg(null), 3500);
     } catch (err) {
       setProfileMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to update profile.',
+        text: err instanceof Error ? err.message : t('settings.loadError'),
       });
     } finally {
       setSavingProfile(false);
@@ -171,29 +175,29 @@ export const Settings: React.FC = () => {
     e.preventDefault();
     setPasswordMsg(null);
     if (newPassword.length < 6) {
-      setPasswordMsg({ type: 'err', text: 'New password must be at least 6 characters.' });
+      setPasswordMsg({ type: 'err', text: t('settings.security.shortErr') });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordMsg({ type: 'err', text: 'New password and confirmation do not match.' });
+      setPasswordMsg({ type: 'err', text: t('settings.security.mismatchErr') });
       return;
     }
     if (newPassword === currentPassword) {
-      setPasswordMsg({ type: 'err', text: 'New password must differ from current password.' });
+      setPasswordMsg({ type: 'err', text: t('settings.security.sameErr') });
       return;
     }
     setSavingPassword(true);
     try {
-      const res = await api.changePassword(currentPassword, newPassword);
+      await api.changePassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordMsg({ type: 'ok', text: res.message || 'Password updated successfully.' });
+      setPasswordMsg({ type: 'ok', text: t('settings.security.updated') });
       setTimeout(() => setPasswordMsg(null), 4000);
     } catch (err) {
       setPasswordMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to update password.',
+        text: err instanceof Error ? err.message : t('settings.loadError'),
       });
     } finally {
       setSavingPassword(false);
@@ -221,12 +225,12 @@ export const Settings: React.FC = () => {
       }
       const updated = await api.updateSettings(payload);
       applyServerSettings(updated);
-      setPrefsMsg({ type: 'ok', text: 'Analysis & notification preferences saved.' });
+      setPrefsMsg({ type: 'ok', text: t('settings.prefs.saved') });
       setTimeout(() => setPrefsMsg(null), 3500);
     } catch (err) {
       setPrefsMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to save preferences.',
+        text: err instanceof Error ? err.message : t('settings.loadError'),
       });
     } finally {
       setSavingPrefs(false);
@@ -239,12 +243,12 @@ export const Settings: React.FC = () => {
     try {
       const updated = await api.updateSettings({ resetToDefaults: true });
       applyServerSettings(updated);
-      setPrefsMsg({ type: 'ok', text: 'Analysis preferences reset to system defaults.' });
+      setPrefsMsg({ type: 'ok', text: t('settings.analysis.resetSuccess') });
       setTimeout(() => setPrefsMsg(null), 3500);
     } catch (err) {
       setPrefsMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Failed to reset defaults.',
+        text: err instanceof Error ? err.message : t('settings.loadError'),
       });
     } finally {
       setResettingDefaults(false);
@@ -281,7 +285,7 @@ export const Settings: React.FC = () => {
       <div className="max-w-2xl space-y-4">
         <div className="page-header">
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Settings
+            {t('settings.title')}
           </h1>
         </div>
         <div
@@ -294,7 +298,7 @@ export const Settings: React.FC = () => {
         >
           <span>{loadError}</span>
           <Button size="sm" variant="secondary" onClick={loadAll}>
-            Retry
+            {t('common.retry')}
           </Button>
         </div>
       </div>
@@ -306,12 +310,53 @@ export const Settings: React.FC = () => {
       {/* Header */}
       <div className="page-header">
         <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-          Settings
+          {t('settings.title')}
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-          Account profile, password security, analysis thresholds, and notification preferences.
+          {t('settings.subtitle')}
         </p>
       </div>
+
+      {/* ── Language Selection ── */}
+      <section className="py-7 space-y-4" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+              <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                {t('settings.language.title')}
+              </h2>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {t('settings.language.desc')}
+            </p>
+          </div>
+          <div
+            className="inline-flex items-center p-1 rounded-lg text-xs font-medium flex-shrink-0"
+            style={{ background: 'rgba(128,128,128,0.08)', border: '1px solid var(--border-default)' }}
+          >
+            {(['vi', 'en'] as Language[]).map((code) => {
+              const active = lang === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  id={`settings-lang-${code}`}
+                  onClick={() => setLang(code)}
+                  className="px-3 py-1.5 rounded-md transition-all"
+                  style={
+                    active
+                      ? { background: 'var(--text-primary)', color: 'var(--bg-base)' }
+                      : { color: 'var(--text-muted)' }
+                  }
+                >
+                  {code === 'vi' ? t('settings.language.vi') : t('settings.language.en')}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* ── Section 1: Profile ── */}
       <form
@@ -323,19 +368,19 @@ export const Settings: React.FC = () => {
           <div className="flex items-center gap-2">
             <UserIcon className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
             <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-              Profile
+              {t('settings.profile.title')}
             </h2>
           </div>
           {user && (
             <span
-              className="text-2xs font-mono uppercase px-2 py-0.5 rounded-full"
+              className="text-2xs font-mono px-2 py-0.5 rounded-full"
               style={{
                 background: 'rgba(128,128,128,0.08)',
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-secondary)',
               }}
             >
-              {user.role}
+              {roleLabel(lang, user.role)}
             </span>
           )}
         </div>
@@ -369,7 +414,7 @@ export const Settings: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             id="settings-name"
-            label="Full name"
+            label={t('settings.profile.fullName')}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -377,7 +422,7 @@ export const Settings: React.FC = () => {
           />
           <Input
             id="settings-email"
-            label="Email"
+            label={t('settings.profile.email')}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -386,19 +431,19 @@ export const Settings: React.FC = () => {
           <div className="sm:col-span-2">
             <Input
               id="settings-department"
-              label="Department"
+              label={t('settings.profile.department')}
               type="text"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
               leftIcon={<Building className="w-3.5 h-3.5" />}
-              placeholder="Faculty of Information Technology"
+              placeholder={t('settings.profile.deptPlaceholder')}
             />
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-1">
           <span className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
-            {profileDirty ? 'Unsaved profile changes' : 'Changes persist immediately across sessions'}
+            {profileDirty ? t('settings.profile.dirty') : t('settings.profile.clean')}
           </span>
           <Button
             id="profile-save-btn"
@@ -408,7 +453,7 @@ export const Settings: React.FC = () => {
             disabled={!profileDirty}
             leftIcon={<Save className="w-3.5 h-3.5" />}
           >
-            Save profile
+            {t('settings.profile.saveBtn')}
           </Button>
         </div>
       </form>
@@ -422,7 +467,7 @@ export const Settings: React.FC = () => {
         <div className="flex items-center gap-2">
           <Lock className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
           <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-            Security
+            {t('settings.security.title')}
           </h2>
         </div>
 
@@ -456,11 +501,11 @@ export const Settings: React.FC = () => {
           <div className="sm:col-span-2 relative">
             <Input
               id="settings-current-password"
-              label="Current password"
+              label={t('settings.security.currentPw')}
               type={showCurrentPw ? 'text' : 'password'}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Enter current or temporary password"
+              placeholder={t('settings.security.currentPwPlaceholder')}
               required
             />
             <button
@@ -476,11 +521,11 @@ export const Settings: React.FC = () => {
           <div className="relative">
             <Input
               id="settings-new-password"
-              label="New password"
+              label={t('settings.security.newPw')}
               type={showNewPw ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Min. 6 characters"
+              placeholder={t('settings.security.newPwPlaceholder')}
               required
             />
             <button
@@ -495,11 +540,11 @@ export const Settings: React.FC = () => {
           </div>
           <Input
             id="settings-confirm-password"
-            label="Confirm new password"
+            label={t('settings.security.confirmPw')}
             type={showNewPw ? 'text' : 'password'}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Re-enter new password"
+            placeholder={t('settings.security.confirmPwPlaceholder')}
             required
           />
         </div>
@@ -514,7 +559,7 @@ export const Settings: React.FC = () => {
             disabled={!currentPassword || !newPassword || !confirmPassword}
             leftIcon={<Lock className="w-3.5 h-3.5" />}
           >
-            Update password
+            {t('settings.security.updateBtn')}
           </Button>
         </div>
       </form>
@@ -553,7 +598,7 @@ export const Settings: React.FC = () => {
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
               <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-                Analysis
+                {t('settings.analysis.title')}
               </h2>
               <span
                 className="text-2xs px-1.5 py-0.5 rounded font-mono"
@@ -562,7 +607,7 @@ export const Settings: React.FC = () => {
                   color: hasCustomAnalysis ? '#60a5fa' : 'var(--text-xmuted)',
                 }}
               >
-                {hasCustomAnalysis ? 'Customized' : 'System default'}
+                {hasCustomAnalysis ? t('settings.analysis.customized') : t('settings.analysis.systemDefault')}
               </span>
             </div>
             {hasCustomAnalysis && (
@@ -578,7 +623,7 @@ export const Settings: React.FC = () => {
                 }}
               >
                 <RotateCcw className="w-3 h-3" />
-                {resettingDefaults ? 'Resetting…' : 'Reset to system defaults'}
+                {resettingDefaults ? t('settings.analysis.resetting') : t('settings.analysis.resetBtn')}
               </button>
             )}
           </div>
@@ -587,14 +632,15 @@ export const Settings: React.FC = () => {
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
               <label className="block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Citation parsing style
+                {t('settings.analysis.styleLabel')}
               </label>
               <span className="text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
-                System default: {sysDefaultStyle === 'UNKNOWN' ? 'Auto-detect' : sysDefaultStyle}
+                {t('settings.analysis.sysDefaultPrefix')}{' '}
+                {sysDefaultStyle === 'UNKNOWN' ? t('settings.analysis.style.auto') : sysDefaultStyle}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {STYLE_OPTIONS.map((opt) => {
+              {styleOptions.map((opt) => {
                 const selected = citationStyle === opt.value;
                 return (
                   <label
@@ -639,11 +685,11 @@ export const Settings: React.FC = () => {
           <div className="space-y-3 pt-5" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <div className="flex items-center justify-between">
               <label htmlFor="threshold-range" className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Semantic similarity threshold
+                {t('settings.analysis.thresholdLabel')}
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
-                  Default: {sysDefaultThreshold.toFixed(2)}
+                  {t('settings.analysis.defaultTag', { val: sysDefaultThreshold.toFixed(2) })}
                 </span>
                 <span
                   className="font-mono text-xs font-semibold px-2 py-0.5 rounded"
@@ -674,11 +720,11 @@ export const Settings: React.FC = () => {
             />
 
             <div className="flex justify-between text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
-              <span>0.20 (lenient)</span>
+              <span>{t('settings.analysis.lenient')}</span>
               <span style={{ color: 'var(--text-muted)' }}>
-                {sysDefaultThreshold.toFixed(2)} system default
+                {t('settings.analysis.sysDefaultTick', { val: sysDefaultThreshold.toFixed(2) })}
               </span>
-              <span>0.90 (strict)</span>
+              <span>{t('settings.analysis.strict')}</span>
             </div>
 
             <div
@@ -690,10 +736,7 @@ export const Settings: React.FC = () => {
               }}
             >
               <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-xmuted)' }} />
-              <span>
-                Applied to your uploaded essays only. Citations found in academic databases that score below this threshold are flagged as{' '}
-                <strong style={{ color: 'var(--status-suspicious)' }}>SUSPICIOUS</strong> (context mismatch).
-              </span>
+              <span>{t('settings.analysis.thresholdNote')}</span>
             </div>
           </div>
         </section>
@@ -703,7 +746,7 @@ export const Settings: React.FC = () => {
           <div className="flex items-center gap-2 mb-5">
             <Bell className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
             <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-              Notifications
+              {t('settings.notif.title')}
             </h2>
           </div>
 
@@ -711,14 +754,14 @@ export const Settings: React.FC = () => {
             <div className="py-4 flex items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Analysis completed
+                  {t('settings.notif.inAppLabel')}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Show in-app notification in the bell menu when essay processing finishes
+                  {t('settings.notif.inAppDesc')}
                 </p>
                 {!adminNotifyAllowed && (
                   <p className="text-2xs mt-1" style={{ color: 'var(--status-suspicious)' }}>
-                    Disabled globally by your administrator.
+                    {t('settings.notif.adminDisabledInApp')}
                   </p>
                 )}
               </div>
@@ -736,18 +779,18 @@ export const Settings: React.FC = () => {
             >
               <div>
                 <p className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Email notifications
+                  {t('settings.notif.emailLabel')}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Receive summary reports at {email || user?.email}
+                  {t('settings.notif.emailDesc', { email: email || user?.email || '' })}
                 </p>
                 {!adminEmailAllowed ? (
                   <p className="text-2xs mt-1" style={{ color: 'var(--status-suspicious)' }}>
-                    Email notifications are disabled globally by your administrator.
+                    {t('settings.notif.adminDisabledEmail')}
                   </p>
                 ) : !smtpConfigured ? (
                   <p className="text-2xs mt-1" style={{ color: 'var(--status-suspicious)' }}>
-                    Server SMTP is not configured — in-app notifications only until SMTP is enabled.
+                    {t('settings.notif.smtpNotConfigured')}
                   </p>
                 ) : null}
               </div>
@@ -764,7 +807,7 @@ export const Settings: React.FC = () => {
         {/* Save preferences button */}
         <div className="pt-6 flex items-center justify-between gap-3">
           <span className="text-2xs" style={{ color: prefsDirty ? 'var(--status-suspicious)' : 'var(--text-xmuted)' }}>
-            {prefsDirty ? '● Unsaved preference changes' : 'Preferences are up to date'}
+            {prefsDirty ? t('settings.prefs.dirty') : t('settings.prefs.clean')}
           </span>
           <Button
             id="settings-save-btn"
@@ -773,7 +816,7 @@ export const Settings: React.FC = () => {
             disabled={!prefsDirty}
             leftIcon={<Save className="w-3.5 h-3.5" />}
           >
-            Save preferences
+            {t('settings.prefs.saveBtn')}
           </Button>
         </div>
       </form>

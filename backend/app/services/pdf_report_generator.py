@@ -141,9 +141,156 @@ def _wrap_text_lines(
     return lines
 
 
+_PDF_STRINGS = {
+    "vi": {
+        "subtitle": "— Báo cáo kiểm định trích dẫn học thuật",
+        "tag_summary": "BẢN TÓM TẮT",
+        "tag_full": "KIỂM ĐỊNH TOÀN DIỆN",
+        "unnamed_doc": "Tài liệu chưa đặt tên",
+        "doc_label": "Tài liệu:",
+        "report_id_label": "Mã báo cáo:",
+        "date_label": "Ngày phân tích:",
+        "engine_label": "Động cơ:",
+        "status_label": "Trạng thái:",
+        "size_label": "Dung lượng:",
+        "status_completed": "HOÀN TẤT",
+        "integrity_title": "LIÊM CHÍNH HỌC THUẬT",
+        "verdict_high": "ĐỘ TIN CẬY CAO",
+        "verdict_mid": "RỦI RO TRUNG BÌNH",
+        "verdict_low": "RỦI RO BỊA ĐẶT CAO",
+        "stat_total": "TỔNG SỐ",
+        "stat_verified": "HỢP LỆ",
+        "stat_suspicious": "ĐÁNG NGỜ",
+        "stat_hallucinated": "BỊA ĐẶT",
+        "stat_other": "KHÁC / CẢNH BÁO",
+        "summary_heading": "DANH SÁCH TRÍCH DẪN ĐÁNG CHÚ Ý",
+        "summary_heading_cont": "DANH SÁCH TRÍCH DẪN ĐÁNG CHÚ Ý (TIẾP THEO)",
+        "notice_empty": "Bản tóm tắt báo cáo: Không phát hiện trích dẫn nào trong tài liệu được tải lên.",
+        "notice_all_ok_1": "Bản tóm tắt báo cáo: Tất cả {total} trích dẫn đều HỢP LỆ.",
+        "notice_all_ok_2": "Không phát hiện dấu hiệu trích dẫn bịa đặt, sai lệch metadata hoặc sai ngữ cảnh trong tài liệu.",
+        "notice_all_ok_3": "Để xem toàn bộ bằng chứng kiểm định của tất cả trích dẫn, vui lòng xuất 'Bản kiểm định đầy đủ (Full Audit PDF)'.",
+        "notice_flagged_1": "Bản tóm tắt báo cáo: Đang hiển thị {shown} / {total} trích dẫn đáng chú ý cần rà soát.",
+        "notice_flagged_2": "Đã lược bớt {omitted} trích dẫn trong bản tóm tắt này ({verified} trích dẫn hợp lệ{more}).",
+        "notice_flagged_more": " và {count} trích dẫn cảnh báo khác",
+        "notice_flagged_3": "Lưu ý: Đây là bản tóm tắt thu gọn. Để xem đầy đủ toàn bộ trích dẫn và bằng chứng kiểm tra, vui lòng xuất 'Full Audit PDF'.",
+        "top_verified_heading": "TRÍCH DẪN MẪU ĐÃ XÁC MINH HỢP LỆ:",
+        "untitled_citation": "Trích dẫn chưa rõ tiêu đề",
+        "first_author": "Tác giả đầu",
+        "unknown_author": "Chưa rõ tác giả",
+        "year": "Năm",
+        "venue": "Nơi công bố",
+        "source": "Nguồn",
+        "unknown_src": "Chưa rõ",
+        "existence": "Tồn tại",
+        "exist_yes": "Đã xác minh",
+        "exist_no": "Không tìm thấy",
+        "exist_short_yes": "Tồn tại: Có",
+        "exist_short_no": "Tồn tại: Không",
+        "sim_label": "Tương đồng",
+        "confidence": "Độ tin cậy",
+        "claim_heading": "Ngữ cảnh trích dẫn trong bài:",
+        "claim_prefix": "Trích dẫn",
+        "verdict_prefix": "Kết luận & Lý do",
+        "verdict_short": "Nhận định",
+        "default_expl": "Không phát hiện bất thường.",
+        "default_expl_short": "Hợp lệ.",
+        "rule_prefix": "Quy tắc phát hiện",
+        "admin_override_prefix": "Quản trị viên đã duyệt lại",
+        "full_heading": "BẢNG KIỂM ĐỊNH TOÀN BỘ TRÍCH DẪN ({total} MỤC)",
+        "full_heading_cont": "BẢNG KIỂM ĐỊNH TOÀN BỘ TRÍCH DẪN (TIẾP THEO)",
+        "full_empty": "Không có trích dẫn nào được phát hiện trong tài liệu này.",
+        "col_headers": ["#", "Trạng thái", "Tác giả đầu & Năm", "Tiêu đề, Nguồn & Nhận định", "Bằng chứng đối chiếu"],
+        "footer_summary": "Báo cáo tóm tắt",
+        "footer_full": "Toàn bộ bảng kiểm định ({total} trích dẫn)",
+        "footer_brand": "Nền tảng Kiểm định Liêm chính Học thuật VeriCite",
+        "page_label": "Trang {cur} / {total}",
+        "status_pills": {
+            "VERIFIED": "HỢP LỆ",
+            "SUSPICIOUS": "ĐÁNG NGỜ",
+            "HALLUCINATED": "BỊA ĐẶT",
+            "METADATA_MISMATCH": "SAI METADATA",
+            "UNVERIFIABLE": "THIẾU DỮ LIỆU",
+            "UNVERIFIED": "CHƯA XÁC MINH",
+        },
+    },
+    "en": {
+        "subtitle": "— Academic Citation Integrity Audit Report",
+        "tag_summary": "EXECUTIVE SUMMARY",
+        "tag_full": "FULL AUDIT TRAIL",
+        "unnamed_doc": "Unnamed Document",
+        "doc_label": "Document:",
+        "report_id_label": "Report ID:",
+        "date_label": "Analyzed:",
+        "engine_label": "Engine:",
+        "status_label": "Status:",
+        "size_label": "File size:",
+        "status_completed": "COMPLETED",
+        "integrity_title": "ACADEMIC INTEGRITY",
+        "verdict_high": "HIGH INTEGRITY",
+        "verdict_mid": "MODERATE RISK",
+        "verdict_low": "HIGH FABRICATION RISK",
+        "stat_total": "TOTAL",
+        "stat_verified": "VERIFIED",
+        "stat_suspicious": "SUSPICIOUS",
+        "stat_hallucinated": "FABRICATED",
+        "stat_other": "OTHER / FLAGGED",
+        "summary_heading": "FLAGGED & NOTABLE CITATIONS (SUMMARY HIGHLIGHTS)",
+        "summary_heading_cont": "FLAGGED & NOTABLE CITATIONS (CONTINUED)",
+        "notice_empty": "Summary Report: No citations were detected in the uploaded document.",
+        "notice_all_ok_1": "Summary Report: All {total} citations are VERIFIED.",
+        "notice_all_ok_2": "No signs of fabricated citations, metadata discrepancies, or context mismatches were detected.",
+        "notice_all_ok_3": "To inspect the complete evidence trail for all citations, export 'Full Audit PDF'.",
+        "notice_flagged_1": "Summary Report: Showing {shown} of {total} citations requiring review.",
+        "notice_flagged_2": "{omitted} citations omitted from this summary ({verified} verified{more}).",
+        "notice_flagged_more": " and {count} additional flagged items",
+        "notice_flagged_3": "Note: This is a condensed summary, not the complete audit trail. Export 'Full Audit PDF' to view every citation.",
+        "top_verified_heading": "SAMPLE VERIFIED CITATIONS:",
+        "untitled_citation": "Untitled Citation",
+        "first_author": "First Author",
+        "unknown_author": "Unknown Author",
+        "year": "Year",
+        "venue": "Venue",
+        "source": "Source",
+        "unknown_src": "Unknown",
+        "existence": "Existence",
+        "exist_yes": "Verified",
+        "exist_no": "Not found",
+        "exist_short_yes": "Exists: Yes",
+        "exist_short_no": "Exists: No",
+        "sim_label": "Semantic Sim",
+        "confidence": "Confidence",
+        "claim_heading": "In-Text Citation Context (Claim):",
+        "claim_prefix": "Claim",
+        "verdict_prefix": "Verdict & Reason",
+        "verdict_short": "Verdict",
+        "default_expl": "No anomalies detected.",
+        "default_expl_short": "Valid.",
+        "rule_prefix": "Decision Rule",
+        "admin_override_prefix": "Admin Reviewed",
+        "full_heading": "COMPLETE CITATION AUDIT TABLE ({total} CITATIONS)",
+        "full_heading_cont": "COMPLETE CITATION AUDIT TABLE (CONTINUED)",
+        "full_empty": "No citations were detected in this document.",
+        "col_headers": ["#", "Status", "First Author & Year", "Title, Source & Verdict", "Forensic Evidence"],
+        "footer_summary": "Summary Report",
+        "footer_full": "Full Audit Trail ({total} citations)",
+        "footer_brand": "VeriCite Academic Integrity Platform",
+        "page_label": "Page {cur} / {total}",
+        "status_pills": {
+            "VERIFIED": "VERIFIED",
+            "SUSPICIOUS": "SUSPICIOUS",
+            "HALLUCINATED": "HALLUCINATED",
+            "METADATA_MISMATCH": "MISMATCH",
+            "UNVERIFIABLE": "UNVERIFIABLE",
+            "UNVERIFIED": "UNVERIFIED",
+        },
+    },
+}
+
+
 def generate_report_pdf(
     report: AnalysisReportResponse,
     mode: str = "summary",
+    lang: str = "vi",
 ) -> bytes:
     """
     Generate a complete, professionally formatted PDF verification report.
@@ -152,11 +299,13 @@ def generate_report_pdf(
         report: The AnalysisReportResponse data object.
         mode: "summary" (default, executive overview + up to 10 flagged items)
               or "full" (dense structured audit table of ALL citations).
+        lang: "vi" (Vietnamese, default) or "en" (English).
 
     Returns:
         bytes: Raw PDF file bytes ready for download or streaming.
     """
     normalized_mode = "full" if (mode or "").strip().lower() == "full" else "summary"
+    s = _PDF_STRINGS["en" if (lang or "").strip().lower() == "en" else "vi"]
     doc = pymupdf.open()
 
     regular_font_file = _find_font(_REGULAR_FONTS)
@@ -253,7 +402,7 @@ def generate_report_pdf(
         )
         current_page.insert_text(
             (MARGIN_LEFT + 86, y + 13),
-            "— Báo cáo kiểm định trích dẫn học thuật",
+            s["subtitle"],
             fontname=FN_REG,
             fontsize=9.0,
             color=COLOR_MUTED,
@@ -261,7 +410,7 @@ def generate_report_pdf(
 
         # Right mode badge
         is_summary = normalized_mode == "summary"
-        tag_text = "BẢN TÓM TẮT (SUMMARY)" if is_summary else "TOÀN DIỆN (FULL AUDIT)"
+        tag_text = s["tag_summary"] if is_summary else s["tag_full"]
         tag_bg = COLOR_BRAND_LIGHT if is_summary else (0.92, 0.97, 0.94)
         tag_border = COLOR_BRAND if is_summary else (0.35, 0.75, 0.50)
         tag_col = COLOR_BRAND if is_summary else (0.05, 0.55, 0.28)
@@ -281,8 +430,8 @@ def generate_report_pdf(
         y += 24.0
 
         # Metadata summary card (content-wrapped document name)
-        raw_doc_name = clean_str(report.filename or "Unnamed Document")
-        name_lines = _wrap_text_lines(raw_doc_name, meas_reg, 8.0, 160.0)
+        raw_doc_name = clean_str(report.filename or s["unnamed_doc"])
+        name_lines = _wrap_text_lines(raw_doc_name, meas_reg, 8.0, 155.0)
         card_h = 36.0 if len(name_lines) <= 1 else 46.0
 
         shape = current_page.new_shape()
@@ -294,28 +443,29 @@ def generate_report_pdf(
         col2_x = MARGIN_LEFT + 210.0
         col3_x = MARGIN_LEFT + 412.0
 
-        current_page.insert_text((col1_x, y + 13), "Tài liệu:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col1_x, y + 13), s["doc_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
         if name_lines:
-            current_page.insert_text((col1_x + 36, y + 13), name_lines[0], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+            current_page.insert_text((col1_x + 44, y + 13), name_lines[0], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
             if len(name_lines) > 1:
-                current_page.insert_text((col1_x + 36, y + 23), name_lines[1], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+                current_page.insert_text((col1_x + 44, y + 23), name_lines[1], fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
         else:
-            current_page.insert_text((col1_x + 36, y + 13), "N/A", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+            current_page.insert_text((col1_x + 44, y + 13), "N/A", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
         meta_y2 = y + (25.0 if len(name_lines) <= 1 else 35.0)
-        current_page.insert_text((col1_x, meta_y2), "Mã báo cáo:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
-        current_page.insert_text((col1_x + 48, meta_y2), report.id[:20], fontname=FN_MONO, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col1_x, meta_y2), s["report_id_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col1_x + 50, meta_y2), report.id[:20], fontname=FN_MONO, fontsize=7.5, color=COLOR_SECONDARY)
 
-        current_page.insert_text((col2_x, y + 13), "Ngày phân tích:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col2_x, y + 13), s["date_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
         current_page.insert_text((col2_x + 64, y + 13), clean_str(str(report.uploadDate)), fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
-        current_page.insert_text((col2_x, meta_y2), "Động cơ kiểm định:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
-        current_page.insert_text((col2_x + 78, meta_y2), "Neuro-Symbolic v1.0", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
+        current_page.insert_text((col2_x, meta_y2), s["engine_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col2_x + 64, meta_y2), "Neuro-Symbolic v1.0", fontname=FN_REG, fontsize=8.0, color=COLOR_PRIMARY)
 
-        current_page.insert_text((col3_x, y + 13), "Trạng thái:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
-        current_page.insert_text((col3_x + 46, y + 13), str(report.status), fontname=FN_BOLD, fontsize=8.0, color=(0.05, 0.55, 0.28))
+        current_page.insert_text((col3_x, y + 13), s["status_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        status_disp = s["status_completed"] if str(report.status).upper() == "COMPLETED" else str(report.status)
+        current_page.insert_text((col3_x + 48, y + 13), status_disp, fontname=FN_BOLD, fontsize=8.0, color=(0.05, 0.55, 0.28))
 
-        current_page.insert_text((col3_x, meta_y2), "Dung lượng:", fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
+        current_page.insert_text((col3_x, meta_y2), s["size_label"], fontname=FN_BOLD, fontsize=7.5, color=COLOR_SECONDARY)
         current_page.insert_text((col3_x + 48, meta_y2), clean_str(str(report.fileSize or "N/A")), fontname=FN_REG, fontsize=8.0, color=COLOR_SECONDARY)
 
         y += card_h + 10.0
@@ -333,13 +483,13 @@ def generate_report_pdf(
         score = report.integrityScore
         if score >= 80:
             score_col, score_bg, score_border = STATUS_PALETTE["VERIFIED"]
-            verdict_text = "ĐỘ TIN CẬY CAO"
+            verdict_text = s["verdict_high"]
         elif score >= 50:
             score_col, score_bg, score_border = STATUS_PALETTE["SUSPICIOUS"]
-            verdict_text = "RỦI RO TRUNG BÌNH"
+            verdict_text = s["verdict_mid"]
         else:
             score_col, score_bg, score_border = STATUS_PALETTE["HALLUCINATED"]
-            verdict_text = "RỦI RO BỊA ĐẶT CAO"
+            verdict_text = s["verdict_low"]
 
         badge_w = 126.0
         shape = current_page.new_shape()
@@ -349,7 +499,7 @@ def generate_report_pdf(
 
         current_page.insert_text(
             (MARGIN_LEFT + 12, y + 18),
-            "ACADEMIC INTEGRITY",
+            s["integrity_title"],
             fontname=FN_BOLD,
             fontsize=6.8,
             color=score_col,
@@ -379,11 +529,11 @@ def generate_report_pdf(
         # Right Metric Counters (5 metric boxes)
         other_count = (report.metadataMismatch or 0) + (report.unverifiable or 0) + (report.unverified or 0)
         stats = [
-            ("TỔNG SỐ", str(report.totalCitations), COLOR_PRIMARY),
-            ("HỢP LỆ", str(report.verified), STATUS_PALETTE["VERIFIED"][0]),
-            ("ĐÁNG NGỜ", str(report.suspicious), STATUS_PALETTE["SUSPICIOUS"][0]),
-            ("BỊA ĐẶT", str(report.hallucinated), STATUS_PALETTE["HALLUCINATED"][0]),
-            ("KHÁC / CẢNH BÁO", str(other_count), (0.75, 0.40, 0.10)),
+            (s["stat_total"], str(report.totalCitations), COLOR_PRIMARY),
+            (s["stat_verified"], str(report.verified), STATUS_PALETTE["VERIFIED"][0]),
+            (s["stat_suspicious"], str(report.suspicious), STATUS_PALETTE["SUSPICIOUS"][0]),
+            (s["stat_hallucinated"], str(report.hallucinated), STATUS_PALETTE["HALLUCINATED"][0]),
+            (s["stat_other"], str(other_count), (0.75, 0.40, 0.10)),
         ]
 
         stat_start_x = MARGIN_LEFT + badge_w + 10.0
@@ -442,7 +592,7 @@ def generate_report_pdf(
         # Section Heading
         current_page.insert_text(
             (MARGIN_LEFT, y + 10),
-            "DANH SÁCH TRÍCH DẪN ĐÁNG CHÚ Ý (SUMMARY HIGHLIGHTS)",
+            s["summary_heading"],
             fontname=FN_BOLD,
             fontsize=10.5,
             color=COLOR_PRIMARY,
@@ -451,28 +601,25 @@ def generate_report_pdf(
 
         # Disclaimer / Omission Notice Box
         if len(report.citations) == 0:
-            notice_lines = [
-                "Bản tóm tắt báo cáo: Không phát hiện trích dẫn nào trong tài liệu được tải lên."
-            ]
+            notice_lines = [s["notice_empty"]]
             box_bg = COLOR_CARD_BG
             box_border = COLOR_BORDER
             box_text_col = COLOR_MUTED
         elif not flagged:
             notice_lines = [
-                f"Bản tóm tắt báo cáo: Tất cả {report.totalCitations} trích dẫn đều HỢP LỆ (VERIFIED).",
-                "Không phát hiện dấu hiệu trích dẫn bịa đặt, sai lệch metadata hoặc không có cơ sở trong tài liệu.",
-                "Để xem toàn bộ audit trail của tất cả các trích dẫn, vui lòng xuất báo cáo 'Full Audit PDF'."
+                s["notice_all_ok_1"].format(total=report.totalCitations),
+                s["notice_all_ok_2"],
+                s["notice_all_ok_3"],
             ]
             box_bg = STATUS_PALETTE["VERIFIED"][1]
             box_border = STATUS_PALETTE["VERIFIED"][2]
             box_text_col = STATUS_PALETTE["VERIFIED"][0]
         else:
+            more_txt = s["notice_flagged_more"].format(count=omitted_flagged) if omitted_flagged > 0 else ""
             notice_lines = [
-                f"Bản tóm tắt báo cáo: Đang hiển thị {len(displayed_items)} / {report.totalCitations} trích dẫn đáng chú ý / cần lưu ý.",
-                f"Đã lược bớt {total_omitted} trích dẫn trong bản tóm tắt này ({omitted_verified} trích dẫn hợp lệ"
-                + (f" và {omitted_flagged} trích dẫn cảnh báo khác" if omitted_flagged > 0 else "")
-                + ").",
-                "Lưu ý đây là bản tóm tắt thu gọn, không phải toàn bộ audit trail. Để xem đầy đủ toàn bộ trích dẫn và bằng chứng kiểm tra, vui lòng xuất 'Full Audit PDF'."
+                s["notice_flagged_1"].format(shown=len(displayed_items), total=report.totalCitations),
+                s["notice_flagged_2"].format(omitted=total_omitted, verified=omitted_verified, more=more_txt),
+                s["notice_flagged_3"],
             ]
             box_bg = (1.00, 0.98, 0.94)
             box_border = (0.95, 0.82, 0.55)
@@ -499,7 +646,7 @@ def generate_report_pdf(
             if report.citations:
                 current_page.insert_text(
                     (MARGIN_LEFT, y + 10),
-                    "DANH SÁCH TRÍCH DẪN MẪU ĐÃ XÁC MINH HỢP LỆ (TOP VERIFIED CITATIONS):",
+                    s["top_verified_heading"],
                     fontname=FN_BOLD,
                     fontsize=8.5,
                     color=COLOR_SECONDARY,
@@ -516,26 +663,29 @@ def generate_report_pdf(
         nonlocal y
 
         st = (cit.status or "UNVERIFIABLE").upper()
+        st_label = s["status_pills"].get(st, st)
         text_col, bg_col, border_col = STATUS_PALETTE.get(st, STATUS_PALETTE["UNVERIFIABLE"])
 
         # Extract only the first author
         first_author = _format_first_author(cit)
+        if first_author == "Unknown Author":
+            first_author = s["unknown_author"]
 
         # Wrap text components
         title_w = CONTENT_WIDTH - 120.0  # leave room for status badge
-        raw_title = clean_str(cit.title or cit.citationText or "Untitled Citation")
+        raw_title = clean_str(cit.title or cit.citationText or s["untitled_citation"])
         title_lines = _wrap_text_lines(raw_title, meas_bold, 8.5, title_w) or [raw_title[:60]]
 
-        meta_line = f"Tác giả đầu: {first_author}"
+        meta_line = f"{s['first_author']}: {first_author}"
         if cit.year:
-            meta_line += f" • Năm: {cit.year}"
+            meta_line += f" • {s['year']}: {cit.year}"
         if cit.venue:
-            meta_line += f" • Nơi công bố: {clean_str(cit.venue)}"
+            meta_line += f" • {s['venue']}: {clean_str(cit.venue)}"
         meta_lines = _wrap_text_lines(meta_line, meas_reg, 7.5, CONTENT_WIDTH - 24.0)
 
         # DOI / URL
         link_url = cit.url or (f"https://doi.org/{cit.doi}" if cit.doi else "")
-        doi_display = f"DOI: {cit.doi}" if cit.doi else (f"Nguồn: {link_url}" if link_url else "")
+        doi_display = f"DOI: {cit.doi}" if cit.doi else (f"{s['source']}: {link_url}" if link_url else "")
         doi_lines = _wrap_text_lines(doi_display, meas_reg, 7.2, CONTENT_WIDTH - 24.0) if doi_display else []
 
         # Claim context (wrapped without arbitrary character cutoff)
@@ -546,8 +696,12 @@ def generate_report_pdf(
             claim_lines = _wrap_text_lines(f'"{claim_text}"', meas_it, 7.2, CONTENT_WIDTH - 30.0)
 
         # Verdict explanation (wrapped cleanly, prioritizing verdict & reason over raw abstract)
-        expl_text = clean_str(cit.explanation) or "Không phát hiện bất thường."
-        expl_lines = _wrap_text_lines(f"Kết luận & Lý do: {expl_text}", meas_reg, 7.2, CONTENT_WIDTH - 24.0)
+        expl_text = clean_str(cit.explanation) or s["default_expl"]
+        if cit.adminOverride and isinstance(cit.adminOverride, dict):
+            ovr_reason = clean_str(cit.adminOverride.get("reason") or "")
+            ovr_by = clean_str(cit.adminOverride.get("reviewerName") or "Admin")
+            expl_text = f"[{s['admin_override_prefix']} — {ovr_by}: {ovr_reason}] {expl_text}"
+        expl_lines = _wrap_text_lines(f"{s['verdict_prefix']}: {expl_text}", meas_reg, 7.2, CONTENT_WIDTH - 24.0)
 
         has_rule = bool(cit.decisionRule)
 
@@ -565,7 +719,7 @@ def generate_report_pdf(
         # Check page boundary
         if y + card_h > FOOTER_TOP - 10:
             add_page()
-            draw_page_header_continued("DANH SÁCH TRÍCH DẪN ĐÁNG CHÚ Ý (TIẾP THEO)")
+            draw_page_header_continued(s["summary_heading_cont"])
 
         card_rect = pymupdf.Rect(MARGIN_LEFT, y, MARGIN_RIGHT, y + card_h)
         shape = current_page.new_shape()
@@ -592,7 +746,7 @@ def generate_report_pdf(
         shape.draw_rect(pymupdf.Rect(bx, cy - 8, bx + badge_w, cy + 6))
         shape.finish(fill=bg_col, color=border_col, width=0.5)
         shape.commit()
-        current_page.insert_text((bx + 6, cy - 1), f"● {st}", fontname=FN_BOLD, fontsize=7.0, color=text_col)
+        current_page.insert_text((bx + 6, cy - 1), f"● {st_label}", fontname=FN_BOLD, fontsize=7.0, color=text_col)
 
         # Title lines
         tx = MARGIN_LEFT + 36.0
@@ -620,18 +774,18 @@ def generate_report_pdf(
         shape.finish(fill=COLOR_CARD_BG, color=COLOR_BORDER, width=0.5)
         shape.commit()
 
-        src_val = cit.apiSource or "Chưa rõ"
-        exist_val = "Đã xác minh" if cit.existenceVerified else "Không tìm thấy"
+        src_val = cit.apiSource or s["unknown_src"]
+        exist_val = s["exist_yes"] if cit.existenceVerified else s["exist_no"]
         sim_val = f"{cit.semanticSimilarity:.2f}" if cit.semanticSimilarity is not None else "N/A"
         nli_val = cit.nliLabel or "N/A"
         conf_val = f"{int(cit.confidence * 100)}%" if cit.confidence else "N/A"
 
         fx = MARGIN_LEFT + 12.0
-        current_page.insert_text((fx, cy + 7), f"Nguồn: {src_val}", fontname=FN_BOLD, fontsize=6.5, color=COLOR_SECONDARY)
-        current_page.insert_text((fx + 100, cy + 7), f"Tồn tại: {exist_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
-        current_page.insert_text((fx + 215, cy + 7), f"Semantic Sim: {sim_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
+        current_page.insert_text((fx, cy + 7), f"{s['source']}: {src_val}", fontname=FN_BOLD, fontsize=6.5, color=COLOR_SECONDARY)
+        current_page.insert_text((fx + 100, cy + 7), f"{s['existence']}: {exist_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
+        current_page.insert_text((fx + 215, cy + 7), f"{s['sim_label']}: {sim_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
         current_page.insert_text((fx + 325, cy + 7), f"NLI: {nli_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
-        current_page.insert_text((fx + 420, cy + 7), f"Độ tin cậy: {conf_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
+        current_page.insert_text((fx + 420, cy + 7), f"{s['confidence']}: {conf_val}", fontname=FN_REG, fontsize=6.5, color=COLOR_SECONDARY)
         cy += 20.0
 
         # In-text claim box (if present)
@@ -642,7 +796,7 @@ def generate_report_pdf(
             shape.finish(fill=(0.98, 0.98, 1.0), color=(0.88, 0.90, 0.96), width=0.5)
             shape.commit()
 
-            current_page.insert_text((MARGIN_LEFT + 12, cy + 5), "Ngữ cảnh trích dẫn trong bài (In-Text Claim):", fontname=FN_BOLD, fontsize=6.5, color=COLOR_BRAND)
+            current_page.insert_text((MARGIN_LEFT + 12, cy + 5), s["claim_heading"], fontname=FN_BOLD, fontsize=6.5, color=COLOR_BRAND)
             for c_idx, cl in enumerate(claim_lines):
                 current_page.insert_text((MARGIN_LEFT + 12, cy + 15 + c_idx * 9.5), cl, fontname=FN_IT, fontsize=7.2, color=COLOR_PRIMARY)
             cy += cbox_h + 3.0
@@ -656,7 +810,7 @@ def generate_report_pdf(
         if has_rule:
             current_page.insert_text(
                 (MARGIN_LEFT + 10, cy),
-                f"Quy tắc phát hiện: {cit.decisionRule}",
+                f"{s['rule_prefix']}: {cit.decisionRule}",
                 fontname=FN_MONO,
                 fontsize=6.5,
                 color=COLOR_MUTED,
@@ -674,7 +828,7 @@ def generate_report_pdf(
         # Section Heading
         current_page.insert_text(
             (MARGIN_LEFT, y + 10),
-            f"BẢNG KIỂM ĐỊNH TOÀN BỘ TRÍCH DẪN ({report.totalCitations} CITATIONS)",
+            s["full_heading"].format(total=report.totalCitations),
             fontname=FN_BOLD,
             fontsize=10.5,
             color=COLOR_PRIMARY,
@@ -688,7 +842,7 @@ def generate_report_pdf(
             shape.commit()
             current_page.insert_text(
                 (MARGIN_LEFT + 16, y + 20),
-                "Không có trích dẫn nào được phát hiện trong tài liệu này.",
+                s["full_empty"],
                 fontname=FN_REG,
                 fontsize=9.0,
                 color=COLOR_MUTED,
@@ -696,13 +850,6 @@ def generate_report_pdf(
             y += 44.0
             return
 
-        # Table Column Geometry
-        # Total content width = 523.28 pt
-        # Col 0 (# / Marker): 26 pt
-        # Col 1 (Trạng thái / Status): 74 pt
-        # Col 2 (Tác giả đầu & Năm): 86 pt
-        # Col 3 (Tiêu đề, DOI & Nhận định): 216 pt
-        # Col 4 (Bằng chứng & Số liệu): 121.28 pt
         col_w = [26.0, 74.0, 86.0, 216.0, 121.28]
         col_x = [MARGIN_LEFT]
         for w in col_w[:-1]:
@@ -716,14 +863,7 @@ def generate_report_pdf(
             shape.finish(fill=COLOR_CARD_ALT, color=COLOR_BORDER, width=0.75)
             shape.commit()
 
-            headers = [
-                "#",
-                "Trạng thái",
-                "Tác giả đầu & Năm",
-                "Tiêu đề, Nguồn & Nhận định",
-                "Bằng chứng đối chiếu",
-            ]
-            for i, h in enumerate(headers):
+            for i, h in enumerate(s["col_headers"]):
                 align_x = col_x[i] + 4.0
                 current_page.insert_text(
                     (align_x, y + 11),
@@ -740,17 +880,20 @@ def generate_report_pdf(
         # Render every single citation as a compact structured row
         for idx, cit in enumerate(report.citations):
             st = (cit.status or "UNVERIFIABLE").upper()
+            st_label = s["status_pills"].get(st, st)
             text_col, bg_col, border_col = STATUS_PALETTE.get(st, STATUS_PALETTE["UNVERIFIABLE"])
 
             first_author = _format_first_author(cit)
+            if first_author == "Unknown Author":
+                first_author = s["unknown_author"]
             marker = clean_str(cit.marker) or f"[{idx + 1}]"
 
             # Column 2 (Author & Year)
-            author_lines = _wrap_text_lines(first_author, meas_bold, 7.0, col_w[2] - 8.0) or ["Unknown Author"]
+            author_lines = _wrap_text_lines(first_author, meas_bold, 7.0, col_w[2] - 8.0) or [s["unknown_author"]]
             year_str = str(cit.year) if cit.year else "—"
 
             # Column 3 (Title, DOI, Claim, Explanation)
-            raw_title = clean_str(cit.title or cit.citationText or "Untitled Citation")
+            raw_title = clean_str(cit.title or cit.citationText or s["untitled_citation"])
             title_lines = _wrap_text_lines(raw_title, meas_bold, 7.5, col_w[3] - 8.0) or [raw_title[:45]]
 
             link_url = cit.url or (f"https://doi.org/{cit.doi}" if cit.doi else "")
@@ -759,18 +902,20 @@ def generate_report_pdf(
 
             claim_lines = []
             if cit.claimSentence:
-                claim_lines = _wrap_text_lines(f'Claim: "{clean_str(cit.claimSentence)}"', meas_it, 6.5, col_w[3] - 8.0)
+                claim_lines = _wrap_text_lines(
+                    f'{s["claim_prefix"]}: "{clean_str(cit.claimSentence)}"', meas_it, 6.5, col_w[3] - 8.0
+                )
 
-            expl_text = clean_str(cit.explanation) or "Hợp lệ."
-            expl_lines = _wrap_text_lines(f"Nhận định: {expl_text}", meas_reg, 6.5, col_w[3] - 8.0)
+            expl_text = clean_str(cit.explanation) or s["default_expl_short"]
+            expl_lines = _wrap_text_lines(f"{s['verdict_short']}: {expl_text}", meas_reg, 6.5, col_w[3] - 8.0)
 
             # Column 4 (Forensics)
-            src_val = cit.apiSource or "Chưa rõ"
-            exist_val = "Tồn tại: Có" if cit.existenceVerified else "Tồn tại: Không"
+            src_val = cit.apiSource or s["unknown_src"]
+            exist_val = s["exist_short_yes"] if cit.existenceVerified else s["exist_short_no"]
             sim_val = f"Sim: {cit.semanticSimilarity:.2f}" if cit.semanticSimilarity is not None else "Sim: N/A"
             nli_val = f"NLI: {cit.nliLabel}" if cit.nliLabel else "NLI: N/A"
             forensic_lines = [
-                f"Nguồn: {src_val}",
+                f"{s['source']}: {src_val}",
                 exist_val,
                 f"{sim_val} | {nli_val}",
             ]
@@ -788,7 +933,7 @@ def generate_report_pdf(
             # Page boundary check: repeat header on new page!
             if y + row_h > FOOTER_TOP - 8.0:
                 add_page()
-                draw_page_header_continued(f"BẢNG KIỂM ĐỊNH TOÀN BỘ TRÍCH DẪN (TIẾP THEO) — {report.filename}")
+                draw_page_header_continued(f"{s['full_heading_cont']} — {report.filename}")
                 draw_table_header_row()
 
             # Row background
@@ -817,9 +962,9 @@ def generate_report_pdf(
             shape.commit()
             current_page.insert_text(
                 (col_x[1] + 7, row_cy + 2),
-                st,
+                st_label,
                 fontname=FN_BOLD,
-                fontsize=6.5,
+                fontsize=6.2,
                 color=text_col,
             )
 
@@ -828,7 +973,7 @@ def generate_report_pdf(
             for a_line in author_lines:
                 current_page.insert_text((col_x[2] + 4, c2_y), a_line, fontname=FN_BOLD, fontsize=7.0, color=COLOR_PRIMARY)
                 c2_y += 8.5
-            current_page.insert_text((col_x[2] + 4, c2_y), f"Năm: {year_str}", fontname=FN_REG, fontsize=6.5, color=COLOR_MUTED)
+            current_page.insert_text((col_x[2] + 4, c2_y), f"{s['year']}: {year_str}", fontname=FN_REG, fontsize=6.5, color=COLOR_MUTED)
 
             # Cell 3: Title, DOI, Claim, Explanation
             c3_y = row_cy
@@ -874,9 +1019,9 @@ def generate_report_pdf(
     # ── Add Professional Footers on All Pages ────────────────────────────────
     total_pages = len(doc)
     mode_label = (
-        "Báo cáo tóm tắt (Summary Report)"
+        s["footer_summary"]
         if normalized_mode == "summary"
-        else f"Toàn bộ audit trail ({report.totalCitations} trích dẫn)"
+        else s["footer_full"].format(total=report.totalCitations)
     )
 
     for p_idx in range(total_pages):
@@ -888,12 +1033,12 @@ def generate_report_pdf(
 
         p.insert_text(
             (MARGIN_LEFT, FOOTER_TOP + 13),
-            f"VeriCite Academic Integrity Platform • {mode_label} • Neuro-Symbolic Engine",
+            f"{s['footer_brand']} • {mode_label} • Neuro-Symbolic Engine",
             fontname=FN_REG,
             fontsize=7.0,
             color=COLOR_MUTED,
         )
-        page_str = f"Trang {p_idx + 1} / {total_pages}"
+        page_str = s["page_label"].format(cur=p_idx + 1, total=total_pages)
         p.insert_text(
             (MARGIN_RIGHT - 65, FOOTER_TOP + 13),
             page_str,

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FileText, AlertCircle, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { api } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface FileUploadProps {
   onAnalyze: (file: File) => void;
@@ -19,6 +20,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [policyMaxMB, setPolicyMaxMB] = useState<number>(maxFileSizeMBProp ?? 50);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (typeof maxFileSizeMBProp === 'number' && maxFileSizeMBProp > 0) {
@@ -44,11 +46,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   const handleFile = (file: File) => {
     setError(null);
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setError('Please select a valid PDF file.');
+      setError(t('upload.invalidPdf'));
       return;
     }
     if (file.size > effectiveMaxMB * 1024 * 1024) {
-      setError(`File too large. Maximum size is ${effectiveMaxMB} MB.`);
+      setError(t('upload.tooLarge', { max: effectiveMaxMB }));
       return;
     }
     setSelectedFile(file);
@@ -100,10 +102,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
           <div className="space-y-1">
             <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-              {dragOver ? 'Release to upload' : 'Drag PDF here or click to browse'}
+              {dragOver ? t('upload.dropRelease') : t('upload.dropHint')}
             </p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              APA and IEEE formats · Max {effectiveMaxMB} MB
+              {t('upload.formatHint', { max: effectiveMaxMB })}
             </p>
           </div>
 
@@ -143,7 +145,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 </p>
                 <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                  <span className="ml-2" style={{ color: 'var(--status-verified)' }}>Ready</span>
+                  <span className="ml-2" style={{ color: 'var(--status-verified)' }}>{t('upload.ready')}</span>
                 </p>
               </div>
             </div>
@@ -161,7 +163,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
           <div className="flex items-center justify-between pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <span className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
-              Extracts in-text citations and reference list
+              {t('upload.extractNote')}
             </span>
             <Button
               id="analyze-essay-btn"
@@ -169,7 +171,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
               onClick={() => onAnalyze(selectedFile)}
               loading={isLoading}
             >
-              {isLoading ? 'Analyzing' : 'Analyze essay'}
+              {isLoading ? t('upload.analyzing') : t('upload.analyzeBtn')}
             </Button>
           </div>
         </div>

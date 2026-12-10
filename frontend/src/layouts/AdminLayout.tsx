@@ -20,6 +20,9 @@ import {
   Activity,
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { TranslationKey } from '../i18n';
+import { LanguageToggle } from '../components/ui/LanguageToggle';
 import { api } from '../services/api';
 import { User } from '../types';
 
@@ -27,6 +30,7 @@ import { User } from '../types';
 export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const { t } = useLanguage();
 
   useEffect(() => {
     api
@@ -50,7 +54,7 @@ export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }
             style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
           />
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Verifying access…
+            {t('nav.admin.verifyingAccess')}
           </p>
         </div>
       </div>
@@ -62,28 +66,31 @@ export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }
 };
 
 // ─── Nav structure ────────────────────────────────────────────────────────────
-const navGroups = [
+const navGroups: {
+  labelKey: TranslationKey;
+  items: { labelKey: TranslationKey; path: string; icon: React.ComponentType<any>; exact?: boolean }[];
+}[] = [
   {
-    label: 'Overview',
+    labelKey: 'nav.admin.overview',
     items: [
-      { label: 'Dashboard', path: '/admin', icon: LayoutDashboard, exact: true },
-      { label: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
+      { labelKey: 'nav.admin.dashboard', path: '/admin', icon: LayoutDashboard, exact: true },
+      { labelKey: 'nav.admin.analytics', path: '/admin/analytics', icon: BarChart3 },
     ],
   },
   {
-    label: 'Management',
+    labelKey: 'nav.admin.management',
     items: [
-      { label: 'Users', path: '/admin/users', icon: Users },
-      { label: 'Documents', path: '/admin/documents', icon: FileText },
-      { label: 'Citation Reports', path: '/admin/reports', icon: BookOpen },
+      { labelKey: 'nav.admin.users', path: '/admin/users', icon: Users },
+      { labelKey: 'nav.admin.documents', path: '/admin/documents', icon: FileText },
+      { labelKey: 'nav.admin.reports', path: '/admin/reports', icon: BookOpen },
     ],
   },
   {
-    label: 'System',
+    labelKey: 'nav.admin.system',
     items: [
-      { label: 'Pipeline Monitor', path: '/admin/pipeline', icon: GitBranch },
-      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ScrollText },
-      { label: 'Settings', path: '/admin/settings', icon: Settings },
+      { labelKey: 'nav.admin.pipeline', path: '/admin/pipeline', icon: GitBranch },
+      { labelKey: 'nav.admin.auditLogs', path: '/admin/audit-logs', icon: ScrollText },
+      { labelKey: 'nav.admin.settings', path: '/admin/settings', icon: Settings },
     ],
   },
 ];
@@ -95,6 +102,7 @@ export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
 
   useEffect(() => {
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
@@ -135,15 +143,16 @@ export const AdminLayout: React.FC = () => {
             className="font-display font-semibold text-sm tracking-tight"
             style={{ color: 'var(--text-primary)' }}
           >
-            Admin Panel
+            {t('nav.admin.panelTitle')}
           </span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          <LanguageToggle id="admin-mobile-lang-toggle" />
           <button
             onClick={toggleTheme}
             className="p-1.5 rounded-md transition-colors"
             style={{ color: 'var(--text-muted)' }}
-            aria-label="Toggle theme"
+            aria-label={t('common.toggleTheme')}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -188,13 +197,13 @@ export const AdminLayout: React.FC = () => {
               className="font-display font-semibold text-sm tracking-tight leading-none block"
               style={{ color: 'var(--text-primary)' }}
             >
-              Admin Panel
+              {t('nav.admin.panelTitle')}
             </span>
             <span
               className="text-2xs block mt-0.5 font-medium"
               style={{ color: 'var(--admin-accent-text)' }}
             >
-              VeriCite System
+              {t('nav.admin.systemSub')}
             </span>
           </div>
         </div>
@@ -202,12 +211,12 @@ export const AdminLayout: React.FC = () => {
         {/* Navigation */}
         <nav className="flex-1 px-2 py-3 overflow-y-auto">
           {navGroups.map((group) => (
-            <div key={group.label} className="mb-4">
+            <div key={group.labelKey} className="mb-4">
               <p
                 className="text-2xs font-medium uppercase tracking-widest px-2 mb-1"
                 style={{ color: 'var(--text-xmuted)' }}
               >
-                {group.label}
+                {t(group.labelKey)}
               </p>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
@@ -250,7 +259,7 @@ export const AdminLayout: React.FC = () => {
                         strokeWidth={active ? 2.2 : 1.75}
                         style={{ color: active ? 'var(--admin-accent)' : undefined }}
                       />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </NavLink>
                   );
                 })}
@@ -279,8 +288,11 @@ export const AdminLayout: React.FC = () => {
           >
             <ChevronLeft className="w-3 h-3 flex-shrink-0" />
             <Shield className="w-3 h-3 flex-shrink-0" />
-            <span>Back to App</span>
+            <span>{t('common.backToApp')}</span>
           </button>
+
+          {/* Language toggle */}
+          <LanguageToggle variant="sidebar" id="admin-lang-toggle" />
 
           {/* Theme toggle */}
           <button
@@ -296,7 +308,7 @@ export const AdminLayout: React.FC = () => {
               e.currentTarget.style.background = 'transparent';
               e.currentTarget.style.color = 'var(--text-muted)';
             }}
-            aria-label="Toggle theme"
+            aria-label={t('common.toggleTheme')}
           >
             {theme === 'dark' ? (
               <Sun className="w-3.5 h-3.5 flex-shrink-0" />
@@ -304,7 +316,7 @@ export const AdminLayout: React.FC = () => {
               <Moon className="w-3.5 h-3.5 flex-shrink-0" />
             )}
             <span className="flex-1 text-left">
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              {theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
             </span>
             <span
               className="relative w-7 h-3.5 rounded-full flex-shrink-0 transition-colors"
@@ -356,7 +368,7 @@ export const AdminLayout: React.FC = () => {
                   {currentUser.name}
                 </p>
                 <p className="text-2xs truncate" style={{ color: 'var(--admin-accent-text)' }}>
-                  Administrator
+                  {t('role.admin')}
                 </p>
               </div>
               <button
@@ -364,7 +376,7 @@ export const AdminLayout: React.FC = () => {
                 onClick={handleLogout}
                 className="p-1 rounded transition-colors flex-shrink-0"
                 style={{ color: 'var(--text-muted)' }}
-                title="Sign out"
+                title={t('common.signOut')}
                 onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
               >
@@ -403,19 +415,22 @@ export const AdminLayout: React.FC = () => {
               /
             </span>
             <span className="text-xs font-medium" style={{ color: 'var(--admin-accent-text)' }}>
-              Admin Panel
+              {t('nav.admin.panelTitle')}
             </span>
           </div>
-          <div
-            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-medium"
-            style={{
-              background: 'var(--admin-accent-bg)',
-              border: '1px solid var(--admin-accent-border)',
-              color: 'var(--admin-accent-text)',
-            }}
-          >
-            <ShieldAlert className="w-2.5 h-2.5" />
-            Admin Mode
+          <div className="flex items-center gap-2.5">
+            <LanguageToggle id="admin-topbar-lang-toggle" />
+            <div
+              className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-medium"
+              style={{
+                background: 'var(--admin-accent-bg)',
+                border: '1px solid var(--admin-accent-border)',
+                color: 'var(--admin-accent-text)',
+              }}
+            >
+              <ShieldAlert className="w-2.5 h-2.5" />
+              {t('nav.admin.modeBadge')}
+            </div>
           </div>
         </div>
 

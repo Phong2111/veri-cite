@@ -151,6 +151,7 @@ export interface AnalysisSettings {
   similarityThreshold: number; // e.g. 0.45
   notifyOnComplete: boolean;
   emailNotification: boolean;
+  language?: 'vi' | 'en';
   isCustomCitationStyle?: boolean;
   isCustomSimilarityThreshold?: boolean;
   systemDefaults?: {

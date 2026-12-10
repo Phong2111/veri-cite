@@ -5,6 +5,8 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
 import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { LanguageToggle } from '../components/ui/LanguageToggle';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -14,6 +16,7 @@ export const Login: React.FC = () => {
   const [showForgotHelp, setShowForgotHelp] = useState(false);
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +26,7 @@ export const Login: React.FC = () => {
       await api.login(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'Invalid email or password.');
+      setError(err instanceof Error && err.message ? err.message : t('auth.login.errorFallback'));
     } finally {
       setLoading(false);
     }
@@ -34,21 +37,24 @@ export const Login: React.FC = () => {
       className="min-h-screen flex relative"
       style={{ background: 'var(--bg-base)' }}
     >
-      {/* Theme toggle — top right */}
-      <button
-        id="auth-theme-toggle"
-        onClick={toggleTheme}
-        className="absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors"
-        style={{
-          background: 'rgba(128,128,128,0.06)',
-          border: '1px solid var(--border-subtle)',
-          color: 'var(--text-muted)',
-        }}
-        aria-label="Toggle theme"
-        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      >
-        {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-      </button>
+      {/* Language & Theme toggles — top right */}
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <LanguageToggle id="auth-lang-toggle" />
+        <button
+          id="auth-theme-toggle"
+          onClick={toggleTheme}
+          className="p-2 rounded-lg transition-colors"
+          style={{
+            background: 'rgba(128,128,128,0.06)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-muted)',
+          }}
+          aria-label={t('common.toggleTheme')}
+          title={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      </div>
       {/* ── Left panel: editorial branding ── */}
       <div
         className="hidden lg:flex flex-col justify-between w-[420px] flex-shrink-0 px-10 py-10"
@@ -70,12 +76,12 @@ export const Login: React.FC = () => {
         {/* Tagline */}
         <div className="space-y-4">
           <h1 className="text-3xl font-semibold tracking-tight leading-snug" style={{ color: 'var(--text-primary)' }}>
-            Academic citation
+            {t('auth.login.heroTitle1')}
             <br />
-            <span style={{ color: 'var(--text-muted)' }}>integrity, automated.</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('auth.login.heroTitle2')}</span>
           </h1>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Detect hallucinated, misattributed, and suspicious sources in student essays using neuro-symbolic AI and cross-referencing across CrossRef, Semantic Scholar, and OpenAlex.
+            {t('auth.login.heroDesc')}
           </p>
         </div>
 
@@ -109,10 +115,10 @@ export const Login: React.FC = () => {
           {/* Heading */}
           <div className="mb-7">
             <h2 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Sign in
+              {t('auth.login.title')}
             </h2>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-              Enter your research account credentials
+              {t('auth.login.subtitle')}
             </p>
           </div>
 
@@ -135,11 +141,11 @@ export const Login: React.FC = () => {
             <Input
               id="login-email"
               type="email"
-              placeholder="you@institution.edu"
+              placeholder={t('auth.login.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               leftIcon={<Mail className="w-3.5 h-3.5" />}
-              label="Email"
+              label={t('auth.login.email')}
               required
             />
             <div className="space-y-1.5">
@@ -150,7 +156,7 @@ export const Login: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 leftIcon={<Lock className="w-3.5 h-3.5" />}
-                label="Password"
+                label={t('auth.login.password')}
                 required
               />
               <div className="flex justify-end">
@@ -162,7 +168,7 @@ export const Login: React.FC = () => {
                   onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
                   onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
                 >
-                  Forgot password?
+                  {t('auth.login.forgot')}
                 </button>
               </div>
               {showForgotHelp && (
@@ -174,7 +180,7 @@ export const Login: React.FC = () => {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  Password resets are handled by your VeriCite administrator. Ask an admin to issue a temporary password, then sign in and update it under <strong>Settings → Security</strong>.
+                  {t('auth.login.forgotHelp')}
                 </div>
               )}
             </div>
@@ -187,14 +193,14 @@ export const Login: React.FC = () => {
               size="lg"
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              Sign in
+              {t('auth.login.submit')}
             </Button>
           </form>
 
           {/* Divider + register link */}
           <div className="mt-6 pt-6" style={{ borderTop: '1px solid var(--border-subtle)' }}>
             <p className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
-              No account?{' '}
+              {t('auth.login.noAccount')}{' '}
               <button
                 type="button"
                 onClick={() => navigate('/register')}
@@ -203,7 +209,7 @@ export const Login: React.FC = () => {
                 onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
               >
-                Create one
+                {t('auth.login.createOne')}
               </button>
             </p>
           </div>
