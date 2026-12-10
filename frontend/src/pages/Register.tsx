@@ -23,8 +23,8 @@ export const Register: React.FC = () => {
     try {
       await api.register(name, email, password);
       navigate('/dashboard');
-    } catch {
-      setError('Registration failed. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Registration failed. Please try again.');
     } finally { setLoading(false); }
   };
 

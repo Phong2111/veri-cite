@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, AlertCircle } from 'lucide-react';
 import { FileUpload } from '../components/documents/FileUpload';
 import { Button } from '../components/ui/Button';
 import { AnalysisProgressModal } from '../components/analysis/AnalysisProgressModal';
@@ -24,15 +24,23 @@ export const Dashboard: React.FC = () => {
   const [analysisStep, setAnalysisStep] = useState<AnalysisStepId>('extract');
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [activeFileName, setActiveFileName] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.getDocuments().then(setDocuments);
+    api.getDocuments().then(setDocuments).catch(() => {});
     // BUG-009 FIX: Fetch real user instead of using hardcoded mockCurrentUser
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
+    const onUserUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<User>).detail;
+      if (detail) setCurrentUser(detail);
+    };
+    window.addEventListener('vericite:user-updated', onUserUpdated);
+    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
   }, []);
 
   const handleAnalyzeEssay = async (file: File) => {
+    setUploadError(null);
     setActiveFileName(file.name);
     setIsAnalyzing(true);
     setAnalysisProgress(10);
@@ -45,7 +53,7 @@ export const Dashboard: React.FC = () => {
     } catch (err) {
       console.error(err);
       setIsAnalyzing(false);
-      alert('Analysis failed. Please try again.');
+      setUploadError(err instanceof Error && err.message ? err.message : 'Analysis failed. Please try again.');
     }
   };
 
@@ -93,6 +101,19 @@ export const Dashboard: React.FC = () => {
           </span>
         </div>
         <FileUpload onAnalyze={handleAnalyzeEssay} isLoading={isAnalyzing} />
+        {uploadError && (
+          <div
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs"
+            style={{
+              background: 'rgba(239,68,68,0.07)',
+              border: '1px solid rgba(239,68,68,0.18)',
+              color: 'var(--status-hallucinated)',
+            }}
+          >
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>{uploadError}</span>
+          </div>
+        )}
       </section>
 
       {/* ── Recent analyses ── */}

@@ -1,26 +1,54 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FileText, AlertCircle, X } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { api } from '../../services/api';
 
 interface FileUploadProps {
   onAnalyze: (file: File) => void;
   isLoading?: boolean;
+  maxFileSizeMB?: number;
 }
 
-export const FileUpload: React.FC<FileUploadProps> = ({ onAnalyze, isLoading = false }) => {
+export const FileUpload: React.FC<FileUploadProps> = ({
+  onAnalyze,
+  isLoading = false,
+  maxFileSizeMB: maxFileSizeMBProp,
+}) => {
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [policyMaxMB, setPolicyMaxMB] = useState<number>(maxFileSizeMBProp ?? 50);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (typeof maxFileSizeMBProp === 'number' && maxFileSizeMBProp > 0) {
+      setPolicyMaxMB(maxFileSizeMBProp);
+      return;
+    }
+    let active = true;
+    api
+      .getSettings()
+      .then((s) => {
+        if (active && typeof s.maxFileSizeMB === 'number' && s.maxFileSizeMB > 0) {
+          setPolicyMaxMB(s.maxFileSizeMB);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [maxFileSizeMBProp]);
+
+  const effectiveMaxMB = maxFileSizeMBProp ?? policyMaxMB;
 
   const handleFile = (file: File) => {
     setError(null);
-    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       setError('Please select a valid PDF file.');
       return;
     }
-    if (file.size > 25 * 1024 * 1024) {
-      setError('File too large. Maximum size is 25 MB.');
+    if (file.size > effectiveMaxMB * 1024 * 1024) {
+      setError(`File too large. Maximum size is ${effectiveMaxMB} MB.`);
       return;
     }
     setSelectedFile(file);
@@ -75,7 +103,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onAnalyze, isLoading = f
               {dragOver ? 'Release to upload' : 'Drag PDF here or click to browse'}
             </p>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              APA and IEEE formats · Max 25 MB
+              APA and IEEE formats · Max {effectiveMaxMB} MB
             </p>
           </div>
 

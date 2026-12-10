@@ -13,6 +13,7 @@ Quy trình tuần tự:
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from pathlib import Path
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
@@ -44,6 +45,15 @@ from backend.app.schemas.report import (
 logger = get_logger(__name__)
 
 ProgressCallback = Callable[[str, int, Optional[str]], None]
+
+
+@dataclass(frozen=True)
+class AnalysisPreferences:
+    """Per-request analysis preferences (thread-safe override without mutating singleton Settings)."""
+
+    citation_style: Optional[CitationStyle] = None
+    similarity_threshold: Optional[float] = None
+    multilingual_similarity_threshold: Optional[float] = None
 
 
 class DocumentPipelineService:
@@ -94,18 +104,27 @@ class DocumentPipelineService:
         """
         threshold = self.settings.SIMILARITY_THRESHOLD
         multi_threshold = getattr(self.settings, "MULTILINGUAL_SIMILARITY_THRESHOLD", 0.42)
+        base_high = getattr(self.settings, "SIMILARITY_HIGH_THRESHOLD", 0.65)
+        effective_high = max(
+            base_high,
+            min(0.98, round(max(threshold, multi_threshold) + 0.10, 2)),
+        )
         sim_checker = getattr(self, "similarity_checker", None)
         if sim_checker is not None:
             if hasattr(sim_checker, "_threshold_low"):
                 sim_checker._threshold_low = threshold
             if hasattr(sim_checker, "_multilingual_threshold_low"):
                 sim_checker._multilingual_threshold_low = multi_threshold
+            if hasattr(sim_checker, "_threshold_high"):
+                sim_checker._threshold_high = effective_high
         rule_engine = getattr(getattr(self, "decision_engine", None), "rule_engine", None)
         if rule_engine is not None:
             if hasattr(rule_engine, "sim_low_threshold"):
                 rule_engine.sim_low_threshold = threshold
             if hasattr(rule_engine, "multilingual_sim_low_threshold"):
                 rule_engine.multilingual_sim_low_threshold = multi_threshold
+            if hasattr(rule_engine, "sim_high_threshold"):
+                rule_engine.sim_high_threshold = effective_high
         vs = getattr(self, "verification_service", None)
         if vs is not None:
             if hasattr(vs, "reconfigure"):
@@ -131,6 +150,7 @@ class DocumentPipelineService:
         file_path: Union[str, Path],
         run_neuro_checker: bool = True,
         progress_callback: Optional[ProgressCallback] = None,
+        preferences: Optional[AnalysisPreferences] = None,
     ) -> DocumentVerificationReport:
         """
         Xử lý tài liệu từ file PDF trên đĩa.
@@ -143,6 +163,7 @@ class DocumentPipelineService:
             filename=path.name,
             run_neuro_checker=run_neuro_checker,
             progress_callback=progress_callback,
+            preferences=preferences,
         )
 
     def process_pdf_bytes(
@@ -151,6 +172,7 @@ class DocumentPipelineService:
         filename: Optional[str] = "document.pdf",
         run_neuro_checker: bool = True,
         progress_callback: Optional[ProgressCallback] = None,
+        preferences: Optional[AnalysisPreferences] = None,
     ) -> DocumentVerificationReport:
         """
         Xử lý tài liệu từ bytes (khi người dùng tải file lên API).
@@ -168,6 +190,7 @@ class DocumentPipelineService:
             filename=filename,
             run_neuro_checker=run_neuro_checker,
             progress_callback=progress_callback,
+            preferences=preferences,
         )
 
     def process_extracted_document(
@@ -176,6 +199,7 @@ class DocumentPipelineService:
         filename: Optional[str] = None,
         run_neuro_checker: bool = True,
         progress_callback: Optional[ProgressCallback] = None,
+        preferences: Optional[AnalysisPreferences] = None,
     ) -> DocumentVerificationReport:
         """
         Thực hiện toàn bộ luồng kiểm tra trên ExtractedDocument.
@@ -201,15 +225,31 @@ class DocumentPipelineService:
             logger.warning("references_raw_text is empty, fallback to full_text segment")
             raw_ref_text = extracted_doc.full_text
 
-        # Bóc tách danh mục references
+        # Bóc tách danh mục references (tôn trọng user citation_style khi user chọn rõ APA/IEEE)
+        user_style = (
+            preferences.citation_style
+            if (preferences and preferences.citation_style in (CitationStyle.APA, CitationStyle.IEEE))
+            else None
+        )
+        expected_ref_style = (
+            user_style
+            if user_style is not None
+            else (
+                extracted_doc.detected_style
+                if extracted_doc.detected_style != CitationStyle.UNKNOWN
+                else self._configured_default_style()
+            )
+        )
         references: List[ReferenceEntry] = self.ref_parser.parse_references(
-            raw_ref_text, expected_style=extracted_doc.detected_style
+            raw_ref_text, expected_style=expected_ref_style
         )
         logger.info("Extracted %d reference entries from references list", len(references))
 
         # Bóc tách in-text citations từ thân bài
-        configured_style = self._configured_default_style()
-        if extracted_doc.detected_style != CitationStyle.UNKNOWN:
+        configured_style = user_style or self._configured_default_style()
+        if user_style is not None:
+            detected_style = user_style
+        elif extracted_doc.detected_style != CitationStyle.UNKNOWN:
             detected_style = extracted_doc.detected_style
         elif references:
             detected_style = references[0].style
@@ -306,26 +346,55 @@ class DocumentPipelineService:
                                 abstract="",
                             )
 
+        user_thr_override = (
+            preferences.similarity_threshold
+            if (preferences and preferences.similarity_threshold is not None)
+            else None
+        )
+        user_ml_thr_override = (
+            preferences.multilingual_similarity_threshold
+            if (preferences and preferences.multilingual_similarity_threshold is not None)
+            else user_thr_override
+        )
+
         total_neuro = len(neuro_candidates)
         if total_neuro == 0:
             _emit("compare", 85, "Context comparison complete (no abstracts required check).")
         else:
             for n_idx, (ref_id, abstract_text, primary_claim) in enumerate(neuro_candidates):
                 try:
-                    s_res = self.similarity_checker.compute_similarity_chunked(
-                        claim=primary_claim,
-                        abstract=abstract_text,
-                    )
+                    if user_thr_override is not None:
+                        try:
+                            s_res = self.similarity_checker.compute_similarity_chunked(
+                                claim=primary_claim,
+                                abstract=abstract_text,
+                                threshold_low=user_thr_override,
+                            )
+                        except TypeError:
+                            s_res = self.similarity_checker.compute_similarity_chunked(
+                                claim=primary_claim,
+                                abstract=abstract_text,
+                            )
+                    else:
+                        s_res = self.similarity_checker.compute_similarity_chunked(
+                            claim=primary_claim,
+                            abstract=abstract_text,
+                        )
                     similarity_results[ref_id] = s_res
 
                     detected_lang = getattr(s_res, "language_detected", "en") or "en"
-                    get_thr = getattr(self.similarity_checker, "get_threshold_low_for_language", None)
-                    raw_thr = get_thr(detected_lang) if callable(get_thr) else None
-                    low_thr = (
-                        raw_thr
-                        if isinstance(raw_thr, (int, float))
-                        else self.similarity_checker._threshold_low
-                    )
+                    if detected_lang != "en" and user_ml_thr_override is not None:
+                        low_thr = user_ml_thr_override
+                    elif user_thr_override is not None:
+                        low_thr = user_thr_override
+                    else:
+                        get_thr = getattr(self.similarity_checker, "get_threshold_low_for_language", None)
+                        raw_thr = get_thr(detected_lang) if callable(get_thr) else None
+                        low_thr = (
+                            raw_thr
+                            if isinstance(raw_thr, (int, float))
+                            else self.similarity_checker._threshold_low
+                        )
 
                     # Chỉ chạy NLI khi ngôn ngữ phù hợp (bỏ qua English NLI trên tiếng Việt nếu chưa bật Multilingual NLI)
                     can_run_nli = bool(
@@ -378,7 +447,17 @@ class DocumentPipelineService:
                 is_ghost=False,
             )
 
-            report_item = self.decision_engine.process_citation(decision_input)
+            cit_lang = (getattr(s_res, "language_detected", None) or "en").lower() if s_res else "en"
+            cit_thr_override = (
+                user_ml_thr_override if (cit_lang != "en" and user_ml_thr_override is not None) else user_thr_override
+            )
+            if cit_thr_override is not None:
+                report_item = self.decision_engine.process_citation(
+                    decision_input,
+                    threshold_low_override=cit_thr_override,
+                )
+            else:
+                report_item = self.decision_engine.process_citation(decision_input)
             citation_reports.append(report_item)
 
         # ---------------------------------------------------------------------

@@ -148,26 +148,28 @@ def get_module_health() -> List[Dict[str, Any]]:
         "lastCheck": now,
     })
 
-    # Validator: số nguồn đang bật
-    enabled = [
+    # Validator: phân biệt 5 nguồn lõi vs nguồn CORE tùy chọn (cần API key riêng)
+    core_enabled = [
         bool(settings.ENABLE_CROSSREF),
         bool(settings.ENABLE_OPENALEX),
         bool(settings.ENABLE_SEMANTIC_SCHOLAR),
         bool(settings.ENABLE_VN_LOCAL),
         bool(settings.ENABLE_DOAJ),
-        bool(settings.ENABLE_CORE and (settings.CORE_API_KEY or "").strip()),
     ]
-    n_enabled = sum(1 for e in enabled if e)
+    optional_core_active = bool(settings.ENABLE_CORE and (settings.CORE_API_KEY or "").strip())
+    n_core_enabled = sum(1 for e in core_enabled if e)
+    n_enabled = n_core_enabled + (1 if optional_core_active else 0)
+    total_sources = len(core_enabled) + 1
     chk = _check_import("backend.app.modules.validator.verification_service")
     if not chk["ok"] or n_enabled == 0:
         v_status = "offline"
-    elif n_enabled < len(enabled):
+    elif n_core_enabled < len(core_enabled):
         v_status = "degraded"
     else:
         v_status = "healthy"
     modules.append({
         "name": "validator",
-        "displayName": f"Symbolic Academic Validator ({n_enabled}/{len(enabled)} sources enabled)",
+        "displayName": f"Symbolic Academic Validator ({n_enabled}/{total_sources} sources enabled)",
         "status": v_status,
         "latencyMs": chk["ms"],
         "modelLoaded": chk["ok"] and n_enabled > 0,

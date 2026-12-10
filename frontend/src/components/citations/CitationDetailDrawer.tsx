@@ -12,6 +12,7 @@ import {
   Search,
   Cpu,
   HelpCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
@@ -277,6 +278,19 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
                 #{citationIndex}
               </span>
               <CitationBadge status={citation.status} />
+              {citation.adminOverride && (
+                <span
+                  className="inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded-full"
+                  style={{
+                    background: 'var(--admin-accent-bg)',
+                    border: '1px solid var(--admin-accent-border)',
+                    color: 'var(--admin-accent-text)',
+                  }}
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  Admin Reviewed
+                </span>
+              )}
             </div>
             <button
               id="drawer-close-btn"
@@ -421,6 +435,39 @@ export const CitationDetailDrawer: React.FC<CitationDetailDrawerProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Admin Override Banner */}
+            {citation.adminOverride && (
+              <div
+                className="p-4 rounded-xl space-y-1.5"
+                style={{
+                  background: 'var(--admin-accent-bg)',
+                  border: '1px solid var(--admin-accent-border)',
+                }}
+              >
+                <div
+                  className="flex items-center justify-between gap-2 text-xs font-semibold"
+                  style={{ color: 'var(--admin-accent-text)' }}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4" />
+                    Administrator Review Override
+                  </span>
+                  <span className="font-mono text-2xs font-normal opacity-80">
+                    {citation.adminOverride.originalStatus} → {citation.adminOverride.newStatus}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                  {citation.adminOverride.reason}
+                </p>
+                <p className="text-2xs" style={{ color: 'var(--text-muted)' }}>
+                  Reviewed by <strong>{citation.adminOverride.reviewerName}</strong>
+                  {citation.adminOverride.createdAt
+                    ? ` · ${new Date(citation.adminOverride.createdAt).toLocaleString()}`
+                    : ''}
+                </p>
+              </div>
+            )}
 
             {/* Verdict note */}
             <div

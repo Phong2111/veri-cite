@@ -44,6 +44,16 @@ export interface SearchAttempt {
   details?: string;
 }
 
+export interface CitationAdminOverride {
+  id: string;
+  originalStatus: string;
+  newStatus: string;
+  reason: string;
+  reviewerId: string;
+  reviewerName: string;
+  createdAt: string;
+}
+
 export interface Citation {
   id: string;
   ref_id: string;
@@ -83,6 +93,7 @@ export interface Citation {
   sourceAbstract?: string;
   searchAttempts?: SearchAttempt[];
   decisionRule?: string;
+  adminOverride?: CitationAdminOverride | null;
 }
 
 export interface AnalysisReport {
@@ -137,9 +148,36 @@ export interface User {
 
 export interface AnalysisSettings {
   citationStyle: CitationStyle;
-  similarityThreshold: number; // e.g. 0.50
+  similarityThreshold: number; // e.g. 0.45
   notifyOnComplete: boolean;
   emailNotification: boolean;
+  isCustomCitationStyle?: boolean;
+  isCustomSimilarityThreshold?: boolean;
+  systemDefaults?: {
+    citationStyle: CitationStyle;
+    similarityThreshold: number;
+    multilingualSimilarityThreshold?: number;
+  };
+  maxFileSizeMB?: number;
+  adminNotifyOnComplete?: boolean;
+  adminEmailNotificationsEnabled?: boolean;
+  smtpConfigured?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  documentId?: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
 }
 
 export type AnalysisStepId = 'extract' | 'verify' | 'compare' | 'report';

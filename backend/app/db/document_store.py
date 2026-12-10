@@ -80,6 +80,17 @@ CREATE TABLE IF NOT EXISTS system_settings (
 );
 """
 
+_DDL_USER_SETTINGS = """
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id              TEXT PRIMARY KEY,
+    citation_style       TEXT DEFAULT NULL,
+    similarity_threshold REAL DEFAULT NULL,
+    notify_on_complete   INTEGER DEFAULT NULL,
+    email_notification   INTEGER DEFAULT NULL,
+    updated_at           TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
 _DDL_AUDIT_LOGS = """
 CREATE TABLE IF NOT EXISTS audit_logs (
     id          TEXT PRIMARY KEY,
@@ -201,6 +212,7 @@ _TABLE_DDL = [
     _DDL_REPORTS,
     _DDL_USERS,
     _DDL_SYSTEM_SETTINGS,
+    _DDL_USER_SETTINGS,
     _DDL_AUDIT_LOGS,
     _DDL_CITATION_OVERRIDES,
     _DDL_JOBS,
@@ -650,11 +662,13 @@ class DocumentStore:
             finally:
                 conn.close()
 
-    def get_report(self, report_id: str) -> Optional[AnalysisReportResponse]:
+    def get_report(self, report_id: str, apply_overrides: bool = True) -> Optional[AnalysisReportResponse]:
         """
         Lấy AnalysisReportResponse theo report ID hoặc document ID.
 
         Tìm theo id trước, nếu không thấy thì thử document_id.
+        Khi ``apply_overrides=True`` (mặc định), chồng động các phán quyết ghi đè của admin
+        từ bảng ``citation_overrides`` lên bản copy trả về mà vẫn giữ nguyên JSON AI gốc trong DB.
         """
         with self._conn_lock:
             conn = self._connect()
@@ -674,7 +688,49 @@ class DocumentStore:
                 if row is None:
                     return None
 
-                return AnalysisReportResponse.model_validate_json(row["report_json"])
+                report = AnalysisReportResponse.model_validate_json(row["report_json"])
+
+                if apply_overrides and report.citations:
+                    override_rows = conn.execute(
+                        "SELECT * FROM citation_overrides WHERE document_id IN (?, ?)",
+                        (report.id, report.documentId),
+                    ).fetchall()
+                    if override_rows:
+                        ov_map = {
+                            r["citation_id"]: {
+                                "id": r["id"],
+                                "citationId": r["citation_id"],
+                                "originalStatus": r["original_status"],
+                                "newStatus": r["new_status"],
+                                "reason": r["reason"],
+                                "reviewerId": r["reviewer_id"],
+                                "reviewerName": r["reviewer_name"],
+                                "createdAt": str(r["created_at"]),
+                            }
+                            for r in override_rows
+                        }
+                        changed = False
+                        for cit in report.citations:
+                            ov = ov_map.get(cit.id)
+                            if ov is not None:
+                                cit.status = ov["newStatus"]
+                                cit.adminOverride = ov
+                                changed = True
+                        if changed:
+                            report.verified = sum(1 for c in report.citations if c.status == "VERIFIED")
+                            report.suspicious = sum(1 for c in report.citations if c.status == "SUSPICIOUS")
+                            report.hallucinated = sum(1 for c in report.citations if c.status == "HALLUCINATED")
+                            report.metadataMismatch = sum(
+                                1 for c in report.citations if c.status == "METADATA_MISMATCH"
+                            )
+                            report.unverifiable = sum(
+                                1 for c in report.citations if c.status == "UNVERIFIABLE"
+                            )
+                            report.unverified = sum(
+                                1 for c in report.citations if c.status == "UNVERIFIED"
+                            )
+
+                return report
             finally:
                 conn.close()
 
@@ -761,19 +817,41 @@ class DocumentStore:
                 conn.close()
 
     def update_user(self, user_id: str, updates: dict) -> Optional[UserInDB]:
-        """Cập nhật thông tin người dùng (tên, khoa, role, status)."""
+        """Cập nhật thông tin người dùng (tên, email, khoa, role, status)."""
         with self._conn_lock:
             conn = self._connect()
             try:
+                existing_row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+                if not existing_row:
+                    return None
+
                 fields = []
                 vals = []
-                for k in ["name", "department", "role", "status"]:
+                for k in ["name", "email", "department", "role", "status"]:
                     if k in updates and updates[k] is not None:
+                        val = updates[k].strip() if isinstance(updates[k], str) else updates[k]
+                        if k == "email":
+                            val = val.lower()
+                            dup = conn.execute(
+                                "SELECT id FROM users WHERE LOWER(email) = ? AND id != ?",
+                                (val, user_id),
+                            ).fetchone()
+                            if dup:
+                                raise ValueError(f"Email already registered: {val}")
                         fields.append(f"{k} = ?")
-                        vals.append(updates[k])
+                        vals.append(val)
+
+                # Refresh generated ui-avatars URL when name changes
+                if "name" in updates and updates["name"]:
+                    cur_avatar = existing_row["avatar"] or ""
+                    if not cur_avatar or "ui-avatars.com/api/" in cur_avatar:
+                        new_name_q = urllib.parse.quote_plus(updates["name"].strip())
+                        bg = "dc2626" if (updates.get("role") or existing_row["role"]) == "admin" else "2563eb"
+                        fields.append("avatar = ?")
+                        vals.append(f"https://ui-avatars.com/api/?name={new_name_q}&background={bg}&color=fff&size=128")
+
                 if not fields:
-                    row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-                    return self._row_to_user(row) if row else None
+                    return self._row_to_user(existing_row)
                 vals.append(user_id)
                 conn.execute(f"UPDATE users SET {', '.join(fields)} WHERE id = ?", vals)
                 conn.commit()
@@ -810,6 +888,7 @@ class DocumentStore:
                         conn.execute("DELETE FROM reports WHERE document_id = ? OR id = ?", (r["id"], r["id"]))
                     conn.execute("DELETE FROM documents WHERE user_id = ?", (user_id,))
                 conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM user_settings WHERE user_id = ?", (user_id,))
                 cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
                 conn.commit()
                 return cur.rowcount > 0
@@ -1319,6 +1398,143 @@ class DocumentStore:
             finally:
                 conn.close()
 
+    # ─── Per-User Settings ────────────────────────────────────────────────
+
+    def get_user_settings(self, user_id: str) -> dict:
+        """
+        Trả về cấu hình phân tích & thông báo hiệu lực của từng người dùng (bền vững trong SQLite),
+        tự động kế thừa giá trị mặc định từ System Settings của Admin khi user chưa tùy chỉnh.
+        """
+        sys_cfg = self.get_system_settings()
+        sys_analysis = sys_cfg.get("analysisDefaults", {})
+        sys_notif = sys_cfg.get("notifications", {})
+        sys_upload = sys_cfg.get("uploadPolicy", {})
+
+        default_style = str(sys_analysis.get("citationStyle") or "UNKNOWN").upper()
+        if default_style not in ("APA", "IEEE", "UNKNOWN"):
+            default_style = "UNKNOWN"
+        default_threshold = float(sys_analysis.get("similarityThreshold", 0.45))
+        default_multi_threshold = float(sys_analysis.get("multilingualSimilarityThreshold", 0.42))
+        admin_notify = bool(sys_notif.get("notifyOnComplete", True))
+        admin_email = bool(sys_notif.get("emailNotificationsEnabled", True))
+        max_file_mb = int(sys_upload.get("maxFileSizeMB", 50))
+
+        row = None
+        if user_id:
+            with self._conn_lock:
+                conn = self._connect()
+                try:
+                    row = conn.execute(
+                        "SELECT * FROM user_settings WHERE user_id = ?",
+                        (user_id,),
+                    ).fetchone()
+                finally:
+                    conn.close()
+
+        custom_style = row["citation_style"] if (row and row["citation_style"] is not None) else None
+        custom_thr = row["similarity_threshold"] if (row and row["similarity_threshold"] is not None) else None
+        custom_notify = (
+            bool(row["notify_on_complete"])
+            if (row and row["notify_on_complete"] is not None)
+            else True
+        )
+        custom_email = (
+            bool(row["email_notification"])
+            if (row and row["email_notification"] is not None)
+            else True
+        )
+
+        return {
+            "citationStyle": custom_style if custom_style in ("APA", "IEEE", "UNKNOWN") else default_style,
+            "similarityThreshold": float(custom_thr) if custom_thr is not None else default_threshold,
+            "notifyOnComplete": custom_notify,
+            "emailNotification": custom_email,
+            "isCustomCitationStyle": custom_style is not None,
+            "isCustomSimilarityThreshold": custom_thr is not None,
+            "systemDefaults": {
+                "citationStyle": default_style,
+                "similarityThreshold": default_threshold,
+                "multilingualSimilarityThreshold": default_multi_threshold,
+            },
+            "maxFileSizeMB": max_file_mb,
+            "adminNotifyOnComplete": admin_notify,
+            "adminEmailNotificationsEnabled": admin_email,
+        }
+
+    def update_user_settings(
+        self,
+        user_id: str,
+        updates: dict,
+        reset_to_defaults: bool = False,
+    ) -> dict:
+        """Lưu cấu hình cá nhân của user vào SQLite (hoặc đặt lại về mặc định hệ thống)."""
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                if reset_to_defaults:
+                    conn.execute(
+                        """
+                        INSERT INTO user_settings (user_id, citation_style, similarity_threshold, updated_at)
+                        VALUES (?, NULL, NULL, datetime('now'))
+                        ON CONFLICT(user_id) DO UPDATE SET
+                            citation_style = NULL,
+                            similarity_threshold = NULL,
+                            updated_at = datetime('now')
+                        """,
+                        (user_id,),
+                    )
+                    conn.commit()
+                    return self.get_user_settings(user_id)
+
+                existing = conn.execute(
+                    "SELECT * FROM user_settings WHERE user_id = ?", (user_id,)
+                ).fetchone()
+
+                citation_style = existing["citation_style"] if existing else None
+                similarity_threshold = existing["similarity_threshold"] if existing else None
+                notify_on_complete = existing["notify_on_complete"] if existing else None
+                email_notification = existing["email_notification"] if existing else None
+
+                if "citationStyle" in updates:
+                    val = updates["citationStyle"]
+                    if val is None:
+                        citation_style = None
+                    else:
+                        norm = str(val).upper()
+                        citation_style = "UNKNOWN" if norm == "AUTO" else norm
+                if "similarityThreshold" in updates:
+                    val = updates["similarityThreshold"]
+                    similarity_threshold = None if val is None else float(val)
+                if "notifyOnComplete" in updates and updates["notifyOnComplete"] is not None:
+                    notify_on_complete = 1 if updates["notifyOnComplete"] else 0
+                if "emailNotification" in updates and updates["emailNotification"] is not None:
+                    email_notification = 1 if updates["emailNotification"] else 0
+
+                conn.execute(
+                    """
+                    INSERT INTO user_settings
+                        (user_id, citation_style, similarity_threshold, notify_on_complete, email_notification, updated_at)
+                    VALUES (?, ?, ?, ?, ?, datetime('now'))
+                    ON CONFLICT(user_id) DO UPDATE SET
+                        citation_style = excluded.citation_style,
+                        similarity_threshold = excluded.similarity_threshold,
+                        notify_on_complete = excluded.notify_on_complete,
+                        email_notification = excluded.email_notification,
+                        updated_at = datetime('now')
+                    """,
+                    (
+                        user_id,
+                        citation_style,
+                        similarity_threshold,
+                        notify_on_complete,
+                        email_notification,
+                    ),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        return self.get_user_settings(user_id)
+
     # ─── Background Jobs (bền vững qua restart) ───────────────────────────
 
     def upsert_job(self, job: Dict[str, Any]) -> None:
@@ -1741,6 +1957,7 @@ class DocumentStore:
 _MUTATION_TOPICS: Dict[str, Tuple[str, ...]] = {
     "save_document": ("documents", "pipeline"),
     "save_report": ("documents",),
+    "save_citation_override": ("documents",),
     "delete_document": ("documents",),
     "reassign_document_owner": ("documents", "users"),
     "create_user": ("users",),

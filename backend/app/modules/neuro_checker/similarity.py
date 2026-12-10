@@ -243,17 +243,27 @@ class SimilarityChecker:
         dot = np.dot(vec_a, vec_b)
         return float(np.clip(dot, -1.0, 1.0))
 
+    def _effective_high_threshold(
+        self, low: float, threshold_high: Optional[float] = None
+    ) -> float:
+        base_high = self._threshold_high if threshold_high is None else threshold_high
+        return max(base_high, min(0.98, round(low + 0.10, 2)))
+
     def _classify_score(
-        self, score: float, threshold_low: Optional[float] = None
+        self,
+        score: float,
+        threshold_low: Optional[float] = None,
+        threshold_high: Optional[float] = None,
     ) -> Tuple[VerificationStatus, Optional[ErrorType]]:
         """
         Phân loại score thành verdict:
-        - score >= threshold_high → VERIFIED (xanh)
-        - threshold_low <= score < threshold_high → SUSPICIOUS (vàng nhạt)
-        - score < threshold_low → SUSPICIOUS + TYPE_3 (vàng đậm)
+        - score >= effective_high → VERIFIED (xanh)
+        - low <= score < effective_high → SUSPICIOUS (vàng nhạt)
+        - score < low → SUSPICIOUS + TYPE_3 (vàng đậm)
         """
         low = self._threshold_low if threshold_low is None else threshold_low
-        if score >= self._threshold_high:
+        high = self._effective_high_threshold(low, threshold_high=threshold_high)
+        if score >= high:
             return VerificationStatus.VERIFIED, None
 
         if score >= low:
@@ -264,7 +274,11 @@ class SimilarityChecker:
     # ─── Public Methods ───────────────────────────────────────────────
 
     def compute_similarity(
-        self, claim: str, abstract: str
+        self,
+        claim: str,
+        abstract: str,
+        threshold_low: Optional[float] = None,
+        threshold_high: Optional[float] = None,
     ) -> SimilarityResult:
         """
         Tính cosine similarity giữa claim và abstract.
@@ -319,8 +333,14 @@ class SimilarityChecker:
 
         # Cosine similarity
         score = self._cosine_similarity(claim_vec, abstract_vec)
-        low_thr = self.get_threshold_low_for_language(detected_lang)
-        verdict, error_type = self._classify_score(score, threshold_low=low_thr)
+        low_thr = (
+            threshold_low
+            if threshold_low is not None
+            else self.get_threshold_low_for_language(detected_lang)
+        )
+        verdict, error_type = self._classify_score(
+            score, threshold_low=low_thr, threshold_high=threshold_high
+        )
 
         context_status = "TOPIC_RELEVANT" if score >= low_thr else "TOPIC_DIVERGENT"
 
@@ -354,6 +374,8 @@ class SimilarityChecker:
         claim: str,
         abstract: str,
         chunk_size: int = 3,
+        threshold_low: Optional[float] = None,
+        threshold_high: Optional[float] = None,
     ) -> SimilarityResult:
         """
         Cosine similarity với chunked abstract.
@@ -365,18 +387,24 @@ class SimilarityChecker:
         abstract_str = (abstract or "").strip()
 
         if not claim_str or not abstract_str:
-            return self.compute_similarity(claim_str, abstract_str)
+            return self.compute_similarity(
+                claim_str, abstract_str, threshold_low=threshold_low, threshold_high=threshold_high
+            )
 
         sentences = _split_into_sentences(abstract_str)
         if len(sentences) <= chunk_size:
-            result = self.compute_similarity(claim_str, abstract_str)
+            result = self.compute_similarity(
+                claim_str, abstract_str, threshold_low=threshold_low, threshold_high=threshold_high
+            )
             result.best_matching_chunk = abstract_str
             result.chunk_scores = [result.similarity_score]
             return result
 
         chunks = _chunk_sentences(sentences, chunk_size)
         if not chunks:
-            return self.compute_similarity(claim_str, abstract_str)
+            return self.compute_similarity(
+                claim_str, abstract_str, threshold_low=threshold_low, threshold_high=threshold_high
+            )
 
         # Detect language
         lang_claim, warn_claim = _detect_language(claim_str)
@@ -408,8 +436,14 @@ class SimilarityChecker:
         max_idx = scores.index(max_score)
         best_chunk = chunks[max_idx]
 
-        low_thr = self.get_threshold_low_for_language(detected_lang)
-        verdict, error_type = self._classify_score(max_score, threshold_low=low_thr)
+        low_thr = (
+            threshold_low
+            if threshold_low is not None
+            else self.get_threshold_low_for_language(detected_lang)
+        )
+        verdict, error_type = self._classify_score(
+            max_score, threshold_low=low_thr, threshold_high=threshold_high
+        )
         context_status = "TOPIC_RELEVANT" if max_score >= low_thr else "TOPIC_DIVERGENT"
 
         logger.debug(

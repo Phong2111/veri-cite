@@ -11,6 +11,7 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
@@ -21,8 +22,8 @@ export const Login: React.FC = () => {
     try {
       await api.login(email, password);
       navigate('/dashboard');
-    } catch {
-      setError('Invalid email or password.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
@@ -155,6 +156,7 @@ export const Login: React.FC = () => {
               <div className="flex justify-end">
                 <button
                   type="button"
+                  onClick={() => setShowForgotHelp((v) => !v)}
                   className="text-xs transition-colors"
                   style={{ color: 'var(--text-muted)' }}
                   onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
@@ -163,6 +165,18 @@ export const Login: React.FC = () => {
                   Forgot password?
                 </button>
               </div>
+              {showForgotHelp && (
+                <div
+                  className="px-3.5 py-2.5 rounded-lg text-xs leading-relaxed"
+                  style={{
+                    background: 'rgba(59,130,246,0.07)',
+                    border: '1px solid rgba(59,130,246,0.2)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  Password resets are handled by your VeriCite administrator. Ask an admin to issue a temporary password, then sign in and update it under <strong>Settings → Security</strong>.
+                </div>
+              )}
             </div>
 
             <Button

@@ -390,9 +390,11 @@ export const AdminDashboard: React.FC = () => {
               </div>
               <div className="space-y-2">
                 {stats.recentIssues.map((doc) => (
-                  <div
+                  <button
                     key={doc.id}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2"
+                    type="button"
+                    onClick={() => navigate(`/reports/${doc.id}`)}
+                    className="w-full text-left flex items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-white/[0.04]"
                     style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
                   >
                     <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: getIntegrityColor(doc.integrityScore) }} />
@@ -410,7 +412,7 @@ export const AdminDashboard: React.FC = () => {
                     >
                       {doc.integrityScore === 0 ? '–' : doc.integrityScore}
                     </span>
-                  </div>
+                  </button>
                 ))}
                 {stats.recentIssues.length === 0 && (
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>

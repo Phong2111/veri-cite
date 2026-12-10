@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from fastapi.responses import JSONResponse
 
 from backend.app.api.deps import (
+    build_analysis_preferences,
     get_current_user,
     get_document_store,
     get_pipeline_service,
@@ -262,10 +263,12 @@ async def upload_and_analyze(
     # ── Step 6: Run pipeline ─────────────────────────────────────────────────
     try:
         pipeline = get_pipeline_service()
+        preferences = build_analysis_preferences(current_user.id)
         doc_report = pipeline.process_pdf_bytes(
             pdf_bytes=pdf_bytes,
             filename=file.filename,
             run_neuro_checker=True,
+            preferences=preferences,
         )
     except Exception as e:
         tb = traceback.format_exc()
@@ -318,6 +321,19 @@ async def upload_and_analyze(
         detail=f"Uploaded and analyzed {doc_item.filename} ({doc_item.fileSize}). Integrity: {doc_item.integrityScore}%",
         ip=request.client.host if request.client else "127.0.0.1",
     )
+
+    try:
+        from backend.app.services.notification_service import notify_job_outcome
+
+        notify_job_outcome(
+            current_user.id,
+            file.filename,
+            True,
+            document_id=report_resp.id,
+            integrity_score=report_resp.integrityScore,
+        )
+    except Exception as notify_exc:  # pragma: no cover
+        logger.debug("Sync upload notification skipped: %s", notify_exc)
 
     logger.info(
         "Analysis completed: %s | Score: %d | Citations: %d",

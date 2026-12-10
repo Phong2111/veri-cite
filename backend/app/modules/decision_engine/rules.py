@@ -106,13 +106,32 @@ class NeuroSymbolicRuleEngine:
         )
         self.sim_high_threshold = self._settings.SIMILARITY_HIGH_THRESHOLD
 
-    def _low_threshold_for_result(self, s_res: Optional[SimilarityResult]) -> float:
+    def _low_threshold_for_result(
+        self,
+        s_res: Optional[SimilarityResult],
+        threshold_low_override: Optional[float] = None,
+    ) -> float:
+        if threshold_low_override is not None:
+            return threshold_low_override
         lang = (getattr(s_res, "language_detected", None) or "en").lower() if s_res else "en"
         if lang != "en":
             return self.multilingual_sim_low_threshold
         return self.sim_low_threshold
 
-    def evaluate(self, decision_input: DecisionInput) -> RuleDecision:
+    def effective_high_threshold(
+        self,
+        low_thr: float,
+        threshold_high_override: Optional[float] = None,
+    ) -> float:
+        base_high = self.sim_high_threshold if threshold_high_override is None else threshold_high_override
+        return max(base_high, min(0.98, round(low_thr + 0.10, 2)))
+
+    def evaluate(
+        self,
+        decision_input: DecisionInput,
+        threshold_low_override: Optional[float] = None,
+        threshold_high_override: Optional[float] = None,
+    ) -> RuleDecision:
         """
         Đánh giá và đưa ra quyết định cho một citation theo bộ luật Neuro-Symbolic.
         """
@@ -257,9 +276,10 @@ class NeuroSymbolicRuleEngine:
         # Áp dụng khi nguồn có thật, nhưng kiểm tra ngữ nghĩa giữa câu khẳng định (claim) và abstract bị lệch.
         # CHỈ áp dụng khi s_res có thể áp dụng (is_applicable=True, có abstract và có claim).
         # Tuyệt đối không quy kết Type 3 khi thiếu abstract hoặc thiếu claim (khi đó là thiếu bằng chứng/unverifiable).
+        low_thr = self._low_threshold_for_result(s_res, threshold_low_override=threshold_low_override)
+        high_thr = self.effective_high_threshold(low_thr, threshold_high_override=threshold_high_override)
         if s_res is not None and getattr(s_res, "is_applicable", True):
             sim_score = s_res.similarity_score
-            low_thr = self._low_threshold_for_result(s_res)
             has_contradiction = bool(nli_res and nli_res.label == "contradiction" and nli_res.contradiction_prob >= 0.6)
             is_low_sim = sim_score < low_thr
 
@@ -290,7 +310,7 @@ class NeuroSymbolicRuleEngine:
                         "language_detected": getattr(s_res, "language_detected", None),
                     },
                 )
-            elif sim_score < self.sim_high_threshold:
+            elif sim_score < high_thr:
                 # Nằm trong vùng xám (low_thr <= sim < threshold_high)
                 # Nếu NLI được chạy và kết luận neutral/không supported -> SUSPICIOUS
                 # Nếu NLI bị bỏ qua cho tiếng Việt (nli_res is None) -> không quy kết sai ngữ cảnh, chuyển VERIFIED kèm lưu ý trung bình
@@ -342,10 +362,10 @@ class NeuroSymbolicRuleEngine:
             is_context_checked
             and nli_res is None
             and s_res is not None
-            and s_res.similarity_score < self.sim_high_threshold
+            and s_res.similarity_score < high_thr
             and (getattr(s_res, "language_detected", None) or "en").lower() != "en"
         )
-        if is_context_checked and s_res.similarity_score >= self.sim_high_threshold:
+        if is_context_checked and s_res.similarity_score >= high_thr:
             confidence = min(0.99, 0.90 + s_res.similarity_score * 0.1)
         elif nli_skipped_vi_gray and s_res is not None:
             confidence = round(max(0.72, min(0.84, 0.50 + s_res.similarity_score * 0.50)), 2)

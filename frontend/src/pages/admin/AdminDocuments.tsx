@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Search,
   Trash2,
@@ -10,6 +11,7 @@ import {
   X,
   CheckSquare,
   Square,
+  ExternalLink,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -387,16 +389,30 @@ export const AdminDocuments: React.FC = () => {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
-                      {!doc.owner && (
-                        <button
-                          title="Assign owner"
-                          onClick={() => { setAssignDoc(doc); setNewOwnerId(''); }}
-                          className="p-1.5 rounded-md transition-colors"
-                          style={{ color: 'var(--status-suspicious)' }}
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <Link
+                        to={`/reports/${doc.id}`}
+                        title="View analysis report"
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--admin-accent-text)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                      <button
+                        title={doc.owner ? 'Reassign owner' : 'Assign owner'}
+                        onClick={() => { setAssignDoc(doc); setNewOwnerId(doc.owner?.id ?? ''); }}
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: doc.owner ? 'var(--text-muted)' : 'var(--status-suspicious)' }}
+                        onMouseEnter={(e) => {
+                          if (doc.owner) e.currentTarget.style.color = 'var(--text-primary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          if (doc.owner) e.currentTarget.style.color = 'var(--text-muted)';
+                        }}
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         title="Delete document"
                         onClick={() => setDeleteDoc(doc)}
@@ -460,12 +476,12 @@ export const AdminDocuments: React.FC = () => {
         </Modal>
       )}
 
-      {/* Assign owner */}
+      {/* Assign / Reassign owner */}
       {assignDoc && (
-        <Modal title="Assign Owner" onClose={() => setAssignDoc(null)}>
+        <Modal title={assignDoc.owner ? 'Reassign Owner' : 'Assign Owner'} onClose={() => setAssignDoc(null)}>
           <div className="space-y-4">
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Assign <strong>{assignDoc.filename}</strong> to an active user.
+              {assignDoc.owner ? 'Reassign' : 'Assign'} <strong>{assignDoc.filename}</strong> to an active user.
             </p>
             <select
               value={newOwnerId}

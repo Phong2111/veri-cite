@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -13,6 +14,7 @@ import {
   Check,
   AlertTriangle,
   User as UserIcon,
+  Eye,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -163,7 +165,7 @@ export const AdminUsers: React.FC = () => {
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const [tempPassword, setTempPassword] = useState('');
   const [toast, setToast] = useState('');
-  const [, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   // Create form state
   const [form, setForm] = useState({
@@ -447,17 +449,20 @@ export const AdminUsers: React.FC = () => {
                   }}
                 >
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
+                    <Link
+                      to={`/admin/users/${user.id}`}
+                      className="flex items-center gap-2.5 group"
+                    >
                       <Avatar user={user} />
                       <div>
-                        <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                        <p className="font-medium group-hover:underline" style={{ color: 'var(--text-primary)' }}>
                           {user.name}
                         </p>
                         <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
                           {user.department}
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   </td>
                   <td className="px-4 py-3" style={{ color: 'var(--text-secondary)' }}>
                     {user.email}
@@ -482,6 +487,16 @@ export const AdminUsers: React.FC = () => {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
+                      <Link
+                        to={`/admin/users/${user.id}`}
+                        title="View user details"
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--admin-accent-text)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </Link>
                       <button
                         title="Edit user"
                         onClick={() => setEditUser({ ...user })}
@@ -619,10 +634,11 @@ export const AdminUsers: React.FC = () => {
               </button>
               <button
                 onClick={handleCreate}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium"
+                disabled={busy}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50"
                 style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}
               >
-                Create
+                {busy ? 'Creating…' : 'Create'}
               </button>
             </div>
           </div>
@@ -660,8 +676,8 @@ export const AdminUsers: React.FC = () => {
               <button onClick={() => setEditUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
                 Cancel
               </button>
-              <button onClick={handleEditSave} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
-                Save Changes
+              <button onClick={handleEditSave} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
+                {busy ? 'Saving…' : 'Save Changes'}
               </button>
             </div>
           </div>
@@ -695,8 +711,8 @@ export const AdminUsers: React.FC = () => {
               <button onClick={() => setDeleteUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
                 Cancel
               </button>
-              <button onClick={handleDelete} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>
-                Delete User
+              <button onClick={handleDelete} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>
+                {busy ? 'Deleting…' : 'Delete User'}
               </button>
             </div>
           </div>
@@ -716,8 +732,8 @@ export const AdminUsers: React.FC = () => {
                   <button onClick={() => setResetUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
                     Cancel
                   </button>
-                  <button onClick={handleResetPassword} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
-                    Generate Password
+                  <button onClick={handleResetPassword} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
+                    {busy ? 'Generating…' : 'Generate Password'}
                   </button>
                 </div>
               </>

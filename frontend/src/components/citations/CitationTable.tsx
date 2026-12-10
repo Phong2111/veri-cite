@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Search, ChevronRight, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
 import { CoAuthorChip } from './CoAuthorChip';
@@ -216,7 +216,23 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                       </td>
 
                       <td className="py-3 px-4">
-                        <CitationBadge status={citation.status} size="sm" />
+                        <div className="flex flex-col items-start gap-1">
+                          <CitationBadge status={citation.status} size="sm" />
+                          {citation.adminOverride && (
+                            <span
+                              className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
+                              style={{
+                                background: 'var(--admin-accent-bg)',
+                                border: '1px solid var(--admin-accent-border)',
+                                color: 'var(--admin-accent-text)',
+                              }}
+                              title={`Reviewed by ${citation.adminOverride.reviewerName}: ${citation.adminOverride.reason}`}
+                            >
+                              <ShieldCheck className="w-2.5 h-2.5" />
+                              Admin Reviewed
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-right">

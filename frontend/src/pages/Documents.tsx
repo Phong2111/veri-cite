@@ -39,9 +39,10 @@ export const Documents: React.FC = () => {
   const [analysisStep, setAnalysisStep] = useState<AnalysisStepId>('extract');
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [activeFileName, setActiveFileName] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  useEffect(() => { api.getDocuments().then(setDocuments); }, []);
+  useEffect(() => { api.getDocuments().then(setDocuments).catch(() => {}); }, []);
 
   const filteredDocs = useMemo(() => documents.filter((doc) => {
     if (statusFilter !== 'ALL' && doc.status !== statusFilter) return false;
@@ -57,6 +58,7 @@ export const Documents: React.FC = () => {
   }), [documents]);
 
   const handleAnalyzeFromModal = async (file: File) => {
+    setUploadError(null);
     setIsUploadModalOpen(false);
     setActiveFileName(file.name);
     setIsAnalyzing(true);
@@ -70,7 +72,7 @@ export const Documents: React.FC = () => {
     } catch (err) {
       console.error(err);
       setIsAnalyzing(false);
-      alert('Analysis failed. Please try again.');
+      setUploadError(err instanceof Error && err.message ? err.message : 'Analysis failed. Please try again.');
     }
   };
 
@@ -95,13 +97,33 @@ export const Documents: React.FC = () => {
         </div>
         <Button
           id="upload-essay-btn"
-          onClick={() => setIsUploadModalOpen(true)}
+          onClick={() => { setUploadError(null); setIsUploadModalOpen(true); }}
           leftIcon={<Plus className="w-3.5 h-3.5" />}
           size="sm"
         >
           Upload essay
         </Button>
       </div>
+
+      {uploadError && (
+        <div
+          className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs"
+          style={{
+            background: 'rgba(239,68,68,0.07)',
+            border: '1px solid rgba(239,68,68,0.18)',
+            color: 'var(--status-hallucinated)',
+          }}
+        >
+          <span>{uploadError}</span>
+          <button
+            type="button"
+            onClick={() => setUploadError(null)}
+            className="underline text-2xs"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">

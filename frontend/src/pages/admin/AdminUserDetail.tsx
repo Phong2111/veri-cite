@@ -113,7 +113,9 @@ export const AdminUserDetail: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [currentAdminId, setCurrentAdminId] = useState('');
 
+  const isSelf = !!currentAdminId && user?.id === currentAdminId;
   const modalOpen = showEditModal || showDeleteConfirm || !!tempPassword;
 
   const loadUser = useCallback(
@@ -145,6 +147,10 @@ export const AdminUserDetail: React.FC = () => {
   useEffect(() => {
     loadUser();
   }, [loadUser]);
+
+  useEffect(() => {
+    adminApi.getMe().then((me) => setCurrentAdminId(me.id)).catch(() => {});
+  }, []);
 
   // Real-time sync: poll every 15s while idle and the tab is visible
   useEffect(() => {
@@ -369,7 +375,9 @@ export const AdminUserDetail: React.FC = () => {
           </button>
           <button
             onClick={handleToggleStatus}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90"
+            disabled={isSelf}
+            title={isSelf ? 'Cannot lock your own administrator account' : undefined}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             style={
               user.status === 'active'
                 ? {
@@ -407,7 +415,9 @@ export const AdminUserDetail: React.FC = () => {
           </button>
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90"
+            disabled={isSelf}
+            title={isSelf ? 'Cannot delete your own administrator account' : undefined}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               background: 'rgba(239,68,68,0.08)',
               border: '1px solid rgba(239,68,68,0.22)',
@@ -793,8 +803,9 @@ export const AdminUserDetail: React.FC = () => {
                 </label>
                 <select
                   value={editRole}
+                  disabled={isSelf}
                   onChange={(e) => setEditRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 rounded-lg text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg text-xs outline-none disabled:opacity-50"
                   style={{
                     background: 'var(--bg-elevated)',
                     border: '1px solid var(--border-default)',
@@ -805,6 +816,11 @@ export const AdminUserDetail: React.FC = () => {
                   <option value="lecturer">Lecturer</option>
                   <option value="admin">Administrator</option>
                 </select>
+                {isSelf && (
+                  <p className="text-2xs flex items-center gap-1 pt-0.5" style={{ color: 'var(--status-suspicious)' }}>
+                    <AlertTriangle className="w-3 h-3" /> Cannot demote your own admin role
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>

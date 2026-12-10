@@ -98,6 +98,12 @@ export const AdminLayout: React.FC = () => {
 
   useEffect(() => {
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
+    const onUserUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<User>).detail;
+      if (detail) setCurrentUser(detail);
+    };
+    window.addEventListener('vericite:user-updated', onUserUpdated);
+    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
   }, []);
 
   const handleLogout = () => {

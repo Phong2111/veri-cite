@@ -639,6 +639,10 @@ async def cancel_job(
 # ─── 6. System Settings ────────────────────────────────────────────────────────
 
 _SECRET_INTEGRATION_FIELDS = ("semanticScholarApiKey", "coreApiKey")
+_CLEAR_SECRET_FLAGS = {
+    "clearSemanticScholarApiKey": "semanticScholarApiKey",
+    "clearCoreApiKey": "coreApiKey",
+}
 
 
 def _mask_secret(key: str) -> str:
@@ -652,6 +656,15 @@ def _mask_integrations(integrations: Dict[str, Any]) -> None:
             integrations[field] = _mask_secret(val)
 
 
+def _key_source(raw_db_val: Any, env_key: str) -> str:
+    if isinstance(raw_db_val, str) and raw_db_val.strip():
+        return "database"
+    env_defaults = runtime_config._snapshot_env_defaults()
+    if str(env_defaults.get(env_key) or "").strip():
+        return "env"
+    return "none"
+
+
 def _strip_masked_secret_keys(body: Dict[str, Any]) -> Dict[str, Any]:
     integ = body.get("integrations")
     if not isinstance(integ, dict):
@@ -663,6 +676,12 @@ def _strip_masked_secret_keys(body: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(sent_key, str) and ("..." in sent_key or "•" in sent_key):
             filtered.pop(field, None)
             changed = True
+    for flag, target_field in _CLEAR_SECRET_FLAGS.items():
+        if flag in filtered:
+            should_clear = filtered.pop(flag)
+            changed = True
+            if should_clear is True:
+                filtered[target_field] = ""
     return {**body, "integrations": filtered} if changed else body
 
 
@@ -700,8 +719,16 @@ async def get_settings(
     """Lấy cấu hình hệ thống."""
     store = get_document_store()
     raw = store.get_system_settings()
-    _mask_integrations(raw.get("integrations", {}))
-    return SystemSettingsResponse(**raw, smtpConfigured=smtp_configured())
+    raw_integ = raw.get("integrations", {})
+    s2_source = _key_source(raw_integ.get("semanticScholarApiKey", ""), "SEMANTIC_SCHOLAR_API_KEY")
+    core_source = _key_source(raw_integ.get("coreApiKey", ""), "CORE_API_KEY")
+    _mask_integrations(raw_integ)
+    return SystemSettingsResponse(
+        **raw,
+        smtpConfigured=smtp_configured(),
+        semanticScholarKeySource=s2_source,
+        coreKeySource=core_source,
+    )
 
 
 @router.put(
@@ -720,15 +747,44 @@ async def update_settings(
     # Không ghi đè API key thật bằng giá trị đã mask khi client gửi lại nguyên trạng
     body = _strip_masked_secret_keys(body)
 
-    # Validate các giá trị số quan trọng
+    # Validate các giá trị quan trọng
     up = body.get("uploadPolicy")
-    if isinstance(up, dict) and "maxFileSizeMB" in up:
-        if not isinstance(up["maxFileSizeMB"], int) or not (1 <= up["maxFileSizeMB"] <= 200):
-            raise HTTPException(status_code=400, detail="maxFileSizeMB must be an integer between 1 and 200")
+    if isinstance(up, dict):
+        if "maxFileSizeMB" in up:
+            max_mb = up["maxFileSizeMB"]
+            if isinstance(max_mb, bool) or not isinstance(max_mb, int) or not (1 <= max_mb <= 200):
+                raise HTTPException(
+                    status_code=400,
+                    detail="maxFileSizeMB must be an integer between 1 and 200",
+                )
+        if "allowedFormats" in up:
+            formats = up["allowedFormats"]
+            if not isinstance(formats, list) or not formats or not all(isinstance(f, str) for f in formats):
+                raise HTTPException(
+                    status_code=400,
+                    detail="allowedFormats must be a non-empty list containing '.pdf'",
+                )
+            normalized = list(dict.fromkeys(f.strip().lower() for f in formats if f.strip()))
+            if ".pdf" not in normalized:
+                raise HTTPException(
+                    status_code=400,
+                    detail="allowedFormats must include '.pdf'",
+                )
+            body = {**body, "uploadPolicy": {**up, "allowedFormats": normalized}}
+
     sec = body.get("security")
-    if isinstance(sec, dict) and "jwtExpireMinutes" in sec:
-        if not isinstance(sec["jwtExpireMinutes"], int) or not (5 <= sec["jwtExpireMinutes"] <= 43200):
-            raise HTTPException(status_code=400, detail="jwtExpireMinutes must be between 5 and 43200")
+    if isinstance(sec, dict):
+        if "jwtExpireMinutes" in sec:
+            jwt_min = sec["jwtExpireMinutes"]
+            if isinstance(jwt_min, bool) or not isinstance(jwt_min, int) or not (5 <= jwt_min <= 43200):
+                raise HTTPException(status_code=400, detail="jwtExpireMinutes must be between 5 and 43200")
+        _validate_bool_field(sec, "allowPublicRegistration")
+
+    notif = body.get("notifications")
+    if isinstance(notif, dict):
+        _validate_bool_field(notif, "emailNotificationsEnabled")
+        _validate_bool_field(notif, "notifyOnComplete")
+
     ad = body.get("analysisDefaults")
     if isinstance(ad, dict):
         _validate_threshold_field(ad, "similarityThreshold")
@@ -736,6 +792,7 @@ async def update_settings(
         _validate_bool_field(ad, "multilingualNliEnabled")
         if "citationStyle" in ad and str(ad["citationStyle"]).upper() not in ("APA", "IEEE", "UNKNOWN"):
             raise HTTPException(status_code=400, detail="citationStyle must be APA, IEEE or UNKNOWN")
+
     integ_in = body.get("integrations")
     if isinstance(integ_in, dict):
         _validate_bool_field(integ_in, "vnLocalEnabled")
@@ -751,8 +808,11 @@ async def update_settings(
     await run_in_threadpool(runtime_config.apply_runtime_settings, updated)
     pipeline_health.invalidate_ping_cache()
 
+    updated_integ = updated.get("integrations", {})
+    s2_source = _key_source(updated_integ.get("semanticScholarApiKey", ""), "SEMANTIC_SCHOLAR_API_KEY")
+    core_source = _key_source(updated_integ.get("coreApiKey", ""), "CORE_API_KEY")
     # Không trả key thật về client
-    _mask_integrations(updated.get("integrations", {}))
+    _mask_integrations(updated_integ)
 
     ip = request.client.host if request.client else "127.0.0.1"
     store.log_audit(
@@ -766,7 +826,12 @@ async def update_settings(
         ip=ip,
     )
 
-    return SystemSettingsResponse(**updated, smtpConfigured=smtp_configured())
+    return SystemSettingsResponse(
+        **updated,
+        smtpConfigured=smtp_configured(),
+        semanticScholarKeySource=s2_source,
+        coreKeySource=core_source,
+    )
 
 
 # ─── 6b. Real-time change stream (SSE) ───────────────────────────────────────────

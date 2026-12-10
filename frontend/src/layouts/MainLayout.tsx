@@ -14,20 +14,27 @@ import {
 } from 'lucide-react';
 import { mockCurrentUser } from '../mocks/mockData';
 import { useTheme } from '../contexts/ThemeContext';
-import { api } from '../services/api';
+import { api, IS_MOCK_MODE } from '../services/api';
 import { User } from '../types';
+import { NotificationBell } from '../components/layout/NotificationBell';
 
 export const MainLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  // BUG-009 FIX: Use dynamic user from API instead of hardcoded mock.
-  // Fall back to mockCurrentUser while loading.
-  const [currentUser, setCurrentUser] = useState<User>(mockCurrentUser);
+  const [currentUser, setCurrentUser] = useState<User | null>(
+    IS_MOCK_MODE ? mockCurrentUser : null,
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     api.getCurrentUser().then(setCurrentUser).catch(() => {});
+    const onUserUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<User>).detail;
+      if (detail) setCurrentUser(detail);
+    };
+    window.addEventListener('vericite:user-updated', onUserUpdated);
+    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
   }, []);
 
   const handleLogout = () => {
@@ -59,6 +66,7 @@ export const MainLayout: React.FC = () => {
           </span>
         </div>
         <div className="flex items-center gap-1">
+          <NotificationBell placement="topbar" />
           {/* Theme toggle — mobile */}
           <button
             id="mobile-theme-toggle"
@@ -91,23 +99,26 @@ export const MainLayout: React.FC = () => {
       >
         {/* Brand */}
         <div
-          className="h-12 px-4 flex items-center gap-2.5 flex-shrink-0"
+          className="h-12 px-4 flex items-center justify-between flex-shrink-0"
           style={{ borderBottom: '1px solid var(--border-subtle)' }}
         >
-          <div
-            className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-default)' }}
-          >
-            <Shield className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-default)' }}
+            >
+              <Shield className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+            </div>
+            <div>
+              <span className="font-display font-semibold text-sm tracking-tight leading-none block" style={{ color: 'var(--text-primary)' }}>
+                VeriCite
+              </span>
+              <span className="text-2xs block mt-0.5" style={{ color: 'var(--text-xmuted)' }}>
+                Citation Checker
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="font-display font-semibold text-sm tracking-tight leading-none block" style={{ color: 'var(--text-primary)' }}>
-              VeriCite
-            </span>
-            <span className="text-2xs block mt-0.5" style={{ color: 'var(--text-xmuted)' }}>
-              Citation Checker
-            </span>
-          </div>
+          <NotificationBell placement="sidebar" />
         </div>
 
         {/* Navigation */}
@@ -198,7 +209,7 @@ export const MainLayout: React.FC = () => {
             </span>
           </button>
 
-          {currentUser.role === 'admin' && (
+          {currentUser?.role === 'admin' && (
             <NavLink
               to="/admin"
               className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg mb-2 text-xs font-medium transition-all hover:opacity-90"
@@ -222,20 +233,32 @@ export const MainLayout: React.FC = () => {
             className="flex items-center gap-2.5 px-2 py-2 rounded-lg"
             style={{ background: 'rgba(128,128,128,0.05)', border: '1px solid var(--border-subtle)' }}
           >
-            <img
-              src={currentUser.avatar}
-              alt={currentUser.name}
-              className="w-6 h-6 rounded-full object-cover flex-shrink-0"
-              style={{ border: '1px solid var(--border-subtle)' }}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                {currentUser.name}
-              </p>
-              <p className="text-2xs truncate" style={{ color: 'var(--text-xmuted)' }}>
-                {currentUser.role}
-              </p>
-            </div>
+            {currentUser ? (
+              <>
+                <img
+                  src={currentUser.avatar}
+                  alt={currentUser.name}
+                  className="w-6 h-6 rounded-full object-cover flex-shrink-0"
+                  style={{ border: '1px solid var(--border-subtle)' }}
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                    {currentUser.name}
+                  </p>
+                  <p className="text-2xs truncate" style={{ color: 'var(--text-xmuted)' }}>
+                    {currentUser.role}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-6 h-6 rounded-full animate-pulse flex-shrink-0" style={{ background: 'var(--border-subtle)' }} />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="h-2.5 w-20 rounded animate-pulse" style={{ background: 'var(--border-subtle)' }} />
+                  <div className="h-2 w-12 rounded animate-pulse" style={{ background: 'var(--border-subtle)' }} />
+                </div>
+              </>
+            )}
             <button
               id="logout-btn"
               onClick={handleLogout}

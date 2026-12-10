@@ -410,6 +410,7 @@ class JobManager:
                 self.update_progress(job_id, "extract", 5, "Initializing analysis pipeline...")
 
                 from backend.app.api.deps import (
+                    build_analysis_preferences,
                     get_document_store,
                     get_pipeline_service,
                     transform_report_to_response,
@@ -417,6 +418,7 @@ class JobManager:
                 from backend.app.schemas.api_response import DocumentListItem
 
                 pipeline = get_pipeline_service()
+                preferences = build_analysis_preferences(effective_user_id)
 
                 def _progress_cb(step: str, percent: int, msg: Optional[str] = None):
                     self.update_progress(job_id, step, percent, msg)
@@ -426,6 +428,7 @@ class JobManager:
                     filename=filename,
                     run_neuro_checker=True,
                     progress_callback=_progress_cb,
+                    preferences=preferences,
                 )
 
                 report_resp = transform_report_to_response(

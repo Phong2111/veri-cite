@@ -29,6 +29,7 @@ const getActionIcon = (action: AuditAction) => {
     case 'LOGIN_FAIL':
       return <AlertOctagon className="w-3.5 h-3.5 text-red-400" />;
     case 'RESET_PASSWORD':
+    case 'CHANGE_PASSWORD':
       return <KeyRound className="w-3.5 h-3.5 text-amber-400" />;
     case 'REGISTER':
     case 'CREATE_USER':
@@ -41,6 +42,7 @@ const getActionIcon = (action: AuditAction) => {
       return <Trash2 className="w-3.5 h-3.5 text-red-400" />;
     case 'CHANGE_ROLE':
     case 'UPDATE_USER':
+    case 'UPDATE_PROFILE':
       return <Shield className="w-3.5 h-3.5 text-amber-400" />;
     case 'UPLOAD_DOCUMENT':
       return <FileText className="w-3.5 h-3.5 text-blue-400" />;
@@ -49,6 +51,7 @@ const getActionIcon = (action: AuditAction) => {
     case 'CITATION_OVERRIDE':
       return <Edit3 className="w-3.5 h-3.5 text-amber-400" />;
     case 'CHANGE_SETTINGS':
+    case 'UPDATE_USER_SETTINGS':
       return <Settings className="w-3.5 h-3.5 text-purple-400" />;
     default:
       return <ScrollText className="w-3.5 h-3.5 text-zinc-400" />;
@@ -213,7 +216,8 @@ export const AdminAuditLogs: React.FC = () => {
           >
             <option value="all">All Actions</option>
             {[
-              'LOGIN_SUCCESS', 'LOGIN_FAIL', 'REGISTER', 'UPLOAD_DOCUMENT', 'DELETE_DOCUMENT',
+              'LOGIN_SUCCESS', 'LOGIN_FAIL', 'REGISTER', 'UPDATE_PROFILE', 'CHANGE_PASSWORD',
+              'UPDATE_USER_SETTINGS', 'UPLOAD_DOCUMENT', 'DELETE_DOCUMENT',
               'CREATE_USER', 'UPDATE_USER', 'CHANGE_ROLE', 'LOCK_USER', 'UNLOCK_USER', 'DELETE_USER',
               'RESET_PASSWORD', 'ASSIGN_OWNER', 'CITATION_OVERRIDE', 'CHANGE_SETTINGS',
             ].map((a) => (
