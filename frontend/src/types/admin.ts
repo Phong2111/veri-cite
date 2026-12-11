@@ -19,7 +19,10 @@ export type AuditAction =
   | 'CHANGE_SETTINGS'
   | 'CITATION_OVERRIDE'
   | 'RESET_PASSWORD'
-  | 'ASSIGN_OWNER';
+  | 'ASSIGN_OWNER'
+  | 'UPDATE_PROFILE'
+  | 'CHANGE_PASSWORD'
+  | 'UPDATE_USER_SETTINGS';
 
 // ─── System Stats ─────────────────────────────────────────────────────────
 
@@ -175,9 +178,14 @@ export interface PipelineStatus {
 
 // ─── System Settings ──────────────────────────────────────────────────────
 
+export type IntegrationKeySource = 'database' | 'env' | 'none';
+
 export interface SystemSettings {
   /** Read-only: true when the server has SMTP_HOST configured (email can actually be sent). */
   smtpConfigured?: boolean;
+  /** Read-only: source of active API keys ('database' | 'env' | 'none'). */
+  semanticScholarKeySource?: IntegrationKeySource;
+  coreKeySource?: IntegrationKeySource;
   uploadPolicy: {
     maxFileSizeMB: number;
     allowedFormats: string[];
@@ -202,6 +210,8 @@ export interface SystemSettings {
     vnLocalEnabled?: boolean;
     doajEnabled?: boolean;
     coreApiKey?: string;
+    clearSemanticScholarApiKey?: boolean;
+    clearCoreApiKey?: boolean;
   };
 }
 

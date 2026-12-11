@@ -130,18 +130,55 @@ async def get_current_admin_user(
     return current_user
 
 
-# ─── Settings (mutable, in-memory — thesis scope) ──────────────────────────
+# ─── Settings (SQLite-backed per-user preferences) ─────────────────────────
 
-_settings = SettingsResponse()
+
+def get_user_settings_response(user_id: Optional[str]) -> SettingsResponse:
+    """Return effective SQLite-backed preferences for a user plus system policy context."""
+    from backend.app.services.notification_service import smtp_configured
+
+    uid = user_id or _DEMO_USER.id
+    data = get_document_store().get_user_settings(uid)
+    return SettingsResponse(**data, smtpConfigured=smtp_configured())
+
+
+def build_analysis_preferences(user_id: Optional[str]):
+    """
+    Build per-request AnalysisPreferences containing only fields explicitly customized by the user.
+    Returns None when the user inherits all system defaults so Admin's live configuration applies.
+    """
+    from backend.app.services.pipeline_service import AnalysisPreferences
+
+    uid = user_id or _DEMO_USER.id
+    cfg = get_document_store().get_user_settings(uid)
+    custom_style = cfg["citationStyle"] if cfg.get("isCustomCitationStyle") else None
+    custom_threshold = (
+        float(cfg["similarityThreshold"]) if cfg.get("isCustomSimilarityThreshold") else None
+    )
+    if custom_style is None and custom_threshold is None:
+        return None
+    return AnalysisPreferences(
+        citation_style=custom_style,
+        similarity_threshold=custom_threshold,
+    )
 
 
 def get_mutable_settings() -> SettingsResponse:
-    return _settings
+    """Backward-compatible helper delegating to SQLite-backed demo user settings."""
+    return get_user_settings_response(_DEMO_USER.id)
 
 
-def set_mutable_settings(new: SettingsResponse):
-    global _settings
-    _settings = new
+def set_mutable_settings(new: SettingsResponse) -> None:
+    """Backward-compatible helper persisting demo user settings to SQLite."""
+    get_document_store().update_user_settings(
+        _DEMO_USER.id,
+        {
+            "citationStyle": new.citationStyle,
+            "similarityThreshold": new.similarityThreshold,
+            "notifyOnComplete": new.notifyOnComplete,
+            "emailNotification": new.emailNotification,
+        },
+    )
 
 
 

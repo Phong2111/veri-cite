@@ -64,7 +64,10 @@ def notify_job_outcome(
 
         store = get_document_store()
         notif_cfg = store.get_system_settings().get("notifications", {})
-        if not notif_cfg.get("notifyOnComplete", True):
+        user_cfg = store.get_user_settings(user_id)
+
+        # Cả chính sách Admin toàn hệ thống VÀ tùy chọn cá nhân của User phải bật
+        if not notif_cfg.get("notifyOnComplete", True) or not user_cfg.get("notifyOnComplete", True):
             return None
 
         if ok:
@@ -79,7 +82,11 @@ def notify_job_outcome(
 
         notification = store.create_notification(user_id, kind, title, message, document_id)
 
-        if notif_cfg.get("emailNotificationsEnabled") and smtp_configured():
+        if (
+            notif_cfg.get("emailNotificationsEnabled")
+            and user_cfg.get("emailNotification", False)
+            and smtp_configured()
+        ):
             user = store.get_user_by_id(user_id)
             if user and getattr(user, "email", None):
                 threading.Thread(

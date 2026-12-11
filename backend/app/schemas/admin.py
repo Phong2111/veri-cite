@@ -187,6 +187,9 @@ class SystemSettingsResponse(BaseModel):
     integrations: IntegrationsSettings = Field(default_factory=IntegrationsSettings)
     # Chỉ đọc: server có cấu hình SMTP để gửi email thông báo hay không
     smtpConfigured: bool = False
+    # Chỉ đọc: nguồn hiện hành của khóa API ("database" | "env" | "none")
+    semanticScholarKeySource: str = "none"
+    coreKeySource: str = "none"
 
 
 class PaginatedResponse(BaseModel, Generic[T]):

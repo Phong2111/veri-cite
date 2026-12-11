@@ -4,7 +4,7 @@ Analysis endpoints — documents, history, settings, auth with real JWT.
 
 from datetime import timedelta
 import logging
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
@@ -14,8 +14,7 @@ logger = logging.getLogger(__name__)
 from backend.app.api.deps import (
     get_current_user,
     get_document_store,
-    get_mutable_settings,
-    set_mutable_settings,
+    get_user_settings_response,
 )
 from backend.app.core.config import get_settings
 from backend.app.core.security import (
@@ -23,6 +22,7 @@ from backend.app.core.security import (
     hash_password,
     verify_password,
 )
+from backend.app.services import runtime_config
 from backend.app.schemas.api_response import (
     DocumentListItem,
     DocumentStatsResponse,
@@ -127,49 +127,125 @@ async def get_history(
 @router.get(
     "/settings",
     response_model=SettingsResponse,
-    summary="Get analysis settings",
+    summary="Get analysis settings for the authenticated user",
     tags=["Settings"],
 )
-async def get_settings(
+async def get_user_settings(
     current_user: UserResponse = Depends(get_current_user),
 ):
-    """Return current analysis configuration."""
-    return get_mutable_settings()
+    """Return current per-user analysis & notification preferences backed by SQLite."""
+    return get_user_settings_response(current_user.id)
 
 
 class SettingsUpdateRequest(BaseModel):
-    citationStyle: str | None = None
-    similarityThreshold: float | None = None
-    notifyOnComplete: bool | None = None
-    emailNotification: bool | None = None
+    citationStyle: Optional[str] = None
+    similarityThreshold: Optional[Any] = None
+    notifyOnComplete: Optional[Any] = None
+    emailNotification: Optional[Any] = None
+    language: Optional[str] = None
+    resetToDefaults: Optional[bool] = False
 
 
 @router.put(
     "/settings",
     response_model=SettingsResponse,
-    summary="Update analysis settings",
+    summary="Update analysis settings for the authenticated user",
     tags=["Settings"],
 )
 async def update_settings(
     body: SettingsUpdateRequest,
+    request: Request,
     current_user: UserResponse = Depends(get_current_user),
 ):
-    """Update analysis configuration."""
-    current = get_mutable_settings()
-    updated_data = current.model_dump()
+    """Validate and persist per-user analysis & notification settings to SQLite."""
+    store = get_document_store()
+    ip = request.client.host if request.client else "127.0.0.1"
+
+    if body.resetToDefaults:
+        store.update_user_settings(current_user.id, {}, reset_to_defaults=True)
+        store.log_audit(
+            action="UPDATE_USER_SETTINGS",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            target_type="USER",
+            target_id=current_user.id,
+            target_label=current_user.name,
+            detail="Reset analysis preferences to system defaults",
+            ip=ip,
+        )
+        return get_user_settings_response(current_user.id)
+
+    updates: Dict[str, Any] = {}
 
     if body.citationStyle is not None:
-        updated_data["citationStyle"] = body.citationStyle
-    if body.similarityThreshold is not None:
-        updated_data["similarityThreshold"] = body.similarityThreshold
-    if body.notifyOnComplete is not None:
-        updated_data["notifyOnComplete"] = body.notifyOnComplete
-    if body.emailNotification is not None:
-        updated_data["emailNotification"] = body.emailNotification
+        style_norm = str(body.citationStyle).strip().upper()
+        if style_norm not in ("AUTO", "UNKNOWN", "APA", "IEEE"):
+            raise HTTPException(
+                status_code=422,
+                detail="citationStyle must be AUTO, UNKNOWN, APA, or IEEE",
+            )
+        updates["citationStyle"] = "UNKNOWN" if style_norm == "AUTO" else style_norm
 
-    new_settings = SettingsResponse(**updated_data)
-    set_mutable_settings(new_settings)
-    return new_settings
+    if body.similarityThreshold is not None:
+        raw_thr = body.similarityThreshold
+        if isinstance(raw_thr, bool) or not isinstance(raw_thr, (int, float)):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"similarityThreshold must be a number between "
+                    f"{runtime_config.SIMILARITY_MIN} and {runtime_config.SIMILARITY_MAX}"
+                ),
+            )
+        thr_val = float(raw_thr)
+        if not (runtime_config.SIMILARITY_MIN <= thr_val <= runtime_config.SIMILARITY_MAX):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"similarityThreshold must be a number between "
+                    f"{runtime_config.SIMILARITY_MIN} and {runtime_config.SIMILARITY_MAX}"
+                ),
+            )
+        updates["similarityThreshold"] = round(thr_val, 3)
+
+    if body.notifyOnComplete is not None:
+        if not isinstance(body.notifyOnComplete, bool):
+            raise HTTPException(
+                status_code=422,
+                detail="notifyOnComplete must be a boolean",
+            )
+        updates["notifyOnComplete"] = body.notifyOnComplete
+
+    if body.emailNotification is not None:
+        if not isinstance(body.emailNotification, bool):
+            raise HTTPException(
+                status_code=422,
+                detail="emailNotification must be a boolean",
+            )
+        updates["emailNotification"] = body.emailNotification
+
+    if body.language is not None:
+        lang_norm = str(body.language).strip().lower()
+        if lang_norm not in ("vi", "en"):
+            raise HTTPException(
+                status_code=422,
+                detail="language must be 'vi' or 'en'",
+            )
+        updates["language"] = lang_norm
+
+    if updates:
+        store.update_user_settings(current_user.id, updates)
+        store.log_audit(
+            action="UPDATE_USER_SETTINGS",
+            user_id=current_user.id,
+            user_name=current_user.name,
+            target_type="USER",
+            target_id=current_user.id,
+            target_label=current_user.name,
+            detail=f"Updated user settings: {updates}",
+            ip=ip,
+        )
+
+    return get_user_settings_response(current_user.id)
 
 
 # ─── Real JWT Authentication ────────────────────────────────────────────────
@@ -350,4 +426,145 @@ async def get_current_user_profile(
 ):
     """Return currently authenticated user profile from verified JWT Bearer token."""
     return current_user
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    department: Optional[str] = None
+
+
+class PasswordChangeRequest(BaseModel):
+    currentPassword: str
+    newPassword: str
+
+
+@router.put(
+    "/auth/me",
+    response_model=UserResponse,
+    summary="Update current authenticated user profile",
+    tags=["Auth"],
+)
+async def update_current_user_profile(
+    body: ProfileUpdateRequest,
+    request: Request,
+    current_user: UserResponse = Depends(get_current_user),
+):
+    """Persist name, email, and department changes for the signed-in user and re-issue JWT."""
+    store = get_document_store()
+    existing = store.get_user_by_id(current_user.id)
+    if not existing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+
+    updates: Dict[str, Any] = {}
+    if body.name is not None:
+        clean_name = body.name.strip()
+        if not clean_name:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Name cannot be empty",
+            )
+        updates["name"] = clean_name
+
+    if body.email is not None:
+        clean_email = body.email.strip().lower()
+        local, sep, domain = clean_email.partition("@")
+        if not sep or not local or "." not in domain or domain.startswith(".") or domain.endswith("."):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Please enter a valid email address",
+            )
+        updates["email"] = clean_email
+
+    if body.department is not None:
+        updates["department"] = body.department.strip()
+
+    try:
+        updated = store.update_user(current_user.id, updates) if updates else existing
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+
+    ip = request.client.host if request.client else "127.0.0.1"
+    if updates:
+        store.log_audit(
+            action="UPDATE_PROFILE",
+            user_id=updated.id,
+            user_name=updated.name,
+            target_type="USER",
+            target_id=updated.id,
+            target_label=updated.name,
+            detail=f"Updated profile fields: {sorted(updates.keys())}",
+            ip=ip,
+        )
+
+    access_token = create_access_token(
+        data={"sub": updated.id, "email": updated.email, "role": updated.role},
+        expires_delta=_token_ttl(store),
+    )
+    return updated.to_response(access_token=access_token)
+
+
+@router.put(
+    "/auth/password",
+    response_model=Dict[str, str],
+    summary="Change password for the currently authenticated user",
+    tags=["Auth"],
+)
+async def change_current_user_password(
+    body: PasswordChangeRequest,
+    request: Request,
+    current_user: UserResponse = Depends(get_current_user),
+):
+    """Verify current password and update bcrypt password hash in SQLite."""
+    store = get_document_store()
+    user = store.get_user_by_id(current_user.id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+
+    if not verify_password(body.currentPassword, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+
+    if len(body.newPassword) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 6 characters long",
+        )
+
+    if body.newPassword == body.currentPassword:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from current password",
+        )
+
+    store.update_password(user.id, hash_password(body.newPassword))
+    ip = request.client.host if request.client else "127.0.0.1"
+    store.log_audit(
+        action="CHANGE_PASSWORD",
+        user_id=user.id,
+        user_name=user.name,
+        target_type="USER",
+        target_id=user.id,
+        target_label=user.name,
+        detail="User changed account password",
+        ip=ip,
+    )
+    return {"message": "Password updated successfully"}
 

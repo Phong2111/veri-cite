@@ -57,6 +57,7 @@ class CitationResponse(BaseModel):
     sourceAbstract: Optional[str] = None
     searchAttempts: Optional[List[SearchAttemptResponse]] = None
     decisionRule: Optional[str] = None
+    adminOverride: Optional[Dict[str, Any]] = None
 
 
 class AnalysisReportResponse(BaseModel):
@@ -109,12 +110,21 @@ class DocumentStatsResponse(BaseModel):
 
 
 class SettingsResponse(BaseModel):
-    """Maps to frontend `AnalysisSettings` type."""
+    """Maps to frontend `AnalysisSettings` type (persisted per-user + server policy context)."""
 
-    citationStyle: str = "APA"
+    citationStyle: str = "UNKNOWN"
     similarityThreshold: float = 0.45
     notifyOnComplete: bool = True
     emailNotification: bool = False
+    language: str = "vi"
+    # Read-only server policy & default metadata for honest UI rendering
+    isCustomCitationStyle: bool = False
+    isCustomSimilarityThreshold: bool = False
+    systemDefaults: Dict[str, Any] = Field(default_factory=dict)
+    maxFileSizeMB: int = 50
+    adminNotifyOnComplete: bool = True
+    adminEmailNotificationsEnabled: bool = True
+    smtpConfigured: bool = False
 
 
 class UserResponse(BaseModel):

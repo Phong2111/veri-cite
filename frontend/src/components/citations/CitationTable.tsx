@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Search, ChevronRight, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { Citation, CitationStatus } from '../../types';
 import { CitationBadge } from './CitationBadge';
 import { CoAuthorChip } from './CoAuthorChip';
 import { Input } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CitationTableProps {
   citations: Citation[];
@@ -20,6 +21,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | CitationStatus>('ALL');
   const [sortBy, setSortBy] = useState<'index' | 'similarity' | 'status'>('index');
+  const { t } = useLanguage();
 
   const filteredCitations = useMemo(() => {
     return citations
@@ -55,10 +57,10 @@ export const CitationTable: React.FC<CitationTableProps> = ({
   }), [citations]);
 
   const filterTabs = [
-    { key: 'ALL', label: 'All', count: counts.all },
-    { key: 'VERIFIED', label: 'Verified', count: counts.verified },
-    { key: 'SUSPICIOUS', label: 'Suspicious', count: counts.suspicious },
-    { key: 'HALLUCINATED', label: 'Hallucinated', count: counts.hallucinated },
+    { key: 'ALL', label: t('common.all'), count: counts.all },
+    { key: 'VERIFIED', label: t('status.VERIFIED'), count: counts.verified },
+    { key: 'SUSPICIOUS', label: t('status.SUSPICIOUS'), count: counts.suspicious },
+    { key: 'HALLUCINATED', label: t('status.HALLUCINATED'), count: counts.hallucinated },
   ];
 
   const getSimColor = (pct: number) =>
@@ -97,7 +99,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
             <Input
               id="citations-search"
               type="text"
-              placeholder="Search citations..."
+              placeholder={t('citations.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               leftIcon={<Search className="w-3.5 h-3.5" />}
@@ -118,9 +120,9 @@ export const CitationTable: React.FC<CitationTableProps> = ({
               className="bg-transparent text-xs focus:outline-none cursor-pointer"
               style={{ colorScheme: 'dark', color: 'var(--text-muted)' }}
             >
-              <option value="index">Default</option>
-              <option value="similarity">Similarity</option>
-              <option value="status">Risk</option>
+              <option value="index">{t('citations.sort.index')}</option>
+              <option value="similarity">{t('citations.sort.similarity')}</option>
+              <option value="status">{t('citations.sort.status')}</option>
             </select>
           </div>
         </div>
@@ -130,9 +132,9 @@ export const CitationTable: React.FC<CitationTableProps> = ({
       {filteredCitations.length === 0 ? (
         <EmptyState
           icon={<Search className="w-6 h-6" />}
-          title="No citations match"
-          description="Try adjusting your search or filter."
-          actionLabel="Reset"
+          title={t('citations.emptyTitle')}
+          description={t('citations.emptyDesc')}
+          actionLabel={t('common.reset')}
           onAction={() => { setStatusFilter('ALL'); setSearchQuery(''); }}
         />
       ) : (
@@ -141,7 +143,14 @@ export const CitationTable: React.FC<CitationTableProps> = ({
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.015)' }}>
-                  {['#', 'Citation marker', 'Referenced source', 'Semantic match', 'Status', ''].map((h, i) => (
+                  {[
+                    '#',
+                    t('citations.col.marker'),
+                    t('citations.col.source'),
+                    t('citations.col.semantic'),
+                    t('citations.col.status'),
+                    '',
+                  ].map((h, i) => (
                     <th
                       key={i}
                       className={`py-2.5 px-4 font-medium text-2xs uppercase tracking-wider text-left ${
@@ -176,7 +185,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                           <span className="text-2xs line-clamp-1" style={{ color: 'var(--text-muted)' }}>
-                            {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : 'Unknown Author')}{citation.year ? ` (${citation.year})` : ''}
+                            {citation.displayAuthor || citation.primaryAuthor || (citation.authors.length > 0 ? citation.authors[0] : t('common.unknownAuthor'))}{citation.year ? ` (${citation.year})` : ''}
                           </span>
                           <CoAuthorChip
                             authors={citation.authors}
@@ -216,7 +225,23 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                       </td>
 
                       <td className="py-3 px-4">
-                        <CitationBadge status={citation.status} size="sm" />
+                        <div className="flex flex-col items-start gap-1">
+                          <CitationBadge status={citation.status} size="sm" />
+                          {citation.adminOverride && (
+                            <span
+                              className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
+                              style={{
+                                background: 'var(--admin-accent-bg)',
+                                border: '1px solid var(--admin-accent-border)',
+                                color: 'var(--admin-accent-text)',
+                              }}
+                              title={`Reviewed by ${citation.adminOverride.reviewerName}: ${citation.adminOverride.reason}`}
+                            >
+                              <ShieldCheck className="w-2.5 h-2.5" />
+                              {t('citations.adminReviewed')}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-right">
@@ -225,7 +250,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                           className="inline-flex items-center gap-0.5 text-2xs font-medium transition-colors group-hover:text-white"
                           style={{ color: 'var(--text-muted)' }}
                         >
-                          View
+                          {t('common.view')}
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </td>

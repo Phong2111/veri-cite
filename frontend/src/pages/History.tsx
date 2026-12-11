@@ -5,6 +5,7 @@ import { Input } from '../components/ui/Input';
 import { EmptyState } from '../components/ui/EmptyState';
 import { api } from '../services/api';
 import { DocumentItem } from '../types';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const getIntegrityColor = (score: number) =>
   score >= 80 ? 'var(--status-verified)' : score >= 65 ? 'var(--status-suspicious)' : 'var(--status-hallucinated)';
@@ -14,8 +15,9 @@ export const History: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED_ONLY' | 'HAS_ANOMALIES'>('ALL');
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
-  useEffect(() => { api.getHistory().then(setHistoryItems); }, []);
+  useEffect(() => { api.getHistory().then(setHistoryItems).catch(() => {}); }, []);
 
   const filteredItems = useMemo(() => historyItems.filter((item) => {
     if (statusFilter === 'VERIFIED_ONLY' && (item.suspicious > 0 || item.hallucinated > 0)) return false;
@@ -25,9 +27,9 @@ export const History: React.FC = () => {
   }), [historyItems, statusFilter, searchQuery]);
 
   const filterTabs = [
-    { key: 'ALL', label: 'All', count: historyItems.length },
-    { key: 'HAS_ANOMALIES', label: 'With anomalies', count: historyItems.filter((i) => i.suspicious > 0 || i.hallucinated > 0).length },
-    { key: 'VERIFIED_ONLY', label: 'Clean', count: historyItems.filter((i) => i.suspicious === 0 && i.hallucinated === 0).length },
+    { key: 'ALL', label: t('history.tab.all'), count: historyItems.length },
+    { key: 'HAS_ANOMALIES', label: t('history.tab.anomalies'), count: historyItems.filter((i) => i.suspicious > 0 || i.hallucinated > 0).length },
+    { key: 'VERIFIED_ONLY', label: t('history.tab.clean'), count: historyItems.filter((i) => i.suspicious === 0 && i.hallucinated === 0).length },
   ];
 
   return (
@@ -36,10 +38,10 @@ export const History: React.FC = () => {
       <div className="page-header flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            History
+            {t('history.title')}
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-            Audit trail of all analyzed essays.
+            {t('history.subtitle')}
           </p>
         </div>
       </div>
@@ -72,7 +74,7 @@ export const History: React.FC = () => {
           <Input
             id="history-search"
             type="text"
-            placeholder="Search history..."
+            placeholder={t('history.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             leftIcon={<Search className="w-3.5 h-3.5" />}
@@ -84,9 +86,9 @@ export const History: React.FC = () => {
       {filteredItems.length === 0 ? (
         <EmptyState
           icon={<Clock className="w-7 h-7" />}
-          title="No history records found"
-          description="Try adjusting your search or filters."
-          actionLabel="Reset filters"
+          title={t('history.emptyTitle')}
+          description={t('history.emptyDesc')}
+          actionLabel={t('common.resetFilters')}
           onAction={() => { setStatusFilter('ALL'); setSearchQuery(''); }}
         />
       ) : (
@@ -95,7 +97,16 @@ export const History: React.FC = () => {
             <table className="w-full text-xs border-collapse">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-subtle)', background: 'rgba(255,255,255,0.015)' }}>
-                  {['Document', 'Date', 'Citations', 'Verified', 'Suspicious', 'Hallucinated', 'Score', ''].map((h, i) => (
+                  {[
+                    t('dash.col.document'),
+                    t('dash.col.date'),
+                    t('dash.col.citations'),
+                    t('status.VERIFIED'),
+                    t('status.SUSPICIOUS'),
+                    t('status.HALLUCINATED'),
+                    t('history.col.score'),
+                    '',
+                  ].map((h, i) => (
                     <th
                       key={i}
                       className={`py-2.5 px-4 font-medium text-2xs uppercase tracking-wider ${
@@ -150,7 +161,7 @@ export const History: React.FC = () => {
                         className="inline-flex items-center gap-0.5 text-2xs font-medium transition-colors group-hover:text-white"
                         style={{ color: 'var(--text-muted)' }}
                       >
-                        Report
+                        {t('common.report')}
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </td>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Search,
   Trash2,
@@ -10,11 +11,14 @@ import {
   X,
   CheckSquare,
   Square,
+  ExternalLink,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
 import { AdminDocumentItem, AdminUser } from '../../types/admin';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { docStatusLabel } from '../../i18n';
 
 /** Backend stores UTC 'YYYY-MM-DD HH:MM:SS'; parse reliably. */
 const formatDocDate = (doc: AdminDocumentItem) => {
@@ -36,6 +40,7 @@ const getIntegrityColor = (score: number) =>
         : 'var(--status-hallucinated)';
 
 const StatusPill: React.FC<{ status: string }> = ({ status }) => {
+  const { lang } = useLanguage();
   const map: Record<string, { bg: string; color: string; border: string }> = {
     COMPLETED: {
       bg: 'var(--status-verified-bg)',
@@ -59,7 +64,7 @@ const StatusPill: React.FC<{ status: string }> = ({ status }) => {
       className="text-2xs font-medium px-1.5 py-0.5 rounded-full"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
-      {status.charAt(0) + status.slice(1).toLowerCase()}
+      {docStatusLabel(lang, status)}
     </span>
   );
 };
@@ -88,6 +93,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export const AdminDocuments: React.FC = () => {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -180,7 +186,7 @@ export const AdminDocuments: React.FC = () => {
     try {
       await adminApi.deleteDocument(deleteDoc.id);
       setDeleteDoc(null);
-      showToast('Document deleted');
+      showToast(t('admin.docs.deletedToast'));
       await load();
     } catch (e: any) {
       showToast(`⚠️ ${e?.message || 'Delete failed'}`);
@@ -207,7 +213,7 @@ export const AdminDocuments: React.FC = () => {
       await adminApi.assignDocumentOwner(assignDoc.id, newOwnerId);
       setAssignDoc(null);
       setNewOwnerId('');
-      showToast('Owner assigned');
+      showToast(t('admin.docs.assignedToast'));
       await load();
     } catch (e: any) {
       showToast(`⚠️ ${e?.message || 'Assign failed'}`);
@@ -221,8 +227,8 @@ export const AdminDocuments: React.FC = () => {
       {/* Header */}
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--admin-accent-muted)' }}>Management</p>
-          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>Documents</h1>
+          <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--admin-accent-muted)' }}>{t('admin.docs.eyebrow')}</p>
+          <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>{t('admin.docs.title')}</h1>
         </div>
         <div className="flex items-center gap-3">
           <RefreshControl
@@ -240,7 +246,7 @@ export const AdminDocuments: React.FC = () => {
               style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Delete {selected.size} selected
+              {t('admin.docs.deleteSelected', { n: selected.size })}
             </button>
           )}
         </div>
@@ -258,10 +264,9 @@ export const AdminDocuments: React.FC = () => {
         >
           <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--status-suspicious)' }} />
           <p className="text-xs flex-1" style={{ color: 'var(--text-secondary)' }}>
-            <strong>{orphanCount}</strong> orphan document{orphanCount > 1 ? 's' : ''} have no owner.
-            Use the <strong>Assign Owner</strong> action on each row to re-assign them.{' '}
+            {t('admin.docs.orphanBanner', { n: orphanCount })}{' '}
             <button className="underline" onClick={() => { setOwnerFilter(ownerFilter === 'all' ? '__orphan__' : 'all'); setPage(1); }}>
-              {ownerFilter === '__orphan__' ? 'Show all' : 'Show only orphans'}
+              {ownerFilter === '__orphan__' ? t('admin.docs.showAll') : t('admin.docs.showOrphans')}
             </button>
           </p>
         </div>
@@ -274,7 +279,7 @@ export const AdminDocuments: React.FC = () => {
           <input
             id="doc-search"
             type="text"
-            placeholder="Search by filename…"
+            placeholder={t('admin.docs.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
@@ -288,12 +293,12 @@ export const AdminDocuments: React.FC = () => {
           className="px-2.5 py-1.5 rounded-lg text-xs"
           style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}
         >
-          <option value="all">All Statuses</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="PROCESSING">Processing</option>
-          <option value="FAILED">Failed</option>
+          <option value="all">{t('admin.docs.allStatuses')}</option>
+          <option value="COMPLETED">{t('docStatus.COMPLETED')}</option>
+          <option value="PROCESSING">{t('docStatus.PROCESSING')}</option>
+          <option value="FAILED">{t('docStatus.FAILED')}</option>
         </select>
-        <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>{total} documents</span>
+        <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>{t('admin.docs.count', { n: total })}</span>
       </div>
 
       {/* Table */}
@@ -306,8 +311,16 @@ export const AdminDocuments: React.FC = () => {
                   {selected.size === docs.length && docs.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                 </button>
               </th>
-              {['Filename', 'Owner', 'Status', 'Citations', 'Integrity', 'Date', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-medium" style={{ color: 'var(--text-muted)' }}>{h}</th>
+              {[
+                t('admin.docs.col.filename'),
+                t('admin.docs.col.owner'),
+                t('admin.docs.col.status'),
+                t('admin.docs.col.citations'),
+                t('admin.docs.col.integrity'),
+                t('admin.docs.col.date'),
+                '',
+              ].map((h, idx) => (
+                <th key={idx} className="px-4 py-2.5 text-left font-medium" style={{ color: 'var(--text-muted)' }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -326,7 +339,7 @@ export const AdminDocuments: React.FC = () => {
               <tr>
                 <td colSpan={8} className="text-center py-12">
                   <FileText className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--text-xmuted)' }} />
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>No documents found</p>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('admin.docs.empty')}</p>
                 </td>
               </tr>
             ) : (
@@ -367,7 +380,7 @@ export const AdminDocuments: React.FC = () => {
                       </div>
                     ) : (
                       <span className="text-2xs font-medium px-1.5 py-0.5 rounded-full" style={{ background: 'var(--status-suspicious-bg)', color: 'var(--status-suspicious)', border: '1px solid var(--status-suspicious-border)' }}>
-                        Orphan
+                        {t('common.orphan')}
                       </span>
                     )}
                   </td>
@@ -387,18 +400,32 @@ export const AdminDocuments: React.FC = () => {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
-                      {!doc.owner && (
-                        <button
-                          title="Assign owner"
-                          onClick={() => { setAssignDoc(doc); setNewOwnerId(''); }}
-                          className="p-1.5 rounded-md transition-colors"
-                          style={{ color: 'var(--status-suspicious)' }}
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <Link
+                        to={`/reports/${doc.id}`}
+                        title={t('common.viewReport')}
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--admin-accent-text)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
                       <button
-                        title="Delete document"
+                        title={doc.owner ? t('admin.docs.reassignOwner') : t('admin.docs.assignOwner')}
+                        onClick={() => { setAssignDoc(doc); setNewOwnerId(doc.owner?.id ?? ''); }}
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: doc.owner ? 'var(--text-muted)' : 'var(--status-suspicious)' }}
+                        onMouseEnter={(e) => {
+                          if (doc.owner) e.currentTarget.style.color = 'var(--text-primary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          if (doc.owner) e.currentTarget.style.color = 'var(--text-muted)';
+                        }}
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        title={t('admin.docs.deleteTitle')}
                         onClick={() => setDeleteDoc(doc)}
                         className="p-1.5 rounded-md transition-colors"
                         style={{ color: 'var(--text-muted)' }}
@@ -419,7 +446,7 @@ export const AdminDocuments: React.FC = () => {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Page {page} of {totalPages}</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('common.pageOf', { page, total: totalPages })}</p>
           <div className="flex items-center gap-1">
             <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="p-1.5 rounded-md transition-colors disabled:opacity-30" style={{ color: 'var(--text-secondary)', border: '1px solid var(--border-default)' }}>
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -444,28 +471,28 @@ export const AdminDocuments: React.FC = () => {
 
       {/* Delete confirm */}
       {deleteDoc && (
-        <Modal title="Delete Document" onClose={() => setDeleteDoc(null)}>
+        <Modal title={t('admin.docs.deleteTitle')} onClose={() => setDeleteDoc(null)}>
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 rounded-lg" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)' }}>
               <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--status-hallucinated)' }} />
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Delete <strong>{deleteDoc.filename}</strong> and all associated reports? This cannot be undone.
+                {t('admin.docs.deleteDesc', { name: deleteDoc.filename })}
               </p>
             </div>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setDeleteDoc(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>Cancel</button>
-              <button onClick={handleDelete} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-60" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>Delete</button>
+              <button onClick={() => setDeleteDoc(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>{t('common.cancel')}</button>
+              <button onClick={handleDelete} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-60" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>{t('common.delete')}</button>
             </div>
           </div>
         </Modal>
       )}
 
-      {/* Assign owner */}
+      {/* Assign / Reassign owner */}
       {assignDoc && (
-        <Modal title="Assign Owner" onClose={() => setAssignDoc(null)}>
+        <Modal title={assignDoc.owner ? t('admin.docs.reassignOwner') : t('admin.docs.assignOwner')} onClose={() => setAssignDoc(null)}>
           <div className="space-y-4">
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Assign <strong>{assignDoc.filename}</strong> to an active user.
+              {t('admin.docs.assignDesc', { name: assignDoc.filename })}
             </p>
             <select
               value={newOwnerId}
@@ -473,14 +500,14 @@ export const AdminDocuments: React.FC = () => {
               className="w-full px-3 py-1.5 rounded-lg text-xs"
               style={{ ...inputStyle, cursor: 'pointer' }}
             >
-              <option value="">Select a user…</option>
+              <option value="">{t('admin.docs.selectUser')}</option>
               {owners.map((u) => (
                 <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
               ))}
             </select>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setAssignDoc(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>Cancel</button>
-              <button onClick={handleAssign} disabled={!newOwnerId || busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>Assign</button>
+              <button onClick={() => setAssignDoc(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>{t('common.cancel')}</button>
+              <button onClick={handleAssign} disabled={!newOwnerId || busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>{t('admin.docs.assignBtn')}</button>
             </div>
           </div>
         </Modal>

@@ -509,7 +509,7 @@ class TestSettingsEndpoints:
         """Settings mặc định phải hợp lý."""
         resp = client.get("/api/v1/settings")
         data = resp.json()
-        assert data["citationStyle"] in ("APA", "IEEE", "MLA", "Chicago")
+        assert data["citationStyle"] in ("UNKNOWN", "AUTO", "APA", "IEEE", "MLA", "Chicago")
         assert 0.0 <= data["similarityThreshold"] <= 1.0
         assert isinstance(data["notifyOnComplete"], bool)
         assert isinstance(data["emailNotification"], bool)

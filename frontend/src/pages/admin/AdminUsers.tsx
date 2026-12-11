@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -13,14 +14,18 @@ import {
   Check,
   AlertTriangle,
   User as UserIcon,
+  Eye,
 } from 'lucide-react';
 import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
 import { AdminUser, UserRole, UserStatus } from '../../types/admin';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { roleLabel } from '../../i18n';
 
 // ─── Role Badge ─────────────────────────────────────────────────────────────────
 const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
+  const { lang } = useLanguage();
   const styles: Record<UserRole, { bg: string; color: string; border: string }> = {
     admin: {
       bg: 'var(--admin-accent-bg)',
@@ -41,35 +46,38 @@ const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
   const s = styles[role];
   return (
     <span
-      className="text-2xs font-medium px-1.5 py-0.5 rounded-full capitalize"
+      className="text-2xs font-medium px-1.5 py-0.5 rounded-full"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
-      {role}
+      {roleLabel(lang, role)}
     </span>
   );
 };
 
 // ─── Status Badge ───────────────────────────────────────────────────────────────
-const StatusBadge: React.FC<{ status: UserStatus }> = ({ status }) => (
-  <span
-    className="text-2xs font-medium px-1.5 py-0.5 rounded-full capitalize"
-    style={
-      status === 'active'
-        ? {
-            background: 'var(--status-verified-bg)',
-            color: 'var(--status-verified)',
-            border: '1px solid var(--status-verified-border)',
-          }
-        : {
-            background: 'var(--status-hallucinated-bg)',
-            color: 'var(--status-hallucinated)',
-            border: '1px solid var(--status-hallucinated-border)',
-          }
-    }
-  >
-    {status}
-  </span>
-);
+const StatusBadge: React.FC<{ status: UserStatus }> = ({ status }) => {
+  const { t } = useLanguage();
+  return (
+    <span
+      className="text-2xs font-medium px-1.5 py-0.5 rounded-full"
+      style={
+        status === 'active'
+          ? {
+              background: 'var(--status-verified-bg)',
+              color: 'var(--status-verified)',
+              border: '1px solid var(--status-verified-border)',
+            }
+          : {
+              background: 'var(--status-hallucinated-bg)',
+              color: 'var(--status-hallucinated)',
+              border: '1px solid var(--status-hallucinated-border)',
+            }
+      }
+    >
+      {status === 'active' ? t('userStatus.active') : t('userStatus.locked')}
+    </span>
+  );
+};
 
 // ─── Avatar ─────────────────────────────────────────────────────────────────────
 const Avatar: React.FC<{ user: AdminUser }> = ({ user }) =>
@@ -147,6 +155,7 @@ const inputStyle: React.CSSProperties = {
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 export const AdminUsers: React.FC = () => {
+  const { lang, t } = useLanguage();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -163,7 +172,7 @@ export const AdminUsers: React.FC = () => {
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const [tempPassword, setTempPassword] = useState('');
   const [toast, setToast] = useState('');
-  const [, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   // Create form state
   const [form, setForm] = useState({
@@ -247,19 +256,24 @@ export const AdminUsers: React.FC = () => {
 
   const handleToggleLock = async (user: AdminUser) => {
     if (user.id === currentAdminId) {
-      showToast('⚠️ Cannot lock your own account');
+      showToast(`⚠️ ${t('admin.users.cannotSelfLock')}`);
       return;
     }
     await run(
       () => adminApi.updateUser(user.id, { status: user.status === 'active' ? 'locked' : 'active' }),
-      user.status === 'active' ? `${user.name} locked` : `${user.name} unlocked`,
+      user.status === 'active'
+        ? t('admin.users.lockedToast', { name: user.name })
+        : t('admin.users.unlockedToast', { name: user.name }),
     );
   };
 
   const handleDelete = async () => {
     if (!deleteUser) return;
     const target = deleteUser;
-    const ok = await run(() => adminApi.deleteUser(target.id, transferTo || undefined), `${target.name} deleted`);
+    const ok = await run(
+      () => adminApi.deleteUser(target.id, transferTo || undefined),
+      t('admin.users.deletedToast', { name: target.name }),
+    );
     if (ok) setDeleteUser(null);
   };
 
@@ -278,10 +292,10 @@ export const AdminUsers: React.FC = () => {
 
   const handleCreate = async () => {
     if (!form.name.trim() || !form.email.trim() || form.password.length < 6) {
-      showToast('⚠️ Name, email and a password of at least 6 characters are required');
+      showToast(`⚠️ ${t('admin.users.createValidation')}`);
       return;
     }
-    const ok = await run(() => adminApi.createUser(form), 'User created');
+    const ok = await run(() => adminApi.createUser(form), t('admin.users.createdToast'));
     if (ok) {
       setCreateOpen(false);
       setForm({ name: '', email: '', password: '', role: 'student', department: 'Faculty of Information Technology' });
@@ -291,13 +305,13 @@ export const AdminUsers: React.FC = () => {
   const handleEditSave = async () => {
     if (!editUser) return;
     if (editUser.id === currentAdminId && editUser.role !== 'admin') {
-      showToast('⚠️ Cannot demote your own admin role');
+      showToast(`⚠️ ${t('admin.users.cannotSelfDemote')}`);
       return;
     }
     const target = editUser;
     const ok = await run(
       () => adminApi.updateUser(target.id, { name: target.name, department: target.department, role: target.role }),
-      'User updated',
+      t('admin.users.updatedToast'),
     );
     if (ok) setEditUser(null);
   };
@@ -314,10 +328,10 @@ export const AdminUsers: React.FC = () => {
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--admin-accent-muted)' }}>
-            Management
+            {t('admin.users.eyebrow')}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Users
+            {t('admin.users.title')}
           </h1>
         </div>
         <div className="flex items-center gap-3">
@@ -339,7 +353,7 @@ export const AdminUsers: React.FC = () => {
             }}
           >
             <Plus className="w-3.5 h-3.5" />
-            Create User
+            {t('admin.users.createBtn')}
           </button>
         </div>
       </div>
@@ -360,7 +374,7 @@ export const AdminUsers: React.FC = () => {
           <input
             id="user-search"
             type="text"
-            placeholder="Search by name or email…"
+            placeholder={t('admin.users.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
@@ -374,10 +388,10 @@ export const AdminUsers: React.FC = () => {
           className="px-2.5 py-1.5 rounded-lg text-xs"
           style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}
         >
-          <option value="all">All Roles</option>
-          <option value="admin">Admin</option>
-          <option value="lecturer">Lecturer</option>
-          <option value="student">Student</option>
+          <option value="all">{t('admin.users.allRoles')}</option>
+          <option value="admin">{t('role.admin')}</option>
+          <option value="lecturer">{t('role.lecturer')}</option>
+          <option value="student">{t('role.student')}</option>
         </select>
         <select
           id="user-status-filter"
@@ -386,12 +400,12 @@ export const AdminUsers: React.FC = () => {
           className="px-2.5 py-1.5 rounded-lg text-xs"
           style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}
         >
-          <option value="all">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="locked">Locked</option>
+          <option value="all">{t('admin.users.allStatuses')}</option>
+          <option value="active">{t('userStatus.active')}</option>
+          <option value="locked">{t('userStatus.locked')}</option>
         </select>
         <span className="text-xs ml-auto" style={{ color: 'var(--text-muted)' }}>
-          {total} user{total !== 1 ? 's' : ''}
+          {t('admin.users.count', { n: total })}
         </span>
       </div>
 
@@ -403,9 +417,17 @@ export const AdminUsers: React.FC = () => {
         <table className="w-full text-xs">
           <thead>
             <tr style={{ background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-subtle)' }}>
-              {['User', 'Email', 'Role', 'Status', 'Last Login', 'Docs', ''].map((h) => (
+              {[
+                t('admin.users.col.user'),
+                t('admin.users.col.email'),
+                t('admin.users.col.role'),
+                t('admin.users.col.status'),
+                t('admin.users.col.lastLogin'),
+                t('admin.users.col.docs'),
+                '',
+              ].map((h, idx) => (
                 <th
-                  key={h}
+                  key={idx}
                   className="px-4 py-2.5 text-left font-medium"
                   style={{ color: 'var(--text-muted)' }}
                 >
@@ -433,7 +455,7 @@ export const AdminUsers: React.FC = () => {
                 <td colSpan={7} className="text-center py-12">
                   <UserIcon className="w-8 h-8 mx-auto mb-2" style={{ color: 'var(--text-xmuted)' }} />
                   <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    No users found
+                    {t('admin.users.empty')}
                   </p>
                 </td>
               </tr>
@@ -447,17 +469,20 @@ export const AdminUsers: React.FC = () => {
                   }}
                 >
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
+                    <Link
+                      to={`/admin/users/${user.id}`}
+                      className="flex items-center gap-2.5 group"
+                    >
                       <Avatar user={user} />
                       <div>
-                        <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                        <p className="font-medium group-hover:underline" style={{ color: 'var(--text-primary)' }}>
                           {user.name}
                         </p>
                         <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
                           {user.department}
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   </td>
                   <td className="px-4 py-3" style={{ color: 'var(--text-secondary)' }}>
                     {user.email}
@@ -470,7 +495,7 @@ export const AdminUsers: React.FC = () => {
                   </td>
                   <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>
                     {user.lastLogin
-                      ? new Date(user.lastLogin).toLocaleDateString('en-GB', {
+                      ? new Date(user.lastLogin).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
@@ -482,8 +507,18 @@ export const AdminUsers: React.FC = () => {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1 justify-end">
+                      <Link
+                        to={`/admin/users/${user.id}`}
+                        title={t('admin.users.viewDetails')}
+                        className="p-1.5 rounded-md transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--admin-accent-text)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </Link>
                       <button
-                        title="Edit user"
+                        title={t('admin.users.editUser')}
                         onClick={() => setEditUser({ ...user })}
                         className="p-1.5 rounded-md transition-colors"
                         style={{ color: 'var(--text-muted)' }}
@@ -493,7 +528,7 @@ export const AdminUsers: React.FC = () => {
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        title={user.status === 'active' ? 'Lock account' : 'Unlock account'}
+                        title={user.status === 'active' ? t('admin.users.lockAccount') : t('admin.users.unlockAccount')}
                         onClick={() => handleToggleLock(user)}
                         disabled={user.id === currentAdminId}
                         className="p-1.5 rounded-md transition-colors disabled:opacity-30"
@@ -502,7 +537,7 @@ export const AdminUsers: React.FC = () => {
                         {user.status === 'active' ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                       </button>
                       <button
-                        title="Reset password"
+                        title={t('admin.users.resetPassword')}
                         onClick={() => { setResetUser(user); setTempPassword(''); }}
                         className="p-1.5 rounded-md transition-colors"
                         style={{ color: 'var(--text-muted)' }}
@@ -512,7 +547,7 @@ export const AdminUsers: React.FC = () => {
                         <KeyRound className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        title="Delete user"
+                        title={t('admin.users.deleteUser')}
                         onClick={() => setDeleteUser(user)}
                         disabled={user.id === currentAdminId}
                         className="p-1.5 rounded-md transition-colors disabled:opacity-30"
@@ -535,7 +570,7 @@ export const AdminUsers: React.FC = () => {
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Page {page} of {totalPages}
+            {t('common.pageOf', { page, total: totalPages })}
           </p>
           <div className="flex items-center gap-1">
             <button
@@ -588,25 +623,25 @@ export const AdminUsers: React.FC = () => {
 
       {/* Create user */}
       {createOpen && (
-        <Modal title="Create User" onClose={() => setCreateOpen(false)}>
+        <Modal title={t('admin.users.createModalTitle')} onClose={() => setCreateOpen(false)}>
           <div className="space-y-3">
-            <Field label="Full Name">
+            <Field label={t('settings.profile.fullName')}>
               <input style={inputStyle} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nguyen Van A" />
             </Field>
-            <Field label="Email">
+            <Field label={t('settings.profile.email')}>
               <input style={inputStyle} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="user@university.edu" />
             </Field>
-            <Field label="Password">
+            <Field label={t('auth.login.password')}>
               <input style={inputStyle} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="••••••••" />
             </Field>
-            <Field label="Department">
-              <input style={inputStyle} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} placeholder="Faculty of…" />
+            <Field label={t('settings.profile.department')}>
+              <input style={inputStyle} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} placeholder={t('settings.profile.deptPlaceholder')} />
             </Field>
-            <Field label="Role">
+            <Field label={t('admin.users.col.role')}>
               <select style={{ ...inputStyle, cursor: 'pointer' }} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-                <option value="student">Student</option>
-                <option value="lecturer">Lecturer</option>
-                <option value="admin">Admin</option>
+                <option value="student">{t('role.student')}</option>
+                <option value="lecturer">{t('role.lecturer')}</option>
+                <option value="admin">{t('role.admin')}</option>
               </select>
             </Field>
             <div className="flex justify-end gap-2 pt-2">
@@ -615,14 +650,15 @@ export const AdminUsers: React.FC = () => {
                 className="px-3 py-1.5 rounded-lg text-xs"
                 style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 onClick={handleCreate}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium"
+                disabled={busy}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50"
                 style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}
               >
-                Create
+                {busy ? t('admin.users.creating') : t('admin.users.createAction')}
               </button>
             </div>
           </div>
@@ -631,37 +667,37 @@ export const AdminUsers: React.FC = () => {
 
       {/* Edit user */}
       {editUser && (
-        <Modal title="Edit User" onClose={() => setEditUser(null)}>
+        <Modal title={t('admin.users.editUser')} onClose={() => setEditUser(null)}>
           <div className="space-y-3">
-            <Field label="Full Name">
+            <Field label={t('settings.profile.fullName')}>
               <input style={inputStyle} value={editUser.name} onChange={(e) => setEditUser({ ...editUser, name: e.target.value })} />
             </Field>
-            <Field label="Department">
+            <Field label={t('settings.profile.department')}>
               <input style={inputStyle} value={editUser.department} onChange={(e) => setEditUser({ ...editUser, department: e.target.value })} />
             </Field>
-            <Field label="Role">
+            <Field label={t('admin.users.col.role')}>
               <select
                 style={{ ...inputStyle, cursor: 'pointer' }}
                 value={editUser.role}
                 onChange={(e) => setEditUser({ ...editUser, role: e.target.value as UserRole })}
                 disabled={editUser.id === currentAdminId}
               >
-                <option value="student">Student</option>
-                <option value="lecturer">Lecturer</option>
-                <option value="admin">Admin</option>
+                <option value="student">{t('role.student')}</option>
+                <option value="lecturer">{t('role.lecturer')}</option>
+                <option value="admin">{t('role.admin')}</option>
               </select>
             </Field>
             {editUser.id === currentAdminId && (
               <p className="text-2xs flex items-center gap-1" style={{ color: 'var(--status-suspicious)' }}>
-                <AlertTriangle className="w-3 h-3" /> Cannot change your own role
+                <AlertTriangle className="w-3 h-3" /> {t('admin.users.cannotSelfDemote')}
               </p>
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setEditUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
-                Cancel
+                {t('common.cancel')}
               </button>
-              <button onClick={handleEditSave} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
-                Save Changes
+              <button onClick={handleEditSave} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
+                {busy ? t('common.saving') : t('common.saveChanges')}
               </button>
             </div>
           </div>
@@ -670,21 +706,21 @@ export const AdminUsers: React.FC = () => {
 
       {/* Delete user */}
       {deleteUser && (
-        <Modal title="Delete User" onClose={() => setDeleteUser(null)}>
+        <Modal title={t('admin.users.deleteUser')} onClose={() => setDeleteUser(null)}>
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 rounded-lg" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)' }}>
               <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--status-hallucinated)' }} />
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Delete <strong>{deleteUser.name}</strong>? This action cannot be undone.{' '}
+                {t('admin.users.deleteConfirmPrefix')} <strong>{deleteUser.name}</strong>? {t('admin.users.deleteCannotUndo')}{' '}
                 {transferTo
-                  ? `Their ${deleteUser.documentCount} document(s) will be transferred.`
-                  : `Their ${deleteUser.documentCount} document(s) will also be deleted.`}
+                  ? t('admin.users.deleteTransferNote', { n: deleteUser.documentCount })
+                  : t('admin.users.deleteCascadeNote', { n: deleteUser.documentCount })}
               </p>
             </div>
             {deleteUser.documentCount > 0 && (
-              <Field label="Transfer documents to (optional)">
+              <Field label={t('admin.users.transferLabel')}>
                 <select style={{ ...inputStyle, cursor: 'pointer' }} value={transferTo} onChange={(e) => setTransferTo(e.target.value)}>
-                  <option value="">— Delete documents with the user —</option>
+                  <option value="">{t('admin.users.transferNone')}</option>
                   {transferCandidates.map((u) => (
                     <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
                   ))}
@@ -693,10 +729,10 @@ export const AdminUsers: React.FC = () => {
             )}
             <div className="flex justify-end gap-2">
               <button onClick={() => setDeleteUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
-                Cancel
+                {t('common.cancel')}
               </button>
-              <button onClick={handleDelete} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>
-                Delete User
+              <button onClick={handleDelete} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--status-hallucinated-bg)', border: '1px solid var(--status-hallucinated-border)', color: 'var(--status-hallucinated)' }}>
+                {busy ? t('common.deleting') : t('admin.users.deleteUser')}
               </button>
             </div>
           </div>
@@ -705,26 +741,26 @@ export const AdminUsers: React.FC = () => {
 
       {/* Reset password */}
       {resetUser && (
-        <Modal title="Reset Password" onClose={() => { setResetUser(null); setTempPassword(''); }}>
+        <Modal title={t('admin.users.resetPassword')} onClose={() => { setResetUser(null); setTempPassword(''); }}>
           <div className="space-y-4">
             {!tempPassword ? (
               <>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Generate a temporary password for <strong>{resetUser.name}</strong>. They will need to change it on next login.
+                  {t('admin.users.resetDesc', { name: resetUser.name })}
                 </p>
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setResetUser(null)} className="px-3 py-1.5 rounded-lg text-xs" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
-                    Cancel
+                    {t('common.cancel')}
                   </button>
-                  <button onClick={handleResetPassword} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
-                    Generate Password
+                  <button onClick={handleResetPassword} disabled={busy} className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50" style={{ background: 'var(--admin-accent-bg)', border: '1px solid var(--admin-accent-border)', color: 'var(--admin-accent-text)' }}>
+                    {busy ? t('admin.users.generating') : t('admin.users.generatePw')}
                   </button>
                 </div>
               </>
             ) : (
               <>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  Temporary password generated. Share this securely:
+                  {t('admin.users.tempPwReady')}
                 </p>
                 <div
                   className="px-3 py-2.5 rounded-lg font-mono text-sm font-medium text-center"
@@ -737,7 +773,7 @@ export const AdminUsers: React.FC = () => {
                   className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium"
                   style={{ background: 'var(--status-verified-bg)', border: '1px solid var(--status-verified-border)', color: 'var(--status-verified)' }}
                 >
-                  <Check className="w-3.5 h-3.5" /> Done
+                  <Check className="w-3.5 h-3.5" /> {t('common.done')}
                 </button>
               </>
             )}

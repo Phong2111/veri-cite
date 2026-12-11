@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface IntegrityRingProps {
   score: number; // 0 to 100
@@ -11,6 +12,7 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
   size = 120,
   strokeWidth = 10,
 }) => {
+  const { t } = useLanguage();
   const [animatedScore, setAnimatedScore] = useState(0);
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export const IntegrityRing: React.FC<IntegrityRingProps> = ({
             className="font-medium uppercase tracking-wider mt-0.5"
             style={{ fontSize: size < 90 ? '9px' : '10px', color: 'var(--text-xmuted)' }}
           >
-            Score
+            {t('common.score')}
           </span>
         )}
       </div>

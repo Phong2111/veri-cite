@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, AlertCircle } from 'lucide-react';
 import { subscribeAdminEventStatus } from '../../services/adminEvents';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface Props {
   refreshing: boolean;
@@ -11,33 +12,42 @@ interface Props {
   intervalSec?: number;
 }
 
-function relative(date: Date | null, now: number): string {
-  if (!date) return '—';
-  const s = Math.max(0, Math.round((now - date.getTime()) / 1000));
-  if (s < 5) return 'just now';
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m}m ago` : date.toLocaleTimeString();
-}
-
 /** Live indicator + "updated x ago" + Refresh button, shared by all admin pages. */
 export const RefreshControl: React.FC<Props> = ({ refreshing, lastUpdated, onRefresh, error, intervalSec }) => {
   const [now, setNow] = useState(Date.now());
+  const { lang, t } = useLanguage();
+
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5000);
-    return () => clearInterval(t);
+    const tmr = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(tmr);
   }, []);
 
   const [push, setPush] = useState(false);
   useEffect(() => subscribeAdminEventStatus(setPush), []);
 
-  const live = !error;
+  const relative = (date: Date | null): string => {
+    if (!date) return '—';
+    const s = Math.max(0, Math.round((now - date.getTime()) / 1000));
+    if (s < 5) return t('common.justNow');
+    if (s < 60) return t('common.secondsAgo', { n: s });
+    const m = Math.round(s / 60);
+    return m < 60
+      ? t('common.minutesAgo', { n: m })
+      : date.toLocaleTimeString(lang === 'vi' ? 'vi-VN' : 'en-US');
+  };
+
+  const statusText = error
+    ? t('admin.refresh.offline')
+    : push
+      ? t('admin.refresh.livePush')
+      : t('admin.refresh.live');
+
   return (
     <div className="flex items-center gap-3">
       <div
         className="flex items-center gap-1.5 text-2xs"
         style={{ color: 'var(--text-muted)' }}
-        title={intervalSec ? `Auto-refresh every ${intervalSec}s` : undefined}
+        title={intervalSec ? t('admin.refresh.tooltip', { sec: intervalSec }) : undefined}
       >
         {error ? (
           <AlertCircle className="w-3 h-3" style={{ color: 'var(--status-hallucinated)' }} />
@@ -48,7 +58,7 @@ export const RefreshControl: React.FC<Props> = ({ refreshing, lastUpdated, onRef
           />
         )}
         <span>
-          {error ? 'Offline' : push ? 'Live (push)' : live ? 'Live' : ''} · Updated {relative(lastUpdated, now)}
+          {statusText} · {t('admin.refresh.updated', { time: relative(lastUpdated) })}
         </span>
       </div>
       <button
@@ -65,7 +75,7 @@ export const RefreshControl: React.FC<Props> = ({ refreshing, lastUpdated, onRef
         }}
       >
         <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
-        Refresh
+        {t('admin.refresh.button')}
       </button>
     </div>
   );

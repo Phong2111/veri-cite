@@ -5,6 +5,7 @@ import {
   User,
   AnalysisSettings,
   AnalysisStepId,
+  NotificationListResponse,
 } from '../types';
 import {
   mockCurrentUser,
@@ -15,11 +16,39 @@ import {
 
 // Central API Configuration
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
-// Auto-detect: set VITE_USE_MOCK=false in docker-compose to use real backend
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+// Opt-in mock mode only: set VITE_USE_MOCK=true explicitly for offline UI demos
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+export const IS_MOCK_MODE = USE_MOCK;
 
 // Delay utility to simulate realistic network latency
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Parse FastAPI error detail (string, validation error list, or nested object).
+ */
+async function extractErrorDetail(response: Response, fallback: string): Promise<string> {
+  try {
+    const data = await response.json();
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail;
+    }
+    if (Array.isArray(data?.detail) && data.detail.length > 0) {
+      return data.detail
+        .map((item: { msg?: string }) => item?.msg)
+        .filter(Boolean)
+        .join('; ') || fallback;
+    }
+    if (typeof data?.detail?.message === 'string' && data.detail.message.trim()) {
+      return data.detail.message;
+    }
+    if (typeof data?.message === 'string' && data.message.trim()) {
+      return data.message;
+    }
+  } catch {
+    /* non-JSON body */
+  }
+  return fallback;
+}
 
 /**
  * fetchWithRetry — wraps fetch with exponential-backoff retry.
@@ -89,7 +118,9 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password: _password }),
     });
-    if (!response.ok) throw new Error('Invalid credentials');
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Invalid email or password'));
+    }
     const data = await response.json();
     if (data.access_token) {
       localStorage.setItem('auth_token', data.access_token);
@@ -111,7 +142,9 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password: _password }),
     });
-    if (!response.ok) throw new Error('Registration failed');
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Registration failed'));
+    }
     const data = await response.json();
     if (data.access_token) {
       localStorage.setItem('auth_token', data.access_token);
@@ -129,7 +162,55 @@ export const api = {
       return mockCurrentUser;
     }
     const response = await fetchWithRetry(`${API_BASE_URL}/auth/me`);
-    if (!response.ok) throw new Error('Failed to fetch user');
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to fetch user'));
+    }
+    return response.json();
+  },
+
+  async updateProfile(payload: {
+    name?: string;
+    email?: string;
+    department?: string;
+  }): Promise<User> {
+    if (USE_MOCK) {
+      await delay(200);
+      Object.assign(mockCurrentUser, payload);
+      window.dispatchEvent(new CustomEvent('vericite:user-updated', { detail: { ...mockCurrentUser } }));
+      return { ...mockCurrentUser };
+    }
+    const response = await fetchWithRetry(`${API_BASE_URL}/auth/me`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to update profile'));
+    }
+    const data = await response.json();
+    if (data.access_token) {
+      localStorage.setItem('auth_token', data.access_token);
+    }
+    window.dispatchEvent(new CustomEvent('vericite:user-updated', { detail: data }));
+    return data;
+  },
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    if (USE_MOCK) {
+      await delay(200);
+      return { message: 'Password updated successfully' };
+    }
+    const response = await fetchWithRetry(`${API_BASE_URL}/auth/password`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to update password'));
+    }
     return response.json();
   },
 
@@ -183,7 +264,7 @@ export const api = {
   /**
    * Analysis Reports
    */
-  async getAnalysisReport(reportOrDocId: string): Promise<AnalysisReport> {
+  async getAnalysisReport(reportOrDocId: string, lang?: 'vi' | 'en'): Promise<AnalysisReport> {
     if (USE_MOCK) {
       await delay(350);
       // Support matching either documentId or reportId
@@ -195,7 +276,8 @@ export const api = {
         mockReports['doc-1'];
       return report;
     }
-    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}`);
+    const qs = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+    const response = await fetchWithRetry(`${API_BASE_URL}/reports/${reportOrDocId}${qs}`);
     if (!response.ok) throw new Error('Failed to fetch analysis report');
     return response.json();
   },
@@ -203,7 +285,8 @@ export const api = {
   async exportReportPdf(
     reportId: string,
     filename?: string,
-    mode: 'summary' | 'full' = 'summary'
+    mode: 'summary' | 'full' = 'summary',
+    lang: 'vi' | 'en' = 'vi'
   ): Promise<void> {
     if (USE_MOCK) {
       await delay(400);
@@ -211,7 +294,7 @@ export const api = {
       return;
     }
     const response = await fetchWithRetry(
-      `${API_BASE_URL}/reports/${reportId}/export-pdf?mode=${mode}`
+      `${API_BASE_URL}/reports/${reportId}/export-pdf?mode=${mode}&lang=${lang}`
     );
     if (!response.ok) {
       throw new Error(`Failed to export PDF: ${response.statusText}`);
@@ -333,6 +416,7 @@ export const api = {
             isFinished = true;
             cleanup();
             onStepChange?.('report', 100);
+            window.dispatchEvent(new CustomEvent('vericite:notifications-refresh'));
             resolve(result);
           };
 
@@ -405,8 +489,21 @@ export const api = {
           }
         });
       }
+      if (!asyncResponse.ok) {
+        // Only fall back to synchronous upload if async endpoint is unsupported (404/405).
+        // Client validation errors (400/401/403/413/422) must be surfaced directly.
+        if (asyncResponse.status !== 404 && asyncResponse.status !== 405) {
+          throw new Error(
+            await extractErrorDetail(asyncResponse, `Upload failed (${asyncResponse.status})`),
+          );
+        }
+      }
     } catch (e) {
-      console.warn('Async upload failed or unsupported, fallback to sync upload:', e);
+      // Re-throw real HTTP / validation / job errors instead of silently retrying sync upload
+      if (e instanceof Error && !/failed to fetch|networkerror/i.test(e.message)) {
+        throw e;
+      }
+      console.warn('Async upload unavailable, fallback to sync upload:', e);
     }
 
     // ── Fallback: Monolithic Synchronous Upload ──────────────────────────────
@@ -414,8 +511,12 @@ export const api = {
       method: 'POST',
       body: formData,
     });
-    if (!response.ok) throw new Error('Upload analysis failed');
-    return response.json();
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Upload analysis failed'));
+    }
+    const reportData = await response.json();
+    window.dispatchEvent(new CustomEvent('vericite:notifications-refresh'));
+    return reportData;
   },
 
   /**
@@ -427,11 +528,15 @@ export const api = {
       return { ...mockSettings };
     }
     const response = await fetchWithRetry(`${API_BASE_URL}/settings`);
-    if (!response.ok) throw new Error('Failed to fetch settings');
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to fetch settings'));
+    }
     return response.json();
   },
 
-  async updateSettings(newSettings: Partial<AnalysisSettings>): Promise<AnalysisSettings> {
+  async updateSettings(
+    newSettings: Partial<AnalysisSettings> & { resetToDefaults?: boolean },
+  ): Promise<AnalysisSettings> {
     if (USE_MOCK) {
       await delay(200);
       Object.assign(mockSettings, newSettings);
@@ -442,7 +547,44 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newSettings),
     });
-    if (!response.ok) throw new Error('Failed to update settings');
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to update settings'));
+    }
+    return response.json();
+  },
+
+  /**
+   * In-app Notifications
+   */
+  async getNotifications(unreadOnly = false, limit = 25): Promise<NotificationListResponse> {
+    if (USE_MOCK) {
+      await delay(100);
+      return { items: [], unreadCount: 0 };
+    }
+    const qs = new URLSearchParams();
+    if (unreadOnly) qs.set('unreadOnly', 'true');
+    qs.set('limit', String(limit));
+    const response = await fetchWithRetry(`${API_BASE_URL}/notifications?${qs.toString()}`);
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to fetch notifications'));
+    }
+    return response.json();
+  },
+
+  async markNotificationsRead(
+    ids?: string[],
+  ): Promise<{ updated: number; unreadCount: number }> {
+    if (USE_MOCK) {
+      return { updated: 0, unreadCount: 0 };
+    }
+    const response = await fetchWithRetry(`${API_BASE_URL}/notifications/read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: ids ?? null }),
+    });
+    if (!response.ok) {
+      throw new Error(await extractErrorDetail(response, 'Failed to mark notifications read'));
+    }
     return response.json();
   },
 };

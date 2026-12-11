@@ -15,8 +15,11 @@ import { FlaggedCitation } from '../../types/admin';
 import { Link } from 'react-router-dom';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { citationStatusLabel } from '../../i18n';
 
 const StatusPill: React.FC<{ status: string }> = ({ status }) => {
+  const { lang } = useLanguage();
   const map: Record<string, { bg: string; color: string; border: string }> = {
     VERIFIED: {
       bg: 'var(--status-verified-bg)',
@@ -45,12 +48,13 @@ const StatusPill: React.FC<{ status: string }> = ({ status }) => {
       className="text-2xs font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
-      {status}
+      {citationStatusLabel(lang, status)}
     </span>
   );
 };
 
 export const AdminReports: React.FC = () => {
+  const { lang, t } = useLanguage();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
@@ -105,7 +109,7 @@ export const AdminReports: React.FC = () => {
       });
 
       setSelectedCitation(null);
-      triggerToast(`Citation #${selectedCitation.id} override saved successfully.`);
+      triggerToast(t('admin.reports.savedToast', { id: selectedCitation.id }));
       refresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to save citation override');
@@ -135,10 +139,10 @@ export const AdminReports: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Citation Reports & Overrides
+            {t('admin.reports.title')}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Review suspicious or hallucinated citations flagged by AI and override verdicts with audit justification.
+            {t('admin.reports.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -158,7 +162,7 @@ export const AdminReports: React.FC = () => {
             }}
           >
             <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <span>Total Flagged: <strong style={{ color: 'var(--text-primary)' }}>{citations.length}</strong></span>
+            <span>{t('admin.reports.totalFlagged')} <strong style={{ color: 'var(--text-primary)' }}>{citations.length}</strong></span>
           </div>
         </div>
       </div>
@@ -188,7 +192,7 @@ export const AdminReports: React.FC = () => {
           <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search citation text, document, user…"
+            placeholder={t('admin.reports.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs outline-none"
@@ -203,7 +207,7 @@ export const AdminReports: React.FC = () => {
         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400">
             <Filter className="w-3.5 h-3.5" />
-            <span>Status:</span>
+            <span>{t('common.status')}:</span>
           </div>
           <select
             value={statusFilter}
@@ -215,9 +219,9 @@ export const AdminReports: React.FC = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <option value="all">All Statuses</option>
-            <option value="SUSPICIOUS">Suspicious Only</option>
-            <option value="HALLUCINATED">Hallucinated Only</option>
+            <option value="all">{t('admin.reports.allStatuses')}</option>
+            <option value="SUSPICIOUS">{t('admin.reports.suspiciousOnly')}</option>
+            <option value="HALLUCINATED">{t('admin.reports.hallucinatedOnly')}</option>
           </select>
 
           <select
@@ -230,9 +234,9 @@ export const AdminReports: React.FC = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <option value="all">All Verdicts</option>
-            <option value="pending">Pending Review</option>
-            <option value="overridden">Overridden</option>
+            <option value="all">{t('admin.reports.allVerdicts')}</option>
+            <option value="pending">{t('admin.reports.pendingReview')}</option>
+            <option value="overridden">{t('admin.reports.overridden')}</option>
           </select>
         </div>
       </div>
@@ -252,12 +256,12 @@ export const AdminReports: React.FC = () => {
               style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
             />
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Loading flagged citations…
+              {t('admin.reports.loading')}
             </p>
           </div>
         ) : filteredCitations.length === 0 ? (
           <div className="p-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            No citations found matching the criteria.
+            {t('admin.reports.empty')}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -271,12 +275,12 @@ export const AdminReports: React.FC = () => {
                     color: 'var(--text-muted)',
                   }}
                 >
-                  <th className="py-2.5 px-4">Citation Text</th>
-                  <th className="py-2.5 px-3">Document & Owner</th>
-                  <th className="py-2.5 px-3">AI Verdict</th>
-                  <th className="py-2.5 px-3">Confidence</th>
-                  <th className="py-2.5 px-3">Admin Review</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th className="py-2.5 px-4">{t('admin.reports.col.citation')}</th>
+                  <th className="py-2.5 px-3">{t('admin.reports.col.docOwner')}</th>
+                  <th className="py-2.5 px-3">{t('admin.reports.col.aiVerdict')}</th>
+                  <th className="py-2.5 px-3">{t('admin.reports.col.confidence')}</th>
+                  <th className="py-2.5 px-3">{t('admin.reports.col.adminReview')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('common.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -347,10 +351,10 @@ export const AdminReports: React.FC = () => {
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className="text-3xs px-1.5 py-0.5 rounded font-mono font-semibold bg-emerald-950/60 border border-emerald-800 text-emerald-400">
-                              OVERRIDDEN
+                              {t('admin.reports.overriddenTag')}
                             </span>
                             <span className="text-2xs font-mono font-medium text-zinc-300">
-                              → {citation.override.newStatus}
+                              → {citationStatusLabel(lang, citation.override.newStatus)}
                             </span>
                           </div>
                           <p
@@ -362,7 +366,7 @@ export const AdminReports: React.FC = () => {
                           </p>
                         </div>
                       ) : (
-                        <span className="text-2xs text-zinc-500 italic">No override</span>
+                        <span className="text-2xs text-zinc-500 italic">{t('admin.reports.noOverride')}</span>
                       )}
                     </td>
 
@@ -378,7 +382,7 @@ export const AdminReports: React.FC = () => {
                         }}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        {citation.override ? 'Edit Override' : 'Override'}
+                        {citation.override ? t('admin.reports.editOverrideBtn') : t('admin.reports.overrideBtn')}
                       </button>
                     </td>
                   </tr>
@@ -404,7 +408,7 @@ export const AdminReports: React.FC = () => {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-amber-400" />
                 <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Override AI Citation Verdict
+                  {t('admin.reports.modalTitle')}
                 </h3>
               </div>
               <button
@@ -422,8 +426,8 @@ export const AdminReports: React.FC = () => {
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
             >
               <div className="flex items-center justify-between text-2xs" style={{ color: 'var(--text-muted)' }}>
-                <span>Document: <strong className="text-zinc-300">{selectedCitation.documentFilename}</strong></span>
-                <span>Current AI Verdict: <strong className="text-amber-400">{selectedCitation.status}</strong></span>
+                <span>{t('dash.col.document')}: <strong className="text-zinc-300">{selectedCitation.documentFilename}</strong></span>
+                <span>{t('admin.reports.currentAi')} <strong className="text-amber-400">{citationStatusLabel(lang, selectedCitation.status)}</strong></span>
               </div>
               <p className="text-xs font-mono leading-relaxed line-clamp-3" style={{ color: 'var(--text-primary)' }}>
                 "{selectedCitation.citationText}"
@@ -434,7 +438,7 @@ export const AdminReports: React.FC = () => {
               {/* New Status Selection */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  New Human-Verified Verdict
+                  {t('admin.reports.newVerdictLabel')}
                 </label>
                 <select
                   value={newStatus}
@@ -446,25 +450,25 @@ export const AdminReports: React.FC = () => {
                     color: 'var(--text-primary)',
                   }}
                 >
-                  <option value="VERIFIED">VERIFIED — Confirmed authentic by manual literature review</option>
-                  <option value="SUSPICIOUS">SUSPICIOUS — Contains minor factual or metadata inaccuracies</option>
-                  <option value="HALLUCINATED">HALLUCINATED — Confirmed completely fabricated or non-existent</option>
-                  <option value="UNVERIFIABLE">UNVERIFIABLE — Source paywalled, offline, or inconclusive</option>
+                  <option value="VERIFIED">{t('admin.reports.optVerified')}</option>
+                  <option value="SUSPICIOUS">{t('admin.reports.optSuspicious')}</option>
+                  <option value="HALLUCINATED">{t('admin.reports.optHallucinated')}</option>
+                  <option value="UNVERIFIABLE">{t('admin.reports.optUnverifiable')}</option>
                 </select>
               </div>
 
               {/* Justification / Audit Reason */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
-                  <span>Justification & Audit Notes (Mandatory)</span>
-                  <span className="text-3xs text-zinc-500">Recorded with your Admin ID</span>
+                  <span>{t('admin.reports.reasonLabel')}</span>
+                  <span className="text-3xs text-zinc-500">{t('admin.reports.reasonAuditNote')}</span>
                 </label>
                 <textarea
                   required
                   rows={3}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Explain why this decision is being modified (e.g., Cross-verified against IEEE Xplore DOI: 10.1109/...)"
+                  placeholder={t('admin.reports.reasonPlaceholder')}
                   className="w-full px-3 py-2 rounded-lg text-xs outline-none resize-none"
                   style={{
                     background: 'var(--bg-elevated)',
@@ -486,7 +490,7 @@ export const AdminReports: React.FC = () => {
                   className="px-3 py-1.5 rounded-lg text-xs font-medium"
                   style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -498,7 +502,7 @@ export const AdminReports: React.FC = () => {
                     opacity: submitting || !reason.trim() ? 0.6 : 1,
                   }}
                 >
-                  {submitting ? 'Applying Override…' : 'Confirm Override'}
+                  {submitting ? t('admin.reports.applying') : t('admin.reports.confirmBtn')}
                 </button>
               </div>
             </form>

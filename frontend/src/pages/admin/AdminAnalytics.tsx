@@ -21,8 +21,10 @@ import {
 import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export const AdminAnalytics: React.FC = () => {
+  const { t } = useLanguage();
   const [timeRange, setTimeRange] = useState<'30d' | '90d' | '1y'>('30d');
   const { data, error, loading, refreshing, lastUpdated, refresh } = useLiveData(
     (signal) => adminApi.getAnalytics(timeRange, signal),
@@ -49,7 +51,7 @@ export const AdminAnalytics: React.FC = () => {
           <>
             <p className="text-xs" style={{ color: 'var(--status-hallucinated)' }}>⚠️ {error}</p>
             <button onClick={refresh} className="px-3 py-1.5 rounded-lg text-xs border" style={{ borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}>
-              Retry
+              {t('common.retry')}
             </button>
           </>
         ) : (
@@ -59,7 +61,7 @@ export const AdminAnalytics: React.FC = () => {
               style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
             />
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Aggregating system analytics…
+              {t('admin.analytics.loading')}
             </p>
           </>
         )}
@@ -70,7 +72,12 @@ export const AdminAnalytics: React.FC = () => {
   const maxRate = Math.max(0, ...data.hallucinationTrend.map((p) => p.rate));
   const yMax = Math.max(5, Math.ceil((maxRate * 1.2) / 5) * 5);
   const delta = data.trendDelta;
-  const prevLabel = timeRange === '30d' ? 'prev. 30 days' : timeRange === '90d' ? 'prev. 90 days' : 'prev. year';
+  const prevLabel =
+    timeRange === '30d'
+      ? t('admin.analytics.prev30d')
+      : timeRange === '90d'
+        ? t('admin.analytics.prev90d')
+        : t('admin.analytics.prev1y');
 
   return (
     <div className="space-y-6">
@@ -78,10 +85,10 @@ export const AdminAnalytics: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            System Analytics & Research Integrity Metrics
+            {t('admin.analytics.title')}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Longitudinal trends in hallucination rates, departmental breakdowns, and integrity score distributions.
+            {t('admin.analytics.subtitle')}
           </p>
         </div>
 
@@ -108,7 +115,11 @@ export const AdminAnalytics: React.FC = () => {
                   color: timeRange === r ? 'var(--text-primary)' : 'var(--text-muted)',
                 }}
               >
-                {r === '30d' ? '30 Days' : r === '90d' ? '90 Days' : '1 Year'}
+                {r === '30d'
+                  ? t('admin.analytics.range30d')
+                  : r === '90d'
+                    ? t('admin.analytics.range90d')
+                    : t('admin.analytics.range1y')}
               </button>
             ))}
           </div>
@@ -123,7 +134,7 @@ export const AdminAnalytics: React.FC = () => {
             }}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export Metrics</span>
+            <span>{t('admin.analytics.exportMetrics')}</span>
           </button>
         </div>
       </div>
@@ -138,10 +149,12 @@ export const AdminAnalytics: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                <TrendingDown className="w-4 h-4 text-emerald-400" /> Hallucination Rate Over Time (%)
+                <TrendingDown className="w-4 h-4 text-emerald-400" /> {t('admin.analytics.hallTrendTitle')}
               </h2>
               <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                {timeRange === '1y' ? 'Monthly' : 'Daily'} percentage of citations flagged as fabricated
+                {timeRange === '1y'
+                  ? t('admin.analytics.hallTrendSubMonthly')
+                  : t('admin.analytics.hallTrendSubDaily')}
               </p>
             </div>
             {delta != null ? (
@@ -153,10 +166,12 @@ export const AdminAnalytics: React.FC = () => {
                   borderColor: delta <= 0 ? 'var(--status-verified-border)' : 'var(--status-hallucinated-border)',
                 }}
               >
-                {delta > 0 ? '+' : ''}{delta} pts vs {prevLabel}
+                {delta > 0 ? '+' : ''}{delta} {t('admin.analytics.vsPrev', { prev: prevLabel })}
               </span>
             ) : (
-              <span className="font-mono text-2xs" style={{ color: 'var(--text-xmuted)' }}>No prior-period data</span>
+              <span className="font-mono text-2xs" style={{ color: 'var(--text-xmuted)' }}>
+                {t('admin.analytics.noPrior')}
+              </span>
             )}
           </div>
 
@@ -180,7 +195,7 @@ export const AdminAnalytics: React.FC = () => {
                     fontSize: 12,
                     color: 'var(--text-primary)',
                   }}
-                  formatter={(val: any) => [`${val}%`, 'Hallucination Rate']}
+                  formatter={(val: any) => [`${val}%`, t('admin.analytics.hallRateLabel')]}
                 />
                 <Line
                   type="monotone"
@@ -203,10 +218,10 @@ export const AdminAnalytics: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-                <Percent className="w-4 h-4 text-amber-400" /> Document Integrity Distribution
+                <Percent className="w-4 h-4 text-amber-400" /> {t('admin.analytics.integrityDistTitle')}
               </h2>
               <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Number of analyzed research works across integrity brackets
+                {t('admin.analytics.integrityDistSub')}
               </p>
             </div>
           </div>
@@ -225,7 +240,7 @@ export const AdminAnalytics: React.FC = () => {
                     fontSize: 12,
                     color: 'var(--text-primary)',
                   }}
-                  formatter={(val: any) => [val, 'Documents']}
+                  formatter={(val: any) => [val, t('admin.analytics.col.docs')]}
                 />
                 <Bar dataKey="count" fill="var(--admin-accent)" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -241,10 +256,10 @@ export const AdminAnalytics: React.FC = () => {
       >
         <div>
           <h2 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Building className="w-4 h-4 text-amber-400" /> Citations Breakdown by Academic Faculty
+            <Building className="w-4 h-4 text-amber-400" /> {t('admin.analytics.byDeptTitle')}
           </h2>
           <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Comparative ratio of verified, suspicious, and hallucinated citations across departments
+            {t('admin.analytics.byDeptSub')}
           </p>
         </div>
 
@@ -264,9 +279,9 @@ export const AdminAnalytics: React.FC = () => {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: 11, paddingTop: 10 }} />
-              <Bar dataKey="verified" name="Verified" fill="var(--status-verified)" stackId="a" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="suspicious" name="Suspicious" fill="var(--status-suspicious)" stackId="a" />
-              <Bar dataKey="hallucinated" name="Hallucinated" fill="var(--status-hallucinated)" stackId="a" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="verified" name={t('status.VERIFIED')} fill="var(--status-verified)" stackId="a" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="suspicious" name={t('status.SUSPICIOUS')} fill="var(--status-suspicious)" stackId="a" />
+              <Bar dataKey="hallucinated" name={t('status.HALLUCINATED')} fill="var(--status-hallucinated)" stackId="a" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -281,11 +296,11 @@ export const AdminAnalytics: React.FC = () => {
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-400" />
             <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Top Active Researchers & Authors
+              {t('admin.analytics.topUsersTitle')}
             </h2>
           </div>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Ranked by total documents submitted
+            {t('admin.analytics.topUsersSub')}
           </span>
         </div>
 
@@ -300,11 +315,11 @@ export const AdminAnalytics: React.FC = () => {
                   color: 'var(--text-muted)',
                 }}
               >
-                <th className="py-2.5 px-4 w-12 text-center">Rank</th>
-                <th className="py-2.5 px-3">Researcher</th>
-                <th className="py-2.5 px-3">Faculty / Department</th>
-                <th className="py-2.5 px-3 text-center">Documents</th>
-                <th className="py-2.5 px-3 text-right">Avg Integrity Score</th>
+                <th className="py-2.5 px-4 w-12 text-center">{t('admin.analytics.col.rank')}</th>
+                <th className="py-2.5 px-3">{t('admin.analytics.col.researcher')}</th>
+                <th className="py-2.5 px-3">{t('admin.analytics.col.dept')}</th>
+                <th className="py-2.5 px-3 text-center">{t('admin.analytics.col.docs')}</th>
+                <th className="py-2.5 px-3 text-right">{t('admin.analytics.col.avgScore')}</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>

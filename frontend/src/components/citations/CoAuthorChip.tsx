@@ -1,5 +1,6 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import { Users } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CoAuthorChipProps {
   /** All authors from the citation */
@@ -22,6 +23,7 @@ export const CoAuthorChip: React.FC<CoAuthorChipProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage();
 
   // Co-authors = all authors minus the primary one
   const coAuthors = authors.filter(
@@ -59,7 +61,7 @@ export const CoAuthorChip: React.FC<CoAuthorChipProps> = ({
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        aria-label={`Show ${coAuthors.length} co-authors`}
+        aria-label={t('coauthor.showAria', { n: coAuthors.length })}
         style={{
           fontSize: chipFontSize,
           lineHeight: 1,
@@ -89,13 +91,13 @@ export const CoAuthorChip: React.FC<CoAuthorChipProps> = ({
         }}
       >
         <Users style={{ width: chipFontSize, height: chipFontSize, flexShrink: 0 }} />
-        +{coAuthors.length} others
+        {t('coauthor.others', { n: coAuthors.length })}
       </button>
 
       {open && (
         <div
           role="dialog"
-          aria-label="Co-authors list"
+          aria-label={t('coauthor.title')}
           onClick={(e) => e.stopPropagation()}
           style={{
             position: 'absolute',
@@ -124,7 +126,7 @@ export const CoAuthorChip: React.FC<CoAuthorChipProps> = ({
               marginBottom: '4px',
             }}
           >
-            Co-authors
+            {t('coauthor.title')}
           </p>
           <ul style={{ listStyle: 'none', margin: 0, padding: '2px 0' }}>
             {coAuthors.map((author, i) => (

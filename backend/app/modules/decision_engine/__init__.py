@@ -37,11 +37,20 @@ class DecisionEngine:
         self.xai_generator = ExplanationGenerator()
         self.score_calculator = ScoreCalculator()
 
-    def process_citation(self, input_data: DecisionInput) -> CitationVerificationReport:
+    def process_citation(
+        self,
+        input_data: DecisionInput,
+        threshold_low_override: Optional[float] = None,
+        threshold_high_override: Optional[float] = None,
+    ) -> CitationVerificationReport:
         """
         Xử lý đánh giá toàn diện cho một citation từ DecisionInput.
         """
-        decision: RuleDecision = self.rule_engine.evaluate(input_data)
+        decision: RuleDecision = self.rule_engine.evaluate(
+            input_data,
+            threshold_low_override=threshold_low_override,
+            threshold_high_override=threshold_high_override,
+        )
         explanation = self.xai_generator.generate_citation_explanation(decision, input_data)
         recommendation = self.xai_generator.generate_recommendation(decision)
 
@@ -75,8 +84,12 @@ class DecisionEngine:
 
         # Trích xuất thông tin Tầng 3
         sim_score = s_res.similarity_score if (s_res and getattr(s_res, "is_applicable", True)) else None
-        sim_threshold = self.rule_engine.sim_low_threshold
-        sim_high_threshold = self.rule_engine.sim_high_threshold
+        sim_threshold = self.rule_engine._low_threshold_for_result(
+            s_res, threshold_low_override=threshold_low_override
+        )
+        sim_high_threshold = self.rule_engine.effective_high_threshold(
+            sim_threshold, threshold_high_override=threshold_high_override
+        )
         nli_label = nli_res.label if nli_res else None
         nli_entailment_prob = nli_res.entailment_prob if nli_res else None
         nli_contradiction_prob = nli_res.contradiction_prob if nli_res else None

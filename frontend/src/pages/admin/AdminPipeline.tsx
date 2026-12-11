@@ -10,6 +10,23 @@ import { adminApi } from '../../services/adminApi';
 import { useLiveData } from '../../hooks/useLiveData';
 import { RefreshControl } from '../../components/ui/RefreshControl';
 import { BackgroundJob, JobStatus } from '../../types/admin';
+import { useLanguage } from '../../contexts/LanguageContext';
+import type { TranslationKey } from '../../i18n';
+
+const JOB_STATUS_KEY: Record<JobStatus, TranslationKey> = {
+  pending: 'jobStatus.pending',
+  processing: 'jobStatus.processing',
+  running: 'jobStatus.running',
+  completed: 'jobStatus.completed',
+  failed: 'jobStatus.failed',
+  cancelled: 'jobStatus.cancelled',
+};
+
+const HEALTH_KEY: Record<'healthy' | 'degraded' | 'offline', TranslationKey> = {
+  healthy: 'health.healthy',
+  degraded: 'health.degraded',
+  offline: 'health.offline',
+};
 
 const isActive = (s: JobStatus) => s === 'pending' || s === 'processing' || s === 'running';
 
@@ -23,6 +40,7 @@ const StatusDot: React.FC<{ status: 'healthy' | 'degraded' | 'offline' }> = ({ s
 };
 
 const JobStatusPill: React.FC<{ status: JobStatus }> = ({ status }) => {
+  const { t } = useLanguage();
   const map: Record<JobStatus, { bg: string; color: string; border: string }> = {
     running: {
       bg: 'rgba(59,130,246,0.1)',
@@ -61,12 +79,14 @@ const JobStatusPill: React.FC<{ status: JobStatus }> = ({ status }) => {
       className="text-2xs font-mono font-medium px-2 py-0.5 rounded-full uppercase tracking-wider"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
-      {status}
+      {t(JOB_STATUS_KEY[status] ?? 'jobStatus.completed')}
     </span>
   );
 };
 
 export const AdminPipeline: React.FC = () => {
+  const { t, lang } = useLanguage();
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [cancellingJobId, setCancellingJobId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -94,7 +114,7 @@ export const AdminPipeline: React.FC = () => {
       await adminApi.cancelJob(jobId);
       await refresh();
     } catch (e: any) {
-      setActionError(e?.message || 'Failed to cancel job');
+      setActionError(e?.message || t('admin.pipeline.cancelError'));
     } finally {
       setCancellingJobId(null);
     }
@@ -106,10 +126,10 @@ export const AdminPipeline: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            Pipeline & Workers Monitor
+            {t('admin.pipeline.title')}
           </h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Live status of analysis engines, external academic APIs, and background job queue.
+            {t('admin.pipeline.subtitle')}
           </p>
         </div>
 
@@ -133,7 +153,7 @@ export const AdminPipeline: React.FC = () => {
             style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
           />
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Querying pipeline health status…
+            {t('admin.pipeline.loading')}
           </p>
         </div>
       ) : pipeline ? (
@@ -142,10 +162,13 @@ export const AdminPipeline: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                <Cpu className="w-3.5 h-3.5 text-zinc-400" /> Core AI & Verification Modules
+                <Cpu className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.coreModules')}
               </h2>
               <span className="text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
-                Healthy: {pipeline.modules.filter((m) => m.status === 'healthy').length}/{pipeline.modules.length}
+                {t('admin.pipeline.healthyCount', {
+                  ok: pipeline.modules.filter((m) => m.status === 'healthy').length,
+                  total: pipeline.modules.length,
+                })}
               </span>
             </div>
 
@@ -168,26 +191,26 @@ export const AdminPipeline: React.FC = () => {
 
                   <div className="space-y-1.5 pt-2 border-t text-2xs" style={{ borderColor: 'var(--border-subtle)' }}>
                     <div className="flex items-center justify-between">
-                      <span style={{ color: 'var(--text-muted)' }}>Latency</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.latency')}</span>
                       <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
                         {mod.latencyMs != null ? `${mod.latencyMs} ms` : 'N/A'}
                       </span>
                     </div>
                     {mod.modelLoaded !== undefined && (
                       <div className="flex items-center justify-between">
-                        <span style={{ color: 'var(--text-muted)' }}>Model</span>
+                        <span style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.model')}</span>
                         <span
                           className="font-mono font-medium"
                           style={{ color: mod.modelLoaded ? 'var(--status-verified)' : 'var(--text-muted)' }}
                         >
-                          {mod.modelLoaded ? 'Ready' : 'Not loaded'}
+                          {mod.modelLoaded ? t('admin.pipeline.ready') : t('admin.pipeline.notLoaded')}
                         </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <span style={{ color: 'var(--text-muted)' }}>Last Heartbeat</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.lastCheck')}</span>
                       <span className="font-mono text-3xs" style={{ color: 'var(--text-secondary)' }}>
-                        {new Date(mod.lastCheck).toLocaleTimeString()}
+                        {new Date(mod.lastCheck).toLocaleTimeString(locale)}
                       </span>
                     </div>
                   </div>
@@ -199,7 +222,7 @@ export const AdminPipeline: React.FC = () => {
           {/* Section 2: External Academic Integrations */}
           <div className="space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-              <Database className="w-3.5 h-3.5 text-zinc-400" /> Academic Knowledge Providers & APIs
+              <Database className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.externalApis')}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -224,23 +247,23 @@ export const AdminPipeline: React.FC = () => {
 
                   <div className="space-y-1.5 pt-2 border-t text-2xs" style={{ borderColor: 'var(--border-subtle)' }}>
                     <div className="flex items-center justify-between">
-                      <span style={{ color: 'var(--text-muted)' }}>Roundtrip Ping</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.ping')}</span>
                       <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
                         {source.responseTimeMs != null ? `${source.responseTimeMs} ms` : 'N/A'}
                       </span>
                     </div>
                     {source.cacheSize !== undefined && (
                       <div className="flex items-center justify-between">
-                        <span style={{ color: 'var(--text-muted)' }}>Local Cache</span>
+                        <span style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.localCache')}</span>
                         <span className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                          {source.cacheSize.toLocaleString()} records
+                          {t('admin.pipeline.records', { n: source.cacheSize.toLocaleString(locale) })}
                         </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <span style={{ color: 'var(--text-muted)' }}>Status</span>
-                      <span className="font-mono capitalize font-medium" style={{ color: source.status === 'healthy' ? 'var(--status-verified)' : 'var(--status-suspicious)' }}>
-                        {source.status}
+                      <span style={{ color: 'var(--text-muted)' }}>{t('common.status')}</span>
+                      <span className="font-mono font-medium" style={{ color: source.status === 'healthy' ? 'var(--status-verified)' : 'var(--status-suspicious)' }}>
+                        {t(HEALTH_KEY[source.status] ?? 'health.degraded')}
                       </span>
                     </div>
                   </div>
@@ -253,10 +276,10 @@ export const AdminPipeline: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                <Activity className="w-3.5 h-3.5 text-zinc-400" /> Active Job Execution Queue ({pipeline.jobs.length})
+                <Activity className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.jobQueue', { n: pipeline.jobs.length })}
               </h2>
               <span className="text-2xs font-mono" style={{ color: 'var(--admin-accent-text)' }}>
-                Active: {pipeline.activeJobs} running
+                {t('admin.pipeline.activeRunning', { n: pipeline.activeJobs })}
               </span>
             </div>
 
@@ -269,7 +292,7 @@ export const AdminPipeline: React.FC = () => {
             >
               {pipeline.jobs.length === 0 ? (
                 <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No background jobs in queue.
+                  {t('admin.pipeline.noJobs')}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -283,13 +306,13 @@ export const AdminPipeline: React.FC = () => {
                           color: 'var(--text-muted)',
                         }}
                       >
-                        <th className="py-2.5 px-4">Job ID & Type</th>
-                        <th className="py-2.5 px-3">Target Document</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3 w-40">Progress</th>
-                        <th className="py-2.5 px-3">Started</th>
-                        <th className="py-2.5 px-3">Duration</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
+                        <th className="py-2.5 px-4">{t('admin.pipeline.col.job')}</th>
+                        <th className="py-2.5 px-3">{t('admin.pipeline.col.doc')}</th>
+                        <th className="py-2.5 px-3">{t('common.status')}</th>
+                        <th className="py-2.5 px-3 w-40">{t('admin.pipeline.col.progress')}</th>
+                        <th className="py-2.5 px-3">{t('admin.pipeline.col.started')}</th>
+                        <th className="py-2.5 px-3">{t('admin.pipeline.col.duration')}</th>
+                        <th className="py-2.5 px-3 text-right">{t('common.action')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -308,7 +331,7 @@ export const AdminPipeline: React.FC = () => {
 
                           <td className="py-3 px-3">
                             <span className="font-medium text-xs text-zinc-300 block truncate max-w-[200px]">
-                              {job.documentFilename || 'System Task'}
+                              {job.documentFilename || t('admin.pipeline.systemTask')}
                             </span>
                           </td>
 
@@ -337,7 +360,7 @@ export const AdminPipeline: React.FC = () => {
                           </td>
 
                           <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
-                            {new Date(job.startedAt).toLocaleTimeString()}
+                            {new Date(job.startedAt).toLocaleTimeString(locale)}
                           </td>
 
                           <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
@@ -355,7 +378,7 @@ export const AdminPipeline: React.FC = () => {
                                   color: 'var(--text-primary)',
                                 }}
                               >
-                                View Log
+                                {t('admin.pipeline.viewLog')}
                               </button>
                               {isActive(job.status) && (
                                 <button
@@ -363,7 +386,7 @@ export const AdminPipeline: React.FC = () => {
                                   disabled={cancellingJobId === job.id}
                                   className="px-2 py-1 rounded text-2xs font-medium text-red-400 hover:text-red-300 transition-all border border-red-900/40 bg-red-950/20"
                                 >
-                                  {cancellingJobId === job.id ? 'Stopping…' : 'Cancel'}
+                                  {cancellingJobId === job.id ? t('admin.pipeline.stopping') : t('admin.pipeline.cancelJob')}
                                 </button>
                               )}
                             </div>
@@ -393,7 +416,7 @@ export const AdminPipeline: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-amber-400" />
                 <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Job Execution Details: {selectedJob.id}
+                  {t('admin.pipeline.modalTitle', { id: selectedJob.id })}
                 </h3>
               </div>
               <button
@@ -408,39 +431,39 @@ export const AdminPipeline: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-zinc-950 border border-zinc-800 font-mono text-2xs">
                 <div>
-                  <span className="text-zinc-500 block">Type:</span>
+                  <span className="text-zinc-500 block">{t('admin.pipeline.type')}</span>
                   <span className="text-zinc-200">{selectedJob.type}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">Status:</span>
+                  <span className="text-zinc-500 block">{t('common.status')}:</span>
                   <JobStatusPill status={selectedJob.status} />
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">Started:</span>
-                  <span className="text-zinc-200">{new Date(selectedJob.startedAt).toLocaleString()}</span>
+                  <span className="text-zinc-500 block">{t('admin.pipeline.col.started')}:</span>
+                  <span className="text-zinc-200">{new Date(selectedJob.startedAt).toLocaleString(locale)}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">Progress:</span>
+                  <span className="text-zinc-500 block">{t('admin.pipeline.col.progress')}:</span>
                   <span className="text-zinc-200">{selectedJob.progress}%</span>
                 </div>
               </div>
 
               {selectedJob.errorMessage ? (
                 <div className="p-3 rounded-lg bg-red-950/30 border border-red-900/50 text-red-400 space-y-1">
-                  <span className="font-semibold text-2xs uppercase tracking-wider block">Error Traceback:</span>
+                  <span className="font-semibold text-2xs uppercase tracking-wider block">{t('admin.pipeline.errorTrace')}</span>
                   <pre className="font-mono text-3xs whitespace-pre-wrap">{selectedJob.errorMessage}</pre>
                 </div>
               ) : (
                 <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono text-2xs space-y-1">
-                  <p className="text-zinc-400">Step: <span className="text-zinc-200">{selectedJob.step || '—'}</span></p>
+                  <p className="text-zinc-400">{t('admin.pipeline.step')} <span className="text-zinc-200">{selectedJob.step || '—'}</span></p>
                   <p className={selectedJob.status === 'completed' ? 'text-emerald-400' : 'text-zinc-300'}>
-                    {selectedJob.message || 'No message reported.'}
+                    {selectedJob.message || t('admin.pipeline.noMessage')}
                   </p>
                   {selectedJob.durationMs != null && (
-                    <p className="text-zinc-400">Duration: {(selectedJob.durationMs / 1000).toFixed(1)}s</p>
+                    <p className="text-zinc-400">{t('admin.pipeline.durationLabel')} {(selectedJob.durationMs / 1000).toFixed(1)}s</p>
                   )}
                   {selectedJob.documentId && (
-                    <p className="text-zinc-400">Document: {selectedJob.documentId}</p>
+                    <p className="text-zinc-400">{t('admin.pipeline.document')} {selectedJob.documentId}</p>
                   )}
                 </div>
               )}
@@ -452,7 +475,7 @@ export const AdminPipeline: React.FC = () => {
                 className="px-4 py-1.5 rounded-lg text-xs font-medium"
                 style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
               >
-                Close
+                {t('common.close')}
               </button>
             </div>
           </div>

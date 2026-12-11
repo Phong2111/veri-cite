@@ -171,7 +171,7 @@ class TestZeroCitationsReport:
 
         text = _extract_all_text(pdf_bytes)
         assert "VERICITE" in text
-        assert "BẢN TÓM TẮT (SUMMARY)" in text
+        assert "BẢN TÓM TẮT" in text
         assert "Empty_Document.pdf" in text
         assert "Không phát hiện trích dẫn nào" in text
         assert "TỔNG SỐ" in text
@@ -187,7 +187,7 @@ class TestZeroCitationsReport:
         pdf_bytes = generate_report_pdf(report_zero, mode="full")
         assert pdf_bytes.startswith(b"%PDF-")
         text = _extract_all_text(pdf_bytes)
-        assert "TOÀN DIỆN (FULL AUDIT)" in text
+        assert "KIỂM ĐỊNH TOÀN DIỆN" in text
         assert "Không có trích dẫn nào được phát hiện trong tài liệu này" in text
 
 
@@ -361,8 +361,8 @@ class TestHundredCitationsStressReport:
         for i in [1, 2, 25, 50, 75, 99, 100]:
             assert f"[{i}]" in text, f"Missing citation [{i}]"
 
-        # Check fallback for citation with no authors
-        assert "Unknown Author" in text
+        # Check localized Vietnamese fallback for citation with no authors
+        assert "Chưa rõ tác giả" in text
 
         # Check repeating header on all continued pages
         for p_idx in range(1, len(doc)):

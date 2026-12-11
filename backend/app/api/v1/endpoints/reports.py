@@ -2,9 +2,12 @@
 Reports endpoint — trả chi tiết analysis report cho frontend.
 """
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from backend.app.api.deps import get_current_user, get_document_store
+from backend.app.modules.decision_engine.explainability import localize_report
 from backend.app.schemas.api_response import AnalysisReportResponse, UserResponse
 from backend.app.services.pdf_report_generator import generate_report_pdf
 
@@ -19,6 +22,11 @@ router = APIRouter()
 )
 async def get_analysis_report(
     report_id: str,
+    lang: Optional[str] = Query(
+        None,
+        pattern="^(vi|en)$",
+        description="Optional display language ('vi' or 'en') to localize XAI explanations on the fly",
+    ),
     current_user: UserResponse = Depends(get_current_user),
 ):
     """
@@ -27,7 +35,7 @@ async def get_analysis_report(
     The report contains:
     - Overall integrity score and status counts
     - Per-citation forensic details (existence, metadata, semantic similarity, NLI)
-    - Decision engine explanations and recommendations
+    - Decision engine explanations and recommendations (localized when ?lang=vi|en is passed)
 
     Backed by SQLite — survives backend restarts.
     """
@@ -35,7 +43,7 @@ async def get_analysis_report(
     report = store.get_report(report_id)
 
     if report is not None:
-        return report
+        return localize_report(report, lang=lang) if lang else report
 
     raise HTTPException(
         status_code=404,
@@ -62,11 +70,16 @@ async def export_analysis_report_pdf(
         pattern="^(summary|full)$",
         description="PDF export mode: 'summary' (executive overview + top flagged items) or 'full' (complete audit trail of all citations)",
     ),
+    lang: str = Query(
+        "vi",
+        pattern="^(vi|en)$",
+        description="Output PDF language: 'vi' (Vietnamese) or 'en' (English)",
+    ),
     current_user: UserResponse = Depends(get_current_user),
 ):
     """
     Generate and download a publication-quality PDF audit report for the given report ID.
-    Supports 'summary' mode (default) and 'full' audit trail mode.
+    Supports 'summary' mode (default) and 'full' audit trail mode in Vietnamese or English.
     """
     store = get_document_store()
     report = store.get_report(report_id)
@@ -78,7 +91,9 @@ async def export_analysis_report_pdf(
         )
 
     export_mode = mode.lower() if mode else "summary"
-    pdf_bytes = generate_report_pdf(report, mode=export_mode)
+    export_lang = "en" if (lang or "").lower() == "en" else "vi"
+    localized = localize_report(report, lang=export_lang)
+    pdf_bytes = generate_report_pdf(localized, mode=export_mode, lang=export_lang)
     safe_filename = (
         report.filename.rsplit(".", 1)[0]
         if report.filename

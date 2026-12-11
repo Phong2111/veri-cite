@@ -30,9 +30,12 @@ import type {
 } from '../../types/admin';
 import { RefreshControl } from '../../components/ui/RefreshControl';
 import { subscribeAdminEvents } from '../../services/adminEvents';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { roleLabel } from '../../i18n';
 
 // ─── Badges & Helpers ──────────────────────────────────────────────────────────
 const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
+  const { lang } = useLanguage();
   const styles: Record<UserRole, { bg: string; color: string; border: string }> = {
     admin: {
       bg: 'var(--admin-accent-bg)',
@@ -53,34 +56,37 @@ const RoleBadge: React.FC<{ role: UserRole }> = ({ role }) => {
   const s = styles[role];
   return (
     <span
-      className="text-xs font-medium px-2 py-0.5 rounded-full capitalize"
+      className="text-xs font-medium px-2 py-0.5 rounded-full"
       style={{ background: s.bg, color: s.color, border: `1px solid ${s.border}` }}
     >
-      {role}
+      {roleLabel(lang, role)}
     </span>
   );
 };
 
-const StatusBadge: React.FC<{ status: UserStatus }> = ({ status }) => (
-  <span
-    className="text-xs font-medium px-2 py-0.5 rounded-full capitalize"
-    style={
-      status === 'active'
-        ? {
-            background: 'var(--status-verified-bg)',
-            color: 'var(--status-verified)',
-            border: '1px solid var(--status-verified-border)',
-          }
-        : {
-            background: 'var(--status-hallucinated-bg)',
-            color: 'var(--status-hallucinated)',
-            border: '1px solid var(--status-hallucinated-border)',
-          }
-    }
-  >
-    {status}
-  </span>
-);
+const StatusBadge: React.FC<{ status: UserStatus }> = ({ status }) => {
+  const { t } = useLanguage();
+  return (
+    <span
+      className="text-xs font-medium px-2 py-0.5 rounded-full"
+      style={
+        status === 'active'
+          ? {
+              background: 'var(--status-verified-bg)',
+              color: 'var(--status-verified)',
+              border: '1px solid var(--status-verified-border)',
+            }
+          : {
+              background: 'var(--status-hallucinated-bg)',
+              color: 'var(--status-hallucinated)',
+              border: '1px solid var(--status-hallucinated-border)',
+            }
+      }
+    >
+      {status === 'active' ? t('userStatus.active') : t('userStatus.locked')}
+    </span>
+  );
+};
 
 const getIntegrityColor = (score: number) => {
   if (score === 0) return 'var(--text-muted)';
@@ -92,6 +98,7 @@ const getIntegrityColor = (score: number) => {
 export const AdminUserDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { lang, t } = useLanguage();
 
   const [user, setUser] = useState<IAdminUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -113,7 +120,9 @@ export const AdminUserDetail: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [currentAdminId, setCurrentAdminId] = useState('');
 
+  const isSelf = !!currentAdminId && user?.id === currentAdminId;
   const modalOpen = showEditModal || showDeleteConfirm || !!tempPassword;
 
   const loadUser = useCallback(
@@ -145,6 +154,10 @@ export const AdminUserDetail: React.FC = () => {
   useEffect(() => {
     loadUser();
   }, [loadUser]);
+
+  useEffect(() => {
+    adminApi.getMe().then((me) => setCurrentAdminId(me.id)).catch(() => {});
+  }, []);
 
   // Real-time sync: poll every 15s while idle and the tab is visible
   useEffect(() => {
@@ -199,7 +212,11 @@ export const AdminUserDetail: React.FC = () => {
     try {
       await adminApi.updateUser(user.id, { status: newStatus });
       setUser({ ...user, status: newStatus });
-      triggerToast(`User account has been ${newStatus === 'locked' ? 'locked' : 'activated'}.`);
+      triggerToast(
+        newStatus === 'locked'
+          ? t('admin.users.lockedToast', { name: user.name })
+          : t('admin.users.unlockedToast', { name: user.name }),
+      );
     } catch (err) {
       fail(err, 'Failed to update status');
     }
@@ -227,7 +244,7 @@ export const AdminUserDetail: React.FC = () => {
       });
       setUser({ ...user, ...updated });
       setShowEditModal(false);
-      triggerToast('User profile updated successfully.');
+      triggerToast(t('admin.users.updatedToast'));
     } catch (err) {
       fail(err, 'Failed to update user profile');
     } finally {
@@ -257,7 +274,7 @@ export const AdminUserDetail: React.FC = () => {
           style={{ borderColor: 'var(--admin-accent-border)', borderTopColor: 'var(--admin-accent)' }}
         />
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Loading user details…
+          {t('admin.userDetail.loading')}
         </p>
       </div>
     );
@@ -268,10 +285,10 @@ export const AdminUserDetail: React.FC = () => {
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
         <AlertTriangle className="w-10 h-10" style={{ color: 'var(--status-suspicious)' }} />
         <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-          User Not Found
+          {t('admin.userDetail.notFound')}
         </h2>
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          The requested user could not be found or has been removed.
+          {t('admin.userDetail.notFoundDesc')}
         </p>
         <Link
           to="/admin/users"
@@ -282,7 +299,7 @@ export const AdminUserDetail: React.FC = () => {
             color: 'var(--text-primary)',
           }}
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Users
+          <ArrowLeft className="w-3.5 h-3.5" /> {t('admin.userDetail.backToList')}
         </Link>
       </div>
     );
@@ -365,11 +382,13 @@ export const AdminUserDetail: React.FC = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <Pencil className="w-3.5 h-3.5" /> Edit Profile
+            <Pencil className="w-3.5 h-3.5" /> {t('admin.userDetail.editProfile')}
           </button>
           <button
             onClick={handleToggleStatus}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90"
+            disabled={isSelf}
+            title={isSelf ? t('admin.users.cannotSelfLock') : undefined}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             style={
               user.status === 'active'
                 ? {
@@ -386,11 +405,11 @@ export const AdminUserDetail: React.FC = () => {
           >
             {user.status === 'active' ? (
               <>
-                <Lock className="w-3.5 h-3.5" /> Lock Account
+                <Lock className="w-3.5 h-3.5" /> {t('admin.users.lockAccount')}
               </>
             ) : (
               <>
-                <Unlock className="w-3.5 h-3.5" /> Unlock Account
+                <Unlock className="w-3.5 h-3.5" /> {t('admin.users.unlockAccount')}
               </>
             )}
           </button>
@@ -403,18 +422,20 @@ export const AdminUserDetail: React.FC = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <KeyRound className="w-3.5 h-3.5" /> Reset Password
+            <KeyRound className="w-3.5 h-3.5" /> {t('admin.users.resetPassword')}
           </button>
           <button
             onClick={() => setShowDeleteConfirm(true)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90"
+            disabled={isSelf}
+            title={isSelf ? t('admin.users.cannotSelfDelete') : undefined}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               background: 'rgba(239,68,68,0.08)',
               border: '1px solid rgba(239,68,68,0.22)',
               color: '#f87171',
             }}
           >
-            <Trash2 className="w-3.5 h-3.5" /> Delete
+            <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
           </button>
         </div>
       </div>
@@ -464,23 +485,23 @@ export const AdminUserDetail: React.FC = () => {
             <div className="pt-4 border-t space-y-2.5 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-                  <Calendar className="w-3.5 h-3.5" /> Registered
+                  <Calendar className="w-3.5 h-3.5" /> {t('admin.userDetail.registered')}
                 </span>
                 <span className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                  {new Date(user.createdAt).toLocaleDateString()}
+                  {new Date(user.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-                  <Clock className="w-3.5 h-3.5" /> Last Active
+                  <Clock className="w-3.5 h-3.5" /> {t('admin.userDetail.lastActive')}
                 </span>
                 <span className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                  {user.lastLogin ? new Date(user.lastLogin).toLocaleString() : 'Never'}
+                  {user.lastLogin ? new Date(user.lastLogin).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') : t('common.never')}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-                  <Shield className="w-3.5 h-3.5" /> System Role
+                  <Shield className="w-3.5 h-3.5" /> {t('admin.userDetail.systemRole')}
                 </span>
                 <RoleBadge role={user.role} />
               </div>
@@ -496,7 +517,7 @@ export const AdminUserDetail: React.FC = () => {
             }}
           >
             <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Integrity Summary
+              {t('admin.userDetail.integritySummary')}
             </h4>
 
             <div className="grid grid-cols-2 gap-3">
@@ -505,7 +526,7 @@ export const AdminUserDetail: React.FC = () => {
                 style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
               >
                 <p className="text-2xs" style={{ color: 'var(--text-muted)' }}>
-                  Total Documents
+                  {t('admin.userDetail.totalDocs')}
                 </p>
                 <p className="text-xl font-bold mt-1" style={{ color: 'var(--text-primary)' }}>
                   {user.stats.totalDocuments}
@@ -516,7 +537,7 @@ export const AdminUserDetail: React.FC = () => {
                 style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
               >
                 <p className="text-2xs" style={{ color: 'var(--text-muted)' }}>
-                  Avg Integrity Score
+                  {t('admin.userDetail.avgScore')}
                 </p>
                 <p
                   className="text-xl font-bold mt-1"
@@ -531,7 +552,7 @@ export const AdminUserDetail: React.FC = () => {
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--status-verified)' }}>
-                  <CheckCircle className="w-3.5 h-3.5" /> Verified Citations
+                  <CheckCircle className="w-3.5 h-3.5" /> {t('admin.userDetail.verifiedCits')}
                 </span>
                 <span className="font-semibold font-mono" style={{ color: 'var(--text-primary)' }}>
                   {user.stats.verified}
@@ -539,7 +560,7 @@ export const AdminUserDetail: React.FC = () => {
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--status-suspicious)' }}>
-                  <AlertTriangle className="w-3.5 h-3.5" /> Suspicious Citations
+                  <AlertTriangle className="w-3.5 h-3.5" /> {t('admin.userDetail.suspiciousCits')}
                 </span>
                 <span className="font-semibold font-mono" style={{ color: 'var(--text-primary)' }}>
                   {user.stats.suspicious}
@@ -547,7 +568,7 @@ export const AdminUserDetail: React.FC = () => {
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--status-hallucinated)' }}>
-                  <XCircle className="w-3.5 h-3.5" /> Hallucinated Citations
+                  <XCircle className="w-3.5 h-3.5" /> {t('admin.userDetail.hallucinatedCits')}
                 </span>
                 <span className="font-semibold font-mono" style={{ color: 'var(--text-primary)' }}>
                   {user.stats.hallucinated}
@@ -576,7 +597,7 @@ export const AdminUserDetail: React.FC = () => {
                 boxShadow: activeTab === 'documents' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
               }}
             >
-              <FileText className="w-3.5 h-3.5" /> Documents ({user.documents.length})
+              <FileText className="w-3.5 h-3.5" /> {t('admin.userDetail.tabDocs', { n: user.documents.length })}
             </button>
             <button
               onClick={() => setActiveTab('activity')}
@@ -587,7 +608,7 @@ export const AdminUserDetail: React.FC = () => {
                 boxShadow: activeTab === 'activity' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
               }}
             >
-              <Activity className="w-3.5 h-3.5" /> Activity Logs ({user.auditLogs.length})
+              <Activity className="w-3.5 h-3.5" /> {t('admin.userDetail.tabActivity', { n: user.auditLogs.length })}
             </button>
           </div>
 
@@ -602,7 +623,7 @@ export const AdminUserDetail: React.FC = () => {
             >
               {user.documents.length === 0 ? (
                 <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No documents uploaded by this user yet.
+                  {t('admin.userDetail.noDocs')}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -616,11 +637,11 @@ export const AdminUserDetail: React.FC = () => {
                           color: 'var(--text-muted)',
                         }}
                       >
-                        <th className="py-2.5 px-4">Filename</th>
-                        <th className="py-2.5 px-3">Date</th>
-                        <th className="py-2.5 px-3">Citations</th>
-                        <th className="py-2.5 px-3">Integrity</th>
-                        <th className="py-2.5 px-3 text-right">Action</th>
+                        <th className="py-2.5 px-4">{t('admin.docs.col.filename')}</th>
+                        <th className="py-2.5 px-3">{t('common.date')}</th>
+                        <th className="py-2.5 px-3">{t('admin.docs.col.citations')}</th>
+                        <th className="py-2.5 px-3">{t('admin.docs.col.integrity')}</th>
+                        <th className="py-2.5 px-3 text-right">{t('common.action')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -664,7 +685,7 @@ export const AdminUserDetail: React.FC = () => {
                               className="inline-flex items-center gap-1 text-xs hover:underline"
                               style={{ color: 'var(--admin-accent-text)' }}
                             >
-                              View Report <ExternalLink className="w-3 h-3" />
+                              {t('common.viewReport')} <ExternalLink className="w-3 h-3" />
                             </Link>
                           </td>
                         </tr>
@@ -687,7 +708,7 @@ export const AdminUserDetail: React.FC = () => {
             >
               {user.auditLogs.length === 0 ? (
                 <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No activity logs recorded for this user.
+                  {t('admin.userDetail.noActivity')}
                 </div>
               ) : (
                 <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -740,7 +761,7 @@ export const AdminUserDetail: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
               <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Edit User Profile
+                {t('admin.userDetail.editProfile')}
               </h3>
               <button
                 onClick={() => setShowEditModal(false)}
@@ -754,7 +775,7 @@ export const AdminUserDetail: React.FC = () => {
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Full Name
+                  {t('settings.profile.fullName')}
                 </label>
                 <input
                   type="text"
@@ -772,7 +793,7 @@ export const AdminUserDetail: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Department
+                  {t('settings.profile.department')}
                 </label>
                 <input
                   type="text"
@@ -789,22 +810,28 @@ export const AdminUserDetail: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Role
+                  {t('admin.users.col.role')}
                 </label>
                 <select
                   value={editRole}
+                  disabled={isSelf}
                   onChange={(e) => setEditRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 rounded-lg text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg text-xs outline-none disabled:opacity-50"
                   style={{
                     background: 'var(--bg-elevated)',
                     border: '1px solid var(--border-default)',
                     color: 'var(--text-primary)',
                   }}
                 >
-                  <option value="student">Student</option>
-                  <option value="lecturer">Lecturer</option>
-                  <option value="admin">Administrator</option>
+                  <option value="student">{t('role.student')}</option>
+                  <option value="lecturer">{t('role.lecturer')}</option>
+                  <option value="admin">{t('role.admin')}</option>
                 </select>
+                {isSelf && (
+                  <p className="text-2xs flex items-center gap-1 pt-0.5" style={{ color: 'var(--status-suspicious)' }}>
+                    <AlertTriangle className="w-3 h-3" /> {t('admin.users.cannotSelfDemote')}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -817,7 +844,7 @@ export const AdminUserDetail: React.FC = () => {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -828,7 +855,7 @@ export const AdminUserDetail: React.FC = () => {
                     color: '#000',
                   }}
                 >
-                  {submitting ? 'Saving…' : 'Save Changes'}
+                  {submitting ? t('common.saving') : t('common.saveChanges')}
                 </button>
               </div>
             </form>
@@ -849,11 +876,11 @@ export const AdminUserDetail: React.FC = () => {
             <div className="flex items-center gap-2 text-amber-400">
               <KeyRound className="w-5 h-5" />
               <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Temporary Password Generated
+                {t('admin.users.resetPassword')}
               </h3>
             </div>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Please share this temporary password with <strong>{user.name}</strong>. It will be required at their next login.
+              {t('admin.users.tempPwReady')}
             </p>
             <div
               className="p-3 rounded-lg font-mono text-center text-sm font-bold select-all tracking-wider"
@@ -870,7 +897,7 @@ export const AdminUserDetail: React.FC = () => {
               className="w-full py-2 rounded-lg text-xs font-semibold"
               style={{ background: 'var(--admin-accent)', color: '#000' }}
             >
-              Done
+              {t('common.done')}
             </button>
           </div>
         </div>
@@ -889,15 +916,15 @@ export const AdminUserDetail: React.FC = () => {
             <div className="flex items-center gap-2 text-red-400">
               <AlertTriangle className="w-5 h-5" />
               <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Delete User Account?
+                {t('admin.userDetail.deleteTitle')}
               </h3>
             </div>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Are you sure you want to permanently delete <strong>{user.name}</strong>? This action cannot be undone.
+              {t('admin.users.deleteConfirmPrefix')} <strong>{user.name}</strong>? {t('admin.users.deleteCannotUndo')}
             </p>
             <div className="space-y-1.5 text-xs">
               <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Transfer {user.documentCount} document(s) to
+                {t('admin.users.transferLabel')}
               </label>
               <select
                 id="delete-transfer-to"
@@ -910,7 +937,7 @@ export const AdminUserDetail: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               >
-                <option value="">— Do not transfer (delete documents too) —</option>
+                <option value="">{t('admin.users.transferNone')}</option>
                 {transferCandidates.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name} ({u.email})
@@ -919,7 +946,7 @@ export const AdminUserDetail: React.FC = () => {
               </select>
               {!transferTo && user.documentCount > 0 && (
                 <span className="text-3xs block" style={{ color: 'var(--status-hallucinated)' }}>
-                  Warning: all documents and reports of this user will be permanently deleted.
+                  {t('admin.userDetail.deleteWarn')}
                 </span>
               )}
             </div>
@@ -930,7 +957,7 @@ export const AdminUserDetail: React.FC = () => {
                 className="px-3 py-1.5 rounded-lg text-xs font-medium"
                 style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -938,7 +965,7 @@ export const AdminUserDetail: React.FC = () => {
                 disabled={submitting}
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-red-600 hover:bg-red-500"
               >
-                {submitting ? 'Deleting…' : 'Confirm Delete'}
+                {submitting ? t('common.deleting') : t('admin.userDetail.confirmDelete')}
               </button>
             </div>
           </div>
