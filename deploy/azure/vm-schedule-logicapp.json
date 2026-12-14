@@ -1,0 +1,143 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "vmName": {
+      "type": "string",
+      "defaultValue": "vericite-vm",
+      "metadata": {
+        "description": "Target Azure Virtual Machine name to start/deallocate."
+      }
+    },
+    "identityName": {
+      "type": "string",
+      "defaultValue": "vericite-github-oidc",
+      "metadata": {
+        "description": "Existing User-Assigned Managed Identity in this resource group with Contributor access."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region (defaults to resource group region, e.g. centralindia)."
+      }
+    }
+  },
+  "variables": {
+    "identityResourceId": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName'))]",
+    "vmBaseUri": "[concat('https://management.azure.com/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name, '/providers/Microsoft.Compute/virtualMachines/', parameters('vmName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "vericite-vm-start-0730vn",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[variables('identityResourceId')]": {}
+        }
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {},
+          "triggers": {
+            "Daily_0730_VN": {
+              "type": "Recurrence",
+              "recurrence": {
+                "frequency": "Day",
+                "interval": 1,
+                "timeZone": "SE Asia Standard Time",
+                "schedule": {
+                  "hours": ["7"],
+                  "minutes": [30]
+                }
+              }
+            }
+          },
+          "actions": {
+            "Start_VeriCite_VM": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "[concat(variables('vmBaseUri'), '/start?api-version=2024-07-01')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/",
+                  "identity": "[variables('identityResourceId')]"
+                }
+              }
+            }
+          },
+          "outputs": {}
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "vericite-vm-stop-0030vn",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[variables('identityResourceId')]": {}
+        }
+      },
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {},
+          "triggers": {
+            "Daily_0030_VN": {
+              "type": "Recurrence",
+              "recurrence": {
+                "frequency": "Day",
+                "interval": 1,
+                "timeZone": "SE Asia Standard Time",
+                "schedule": {
+                  "hours": ["0"],
+                  "minutes": [30]
+                }
+              }
+            }
+          },
+          "actions": {
+            "Deallocate_VeriCite_VM": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "[concat(variables('vmBaseUri'), '/deallocate?api-version=2024-07-01')]",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/",
+                  "identity": "[variables('identityResourceId')]"
+                }
+              }
+            }
+          },
+          "outputs": {}
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "startLogicApp": {
+      "type": "string",
+      "value": "vericite-vm-start-0730vn (07:30 SE Asia Standard Time)"
+    },
+    "stopLogicApp": {
+      "type": "string",
+      "value": "vericite-vm-stop-0030vn (00:30 SE Asia Standard Time)"
+    }
+  }
+}
