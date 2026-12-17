@@ -99,6 +99,7 @@ export const vi = {
   'auth.login.email': 'Email',
   'auth.login.emailPlaceholder': 'ban@truongdaihoc.edu.vn',
   'auth.login.password': 'Mật khẩu',
+  'auth.login.rememberMe': 'Duy trì đăng nhập',
   'auth.login.forgot': 'Quên mật khẩu?',
   'auth.login.forgotHelp':
     'Việc cấp lại mật khẩu do quản trị viên VeriCite phụ trách. Hãy liên hệ quản trị viên để nhận mật khẩu tạm thời, sau đó đăng nhập và đổi lại tại mục Cài đặt → Bảo mật.',
@@ -106,6 +107,7 @@ export const vi = {
   'auth.login.noAccount': 'Chưa có tài khoản?',
   'auth.login.createOne': 'Tạo tài khoản',
   'auth.login.errorFallback': 'Email hoặc mật khẩu không đúng.',
+  'auth.session.restoring': 'Đang khôi phục phiên đăng nhập…',
   'auth.register.heroTitle1': 'Bắt đầu kiểm định',
   'auth.register.heroTitle2': 'với độ tin cậy cao.',
   'auth.register.heroDesc':

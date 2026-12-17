@@ -152,6 +152,28 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 """
 
+_DDL_REFRESH_TOKENS = """
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL,
+    token_hash  TEXT NOT NULL UNIQUE,
+    expires_at  TEXT NOT NULL,
+    revoked_at  TEXT DEFAULT NULL,
+    user_agent  TEXT DEFAULT NULL,
+    ip          TEXT DEFAULT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+"""
+
+_DDL_IDX_REFRESH_USER = """
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
+"""
+
+_DDL_IDX_REFRESH_HASH = """
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_hash ON refresh_tokens(token_hash);
+"""
+
 _DDL_IDX_JOBS_CREATED = """
 CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at DESC);
 """
@@ -218,6 +240,7 @@ _TABLE_DDL = [
     _DDL_CITATION_OVERRIDES,
     _DDL_JOBS,
     _DDL_NOTIFICATIONS,
+    _DDL_REFRESH_TOKENS,
 ]
 
 _INDEX_DDL = [
@@ -235,6 +258,8 @@ _INDEX_DDL = [
     _DDL_IDX_AUDIT_ACTION,
     _DDL_IDX_JOBS_CREATED,
     _DDL_IDX_NOTIF_USER,
+    _DDL_IDX_REFRESH_USER,
+    _DDL_IDX_REFRESH_HASH,
 ]
 
 _ALL_DDL = _TABLE_DDL + _INDEX_DDL
@@ -892,6 +917,7 @@ class DocumentStore:
                     for r in rows:
                         conn.execute("DELETE FROM reports WHERE document_id = ? OR id = ?", (r["id"], r["id"]))
                     conn.execute("DELETE FROM documents WHERE user_id = ?", (user_id,))
+                conn.execute("DELETE FROM refresh_tokens WHERE user_id = ?", (user_id,))
                 conn.execute("DELETE FROM notifications WHERE user_id = ?", (user_id,))
                 conn.execute("DELETE FROM user_settings WHERE user_id = ?", (user_id,))
                 cur = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
@@ -1960,6 +1986,152 @@ class DocumentStore:
                     "integrityDistribution": integrity_dist,
                     "topUsers": top_users,
                 }
+            finally:
+                conn.close()
+
+    # ─── Refresh Tokens (Persistent Auto-Login Sessions) ──────────────────
+
+    def create_refresh_token(
+        self,
+        user_id: str,
+        token_hash: str,
+        expires_at: str,
+        ip: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> str:
+        """Persist a SHA-256 hashed refresh token for persistent auto-login."""
+        token_id = f"rt-{uuid.uuid4().hex[:16]}"
+        now = datetime.now(timezone.utc).isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, revoked_at, user_agent, ip, created_at)
+                    VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
+                    """,
+                    (token_id, user_id, token_hash, expires_at, user_agent, ip, now),
+                )
+                # Opportunistically clean up expired/revoked tokens for this user
+                conn.execute(
+                    "DELETE FROM refresh_tokens WHERE user_id = ? AND (expires_at <= ? OR revoked_at IS NOT NULL)",
+                    (user_id, now),
+                )
+                conn.commit()
+                return token_id
+            finally:
+                conn.close()
+
+    def consume_and_rotate_refresh_token(
+        self,
+        old_token_hash: str,
+        new_token_hash: str,
+        new_expires_at: str,
+        ip: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> Tuple[Optional[UserInDB], Optional[str]]:
+        """
+        Atomically validate an opaque refresh token, revoke it, and issue a rotated replacement.
+
+        Returns:
+            (user, None) on success
+            (None, "invalid" | "expired" | "locked" | "not_found") on failure
+        """
+        now_dt = datetime.now(timezone.utc)
+        now_iso = now_dt.isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT * FROM refresh_tokens WHERE token_hash = ?",
+                    (old_token_hash,),
+                ).fetchone()
+                if not row or row["revoked_at"] is not None:
+                    return None, "invalid"
+
+                try:
+                    exp_dt = datetime.fromisoformat(row["expires_at"])
+                    if exp_dt.tzinfo is None:
+                        exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    exp_dt = now_dt - timedelta(seconds=1)
+
+                if exp_dt <= now_dt:
+                    conn.execute(
+                        "UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?",
+                        (now_iso, row["id"]),
+                    )
+                    conn.commit()
+                    return None, "expired"
+
+                user_row = conn.execute(
+                    "SELECT * FROM users WHERE id = ?",
+                    (row["user_id"],),
+                ).fetchone()
+                if not user_row:
+                    conn.execute("DELETE FROM refresh_tokens WHERE id = ?", (row["id"],))
+                    conn.commit()
+                    return None, "not_found"
+
+                user = self._row_to_user(user_row)
+                if getattr(user, "status", "active") == "locked":
+                    conn.execute(
+                        "UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+                        (now_iso, user.id),
+                    )
+                    conn.commit()
+                    return None, "locked"
+
+                # Rotate: revoke consumed token + insert fresh token + refresh last_login
+                conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?",
+                    (now_iso, row["id"]),
+                )
+                new_id = f"rt-{uuid.uuid4().hex[:16]}"
+                conn.execute(
+                    """
+                    INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, revoked_at, user_agent, ip, created_at)
+                    VALUES (?, ?, ?, ?, NULL, ?, ?, ?)
+                    """,
+                    (new_id, user.id, new_token_hash, new_expires_at, user_agent, ip, now_iso),
+                )
+                conn.execute(
+                    "UPDATE users SET last_login = ? WHERE id = ?",
+                    (now_iso, user.id),
+                )
+                conn.commit()
+                user.last_login = now_iso
+                return user, None
+            finally:
+                conn.close()
+
+    def revoke_refresh_token(self, token_hash: str) -> bool:
+        """Revoke a single refresh token by its SHA-256 hash."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL",
+                    (now_iso, token_hash),
+                )
+                conn.commit()
+                return cur.rowcount > 0
+            finally:
+                conn.close()
+
+    def revoke_all_user_refresh_tokens(self, user_id: str) -> int:
+        """Revoke all active refresh tokens belonging to a user (password change, lock, admin reset)."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._conn_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+                    (now_iso, user_id),
+                )
+                conn.commit()
+                return cur.rowcount
             finally:
                 conn.close()
 

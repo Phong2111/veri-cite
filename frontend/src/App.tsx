@@ -12,6 +12,7 @@ import { History } from './pages/History';
 import { Settings } from './pages/Settings';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LanguageProvider } from './contexts/LanguageContext';
+import { AuthProvider, GuestOnly, RequireAuth } from './contexts/AuthContext';
 
 // Admin Panel Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
@@ -28,47 +29,61 @@ export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <BrowserRouter>
-        <Routes>
-          {/* Authentication Routes */}
-          <Route element={<AuthLayout />}>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-          </Route>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Authentication Routes (auto-redirects signed-in users to /dashboard) */}
+              <Route
+                element={
+                  <GuestOnly>
+                    <AuthLayout />
+                  </GuestOnly>
+                }
+              >
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
 
-          {/* User Application Routes */}
-          <Route element={<MainLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/documents" element={<Documents />} />
-            <Route path="/reports/:id" element={<AnalysisReport />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/settings" element={<Settings />} />
-          </Route>
+              {/* User Application Routes (guarded by persistent session restoration) */}
+              <Route
+                element={
+                  <RequireAuth>
+                    <MainLayout />
+                  </RequireAuth>
+                }
+              >
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/documents" element={<Documents />} />
+                <Route path="/reports/:id" element={<AnalysisReport />} />
+                <Route path="/history" element={<History />} />
+                <Route path="/settings" element={<Settings />} />
+              </Route>
 
-          {/* Admin Protected Routes */}
-          <Route
-            element={
-              <AdminGuard>
-                <AdminLayout />
-              </AdminGuard>
-            }
-          >
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/analytics" element={<AdminAnalytics />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/users/:id" element={<AdminUserDetail />} />
-            <Route path="/admin/documents" element={<AdminDocuments />} />
-            <Route path="/admin/reports" element={<AdminReports />} />
-            <Route path="/admin/pipeline" element={<AdminPipeline />} />
-            <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
-            <Route path="/admin/settings" element={<AdminSettings />} />
-          </Route>
+              {/* Admin Protected Routes */}
+              <Route
+                element={
+                  <AdminGuard>
+                    <AdminLayout />
+                  </AdminGuard>
+                }
+              >
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/users/:id" element={<AdminUserDetail />} />
+                <Route path="/admin/documents" element={<AdminDocuments />} />
+                <Route path="/admin/reports" element={<AdminReports />} />
+                <Route path="/admin/pipeline" element={<AdminPipeline />} />
+                <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+                <Route path="/admin/settings" element={<AdminSettings />} />
+              </Route>
 
-          {/* Fallbacks */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-        </BrowserRouter>
+              {/* Fallbacks */}
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>
   );

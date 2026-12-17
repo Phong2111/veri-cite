@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -12,38 +12,24 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { mockCurrentUser } from '../mocks/mockData';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { roleLabel } from '../i18n';
-import { api, IS_MOCK_MODE } from '../services/api';
-import { User } from '../types';
 import { NotificationBell } from '../components/layout/NotificationBell';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 
 export const MainLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(
-    IS_MOCK_MODE ? mockCurrentUser : null,
-  );
+  const { user: currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { lang, t } = useLanguage();
 
-  useEffect(() => {
-    api.getCurrentUser().then(setCurrentUser).catch(() => {});
-    const onUserUpdated = (evt: Event) => {
-      const detail = (evt as CustomEvent<User>).detail;
-      if (detail) setCurrentUser(detail);
-    };
-    window.addEventListener('vericite:user-updated', onUserUpdated);
-    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
-  }, []);
-
   const handleLogout = () => {
-    api.logout();
-    navigate('/login');
+    logout();
+    navigate('/login', { replace: true });
   };
 
   const navItems = [

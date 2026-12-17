@@ -4,6 +4,12 @@
  * subscriber and closes when the last one leaves. EventSource reconnects
  * automatically on network errors.
  */
+import {
+  AUTH_EXPIRED_EVENT,
+  AUTH_USER_UPDATED_EVENT,
+  getAccessToken,
+} from './authSession';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 type Listener = (topics: string[]) => void;
@@ -22,7 +28,7 @@ function setConnected(value: boolean) {
 
 function open() {
   if (source || typeof EventSource === 'undefined') return;
-  const token = localStorage.getItem('auth_token');
+  const token = getAccessToken();
   if (!token) return;
   source = new EventSource(`${API_BASE_URL}/admin/events?token=${encodeURIComponent(token)}`);
   source.addEventListener('hello', () => setConnected(true));
@@ -37,6 +43,26 @@ function open() {
       /* ignore malformed frames / keep-alives */
     }
   };
+}
+
+function forceClose() {
+  if (source) {
+    source.close();
+    source = null;
+    setConnected(false);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(AUTH_EXPIRED_EVENT, () => {
+    forceClose();
+  });
+  window.addEventListener(AUTH_USER_UPDATED_EVENT, () => {
+    if (listeners.size > 0 && !connected) {
+      forceClose();
+      open();
+    }
+  });
 }
 
 function closeIfIdle() {

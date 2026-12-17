@@ -13,6 +13,7 @@ import {
   AdminUserDetail,
   CitationOverride,
 } from '../types/admin';
+import { clearSession, getAccessToken, refreshAccessToken } from './authSession';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -26,7 +27,7 @@ export class AdminApiError extends Error {
 }
 
 function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem('auth_token');
+  const token = getAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -39,10 +40,11 @@ function buildQuery(params: Record<string, unknown>): string {
   return s ? `?${s}` : '';
 }
 
-/** Single entry point for every admin request: auth header, JSON, error parsing, 401 redirect. */
+/** Single entry point for every admin request: auth header, JSON, 401 refresh retry, error parsing. */
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  allowRefresh = true,
 ): Promise<T> {
   const { method = 'GET', body, signal } = options;
   const headers: Record<string, string> = { ...getAuthHeaders() };
@@ -55,6 +57,13 @@ async function request<T>(
     signal,
   });
 
+  if (res.status === 401 && allowRefresh) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed.status === 'refreshed') {
+      return request<T>(path, options, false);
+    }
+  }
+
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -64,9 +73,8 @@ async function request<T>(
     } catch {
       /* non-JSON body */
     }
-    if (res.status === 401 && !window.location.pathname.startsWith('/login')) {
-      localStorage.removeItem('auth_token');
-      window.location.assign('/login');
+    if (res.status === 401) {
+      clearSession(true);
     }
     throw new AdminApiError(detail, res.status);
   }

@@ -13,6 +13,15 @@ import {
   mockReports,
   mockSettings,
 } from '../mocks/mockData';
+import {
+  clearSession,
+  extractUserProfile,
+  getAccessToken,
+  getRefreshToken,
+  refreshAccessToken,
+  revokeAndClearSession,
+  saveSession,
+} from './authSession';
 
 // Central API Configuration
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -61,30 +70,38 @@ async function extractErrorDetail(response: Response, fallback: string): Promise
  * Returns Authorization header with stored JWT token if present.
  */
 function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem('auth_token');
+  const token = getAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**
- * fetchWithRetry — wraps fetch with exponential-backoff retry and auto JWT Bearer injection.
+ * fetchWithRetry — wraps fetch with exponential-backoff retry, auto JWT Bearer injection,
+ * and transparent single-flight 401 token refresh.
  */
 async function fetchWithRetry(
   input: RequestInfo,
   init?: RequestInit,
   maxRetries = 4,
+  allowAuthRefresh = true,
 ): Promise<Response> {
-  const authHeaders = getAuthHeaders();
-  const mergedInit: RequestInit = {
-    ...init,
-    headers: {
-      ...authHeaders,
-      ...(init?.headers || {}),
-    },
-  };
   let lastError: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const authHeaders = getAuthHeaders();
+    const mergedInit: RequestInit = {
+      ...init,
+      headers: {
+        ...authHeaders,
+        ...(init?.headers || {}),
+      },
+    };
     try {
       const res = await fetch(input, mergedInit);
+      if (res.status === 401 && allowAuthRefresh && !USE_MOCK) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed.status === 'refreshed') {
+          return fetchWithRetry(input, init, 0, false);
+        }
+      }
       return res;
     } catch (err) {
       lastError = err;
@@ -101,11 +118,16 @@ async function fetchWithRetry(
   throw lastError;
 }
 
+export type SessionRestoreResult =
+  | { status: 'authenticated'; user: User }
+  | { status: 'unauthenticated' }
+  | { status: 'offline' };
+
 export const api = {
   /**
    * User Authentication
    */
-  async login(email: string, _password: string): Promise<User> {
+  async login(email: string, _password: string, rememberMe = true): Promise<User> {
     if (USE_MOCK) {
       await delay(400);
       return {
@@ -116,19 +138,28 @@ export const api = {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: _password }),
+      body: JSON.stringify({ email, password: _password, remember_me: rememberMe }),
     });
     if (!response.ok) {
       throw new Error(await extractErrorDetail(response, 'Invalid email or password'));
     }
     const data = await response.json();
-    if (data.access_token) {
-      localStorage.setItem('auth_token', data.access_token);
-    }
-    return data;
+    const user = extractUserProfile(data);
+    saveSession({
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      user,
+      remember: rememberMe,
+    });
+    return user;
   },
 
-  async register(name: string, email: string, _password: string): Promise<User> {
+  async register(
+    name: string,
+    email: string,
+    _password: string,
+    rememberMe = true,
+  ): Promise<User> {
     if (USE_MOCK) {
       await delay(400);
       return {
@@ -140,20 +171,84 @@ export const api = {
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password: _password }),
+      body: JSON.stringify({ name, email, password: _password, remember_me: rememberMe }),
     });
     if (!response.ok) {
       throw new Error(await extractErrorDetail(response, 'Registration failed'));
     }
     const data = await response.json();
-    if (data.access_token) {
-      localStorage.setItem('auth_token', data.access_token);
-    }
-    return data;
+    const user = extractUserProfile(data);
+    saveSession({
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      user,
+      remember: rememberMe,
+    });
+    return user;
   },
 
   logout(): void {
-    localStorage.removeItem('auth_token');
+    revokeAndClearSession();
+  },
+
+  /**
+   * Restore previously signed-in session on app startup / reload.
+   * Uses valid access token when available, otherwise silently exchanges
+   * the persistent refresh token for a fresh session (auto-login).
+   */
+  async restoreSession(): Promise<SessionRestoreResult> {
+    if (USE_MOCK) {
+      return { status: 'authenticated', user: mockCurrentUser };
+    }
+
+    const accessToken = getAccessToken();
+    const refreshToken = getRefreshToken();
+    if (!accessToken && !refreshToken) {
+      return { status: 'unauthenticated' };
+    }
+
+    // If only refresh token is present, exchange it directly
+    if (!accessToken && refreshToken) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed.status === 'refreshed') {
+        return { status: 'authenticated', user: refreshed.user };
+      }
+      if (refreshed.status === 'network_error') {
+        return { status: 'offline' };
+      }
+      return { status: 'unauthenticated' };
+    }
+
+    // Verify existing access token first; on 401 fall back to single-flight refresh
+    try {
+      const response = await fetchWithRetry(`${API_BASE_URL}/auth/me`, undefined, 2, false);
+      if (response.ok) {
+        const data = await response.json();
+        const user = extractUserProfile(data);
+        saveSession({ user });
+        return { status: 'authenticated', user };
+      }
+
+      if (response.status === 401) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed.status === 'refreshed') {
+          return { status: 'authenticated', user: refreshed.user };
+        }
+        if (refreshed.status === 'network_error') {
+          return { status: 'offline' };
+        }
+        return { status: 'unauthenticated' };
+      }
+
+      if (response.status === 403) {
+        clearSession(true);
+        return { status: 'unauthenticated' };
+      }
+
+      return { status: 'offline' };
+    } catch {
+      return { status: 'offline' };
+    }
   },
 
   async getCurrentUser(): Promise<User> {
@@ -165,7 +260,10 @@ export const api = {
     if (!response.ok) {
       throw new Error(await extractErrorDetail(response, 'Failed to fetch user'));
     }
-    return response.json();
+    const data = await response.json();
+    const user = extractUserProfile(data);
+    saveSession({ user });
+    return user;
   },
 
   async updateProfile(payload: {
@@ -188,11 +286,12 @@ export const api = {
       throw new Error(await extractErrorDetail(response, 'Failed to update profile'));
     }
     const data = await response.json();
-    if (data.access_token) {
-      localStorage.setItem('auth_token', data.access_token);
-    }
-    window.dispatchEvent(new CustomEvent('vericite:user-updated', { detail: data }));
-    return data;
+    const user = extractUserProfile(data);
+    saveSession({
+      accessToken: data.access_token,
+      user,
+    });
+    return user;
   },
 
   async changePassword(
@@ -211,7 +310,14 @@ export const api = {
     if (!response.ok) {
       throw new Error(await extractErrorDetail(response, 'Failed to update password'));
     }
-    return response.json();
+    const data = await response.json();
+    if (data.access_token || data.refresh_token) {
+      saveSession({
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+      });
+    }
+    return data;
   },
 
   /**
@@ -383,13 +489,16 @@ export const api = {
 
     // ── Real Backend: Asynchronous Job with SSE + Polling fallback ──────────
     try {
-      const token = localStorage.getItem('auth_token');
-      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-      const asyncResponse = await fetch(`${API_BASE_URL}/documents/upload-async`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: formData,
-      });
+      const asyncResponse = await fetchWithRetry(
+        `${API_BASE_URL}/documents/upload-async`,
+        {
+          method: 'POST',
+          body: formData,
+        },
+        0,
+        true,
+      );
+      const token = getAccessToken();
 
       if (asyncResponse.ok) {
         const jobData = await asyncResponse.json();

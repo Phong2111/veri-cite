@@ -5,15 +5,16 @@ import { FileUpload } from '../components/documents/FileUpload';
 import { Button } from '../components/ui/Button';
 import { AnalysisProgressModal } from '../components/analysis/AnalysisProgressModal';
 import { api } from '../services/api';
-import { DocumentItem, AnalysisStepId, User } from '../types';
+import { DocumentItem, AnalysisStepId } from '../types';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const getIntegrityColor = (score: number) =>
   score >= 80 ? 'var(--status-verified)' : score >= 65 ? 'var(--status-suspicious)' : 'var(--status-hallucinated)';
 
 export const Dashboard: React.FC = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const { user: currentUser } = useAuth();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState<AnalysisStepId>('extract');
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -31,14 +32,6 @@ export const Dashboard: React.FC = () => {
 
   useEffect(() => {
     api.getDocuments().then(setDocuments).catch(() => {});
-    // BUG-009 FIX: Fetch real user instead of using hardcoded mockCurrentUser
-    api.getCurrentUser().then(setCurrentUser).catch(() => {});
-    const onUserUpdated = (evt: Event) => {
-      const detail = (evt as CustomEvent<User>).detail;
-      if (detail) setCurrentUser(detail);
-    };
-    window.addEventListener('vericite:user-updated', onUserUpdated);
-    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
   }, []);
 
   const handleAnalyzeEssay = async (file: File) => {

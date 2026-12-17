@@ -101,6 +101,7 @@ export const en: Record<TranslationKey, string> = {
   'auth.login.email': 'Email',
   'auth.login.emailPlaceholder': 'you@institution.edu',
   'auth.login.password': 'Password',
+  'auth.login.rememberMe': 'Keep me signed in',
   'auth.login.forgot': 'Forgot password?',
   'auth.login.forgotHelp':
     'Password resets are handled by your VeriCite administrator. Ask an admin to issue a temporary password, then sign in and update it under Settings → Security.',
@@ -108,6 +109,7 @@ export const en: Record<TranslationKey, string> = {
   'auth.login.noAccount': 'No account?',
   'auth.login.createOne': 'Create one',
   'auth.login.errorFallback': 'Invalid email or password.',
+  'auth.session.restoring': 'Restoring your session…',
   'auth.register.heroTitle1': 'Start verifying',
   'auth.register.heroTitle2': 'with confidence.',
   'auth.register.heroDesc':

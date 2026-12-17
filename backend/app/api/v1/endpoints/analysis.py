@@ -2,11 +2,11 @@
 Analysis endpoints — documents, history, settings, auth with real JWT.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,9 @@ from backend.app.api.deps import (
 from backend.app.core.config import get_settings
 from backend.app.core.security import (
     create_access_token,
+    generate_refresh_token,
     hash_password,
+    hash_refresh_token,
     verify_password,
 )
 from backend.app.services import runtime_config
@@ -253,6 +255,7 @@ async def update_settings(
 class LoginRequest(BaseModel):
     email: str
     password: str
+    remember_me: bool = True
 
 
 class RegisterRequest(BaseModel):
@@ -261,6 +264,34 @@ class RegisterRequest(BaseModel):
     password: str
     role: Optional[str] = "lecturer"
     department: Optional[str] = "Faculty of Information Technology"
+    remember_me: bool = True
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: Optional[str] = None
+
+
+def _refresh_expires_iso(remember_me: bool = True) -> str:
+    days = get_settings().REFRESH_TOKEN_EXPIRE_DAYS if remember_me else 1
+    return (datetime.now(timezone.utc) + timedelta(days=max(1, days))).isoformat()
+
+
+def _issue_refresh_token(store, user_id: str, request: Request, remember_me: bool = True) -> str:
+    raw_token = generate_refresh_token()
+    ip = request.client.host if request.client else "127.0.0.1"
+    user_agent = (request.headers.get("user-agent") or "")[:255] or None
+    store.create_refresh_token(
+        user_id=user_id,
+        token_hash=hash_refresh_token(raw_token),
+        expires_at=_refresh_expires_iso(remember_me=remember_me),
+        ip=ip,
+        user_agent=user_agent,
+    )
+    return raw_token
 
 
 @router.post(
@@ -334,7 +365,8 @@ async def login(body: LoginRequest, request: Request):
         data={"sub": user.id, "email": user.email, "role": user.role},
         expires_delta=_token_ttl(store),
     )
-    return user.to_response(access_token=access_token)
+    refresh_token = _issue_refresh_token(store, user.id, request, remember_me=body.remember_me)
+    return user.to_response(access_token=access_token, refresh_token=refresh_token)
 
 
 def _token_ttl(store) -> timedelta:
@@ -412,7 +444,74 @@ async def register(body: RegisterRequest, request: Request):
         data={"sub": new_user.id, "email": new_user.email, "role": new_user.role},
         expires_delta=_token_ttl(store),
     )
-    return new_user.to_response(access_token=access_token)
+    refresh_token = _issue_refresh_token(store, new_user.id, request, remember_me=body.remember_me)
+    return new_user.to_response(access_token=access_token, refresh_token=refresh_token)
+
+
+@router.post(
+    "/auth/refresh",
+    response_model=UserResponse,
+    summary="Rotate refresh token and issue a fresh JWT access token for auto-login",
+    tags=["Auth"],
+)
+async def refresh_session(body: RefreshTokenRequest, request: Request):
+    """
+    Exchange a valid persistent refresh token for a fresh JWT access token and rotated refresh token.
+    Allows returning users to resume their session seamlessly without re-entering credentials.
+    """
+    raw_token = (body.refresh_token or "").strip()
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    store = get_document_store()
+    ip = request.client.host if request.client else "127.0.0.1"
+    user_agent = (request.headers.get("user-agent") or "")[:255] or None
+
+    new_refresh_token = generate_refresh_token()
+    user, err = store.consume_and_rotate_refresh_token(
+        old_token_hash=hash_refresh_token(raw_token),
+        new_token_hash=hash_refresh_token(new_refresh_token),
+        new_expires_at=_refresh_expires_iso(remember_me=True),
+        ip=ip,
+        user_agent=user_agent,
+    )
+
+    if err == "locked":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is locked. Please contact administrator.",
+        )
+    if err or not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    access_token = create_access_token(
+        data={"sub": user.id, "email": user.email, "role": user.role},
+        expires_delta=_token_ttl(store),
+    )
+    return user.to_response(access_token=access_token, refresh_token=new_refresh_token)
+
+
+@router.post(
+    "/auth/logout",
+    response_model=Dict[str, str],
+    summary="Revoke refresh token and terminate persistent auto-login session",
+    tags=["Auth"],
+)
+async def logout_session(body: Optional[LogoutRequest] = Body(default=None)):
+    """Revoke the provided refresh token in SQLite. Succeeds even if access token is expired."""
+    raw_token = (body.refresh_token or "").strip() if body and body.refresh_token else ""
+    if raw_token:
+        store = get_document_store()
+        store.revoke_refresh_token(hash_refresh_token(raw_token))
+    return {"message": "Signed out successfully"}
 
 
 @router.get(
@@ -555,6 +654,12 @@ async def change_current_user_password(
         )
 
     store.update_password(user.id, hash_password(body.newPassword))
+    store.revoke_all_user_refresh_tokens(user.id)
+    new_access_token = create_access_token(
+        data={"sub": user.id, "email": user.email, "role": user.role},
+        expires_delta=_token_ttl(store),
+    )
+    new_refresh_token = _issue_refresh_token(store, user.id, request, remember_me=True)
     ip = request.client.host if request.client else "127.0.0.1"
     store.log_audit(
         action="CHANGE_PASSWORD",
@@ -566,5 +671,9 @@ async def change_current_user_password(
         detail="User changed account password",
         ip=ip,
     )
-    return {"message": "Password updated successfully"}
+    return {
+        "message": "Password updated successfully",
+        "access_token": new_access_token,
+        "refresh_token": new_refresh_token,
+    }
 

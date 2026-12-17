@@ -6,6 +6,7 @@ import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 
 export const Register: React.FC = () => {
@@ -17,6 +18,7 @@ export const Register: React.FC = () => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
+  const { setUser } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,8 +26,9 @@ export const Register: React.FC = () => {
     setError('');
     setLoading(true);
     try {
-      await api.register(name, email, password);
-      navigate('/dashboard');
+      const createdUser = await api.register(name, email, password, true);
+      setUser(createdUser);
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t('auth.register.errorFallback'));
     } finally { setLoading(false); }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -21,28 +21,17 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { TranslationKey } from '../i18n';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
-import { api } from '../services/api';
-import { User } from '../types';
 
 // ─── Admin Guard ──────────────────────────────────────────────────────────────
 export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
   const { t } = useLanguage();
 
-  useEffect(() => {
-    api
-      .getCurrentUser()
-      .then((u) => {
-        setUser(u);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div
         className="min-h-screen flex items-center justify-center"
@@ -60,7 +49,7 @@ export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   if (user.role !== 'admin') return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 };
@@ -98,25 +87,15 @@ const navGroups: {
 // ─── AdminLayout ──────────────────────────────────────────────────────────────
 export const AdminLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const { user: currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
 
-  useEffect(() => {
-    api.getCurrentUser().then(setCurrentUser).catch(() => {});
-    const onUserUpdated = (evt: Event) => {
-      const detail = (evt as CustomEvent<User>).detail;
-      if (detail) setCurrentUser(detail);
-    };
-    window.addEventListener('vericite:user-updated', onUserUpdated);
-    return () => window.removeEventListener('vericite:user-updated', onUserUpdated);
-  }, []);
-
   const handleLogout = () => {
-    api.logout();
-    navigate('/login');
+    logout();
+    navigate('/login', { replace: true });
   };
 
   const isActive = (path: string, exact?: boolean) => {
