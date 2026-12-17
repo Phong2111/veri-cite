@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
@@ -49,12 +49,17 @@ export const MainLayout: React.FC = () => {
           borderBottom: '1px solid var(--border-subtle)',
         }}
       >
-        <div className="flex items-center gap-2">
+        <Link
+          to="/dashboard"
+          onClick={() => setMobileMenuOpen(false)}
+          className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+          aria-label={t('nav.dashboard')}
+        >
           <Shield className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
           <span className="font-display font-semibold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
             VeriCite
           </span>
-        </div>
+        </Link>
         <div className="flex items-center gap-1.5">
           <LanguageToggle id="mobile-lang-toggle" />
           <NotificationBell placement="topbar" />
@@ -93,7 +98,12 @@ export const MainLayout: React.FC = () => {
           className="h-12 px-4 flex items-center justify-between flex-shrink-0"
           style={{ borderBottom: '1px solid var(--border-subtle)' }}
         >
-          <div className="flex items-center gap-2.5">
+          <Link
+            to="/dashboard"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
+            aria-label={t('nav.dashboard')}
+          >
             <div
               className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
               style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-default)' }}
@@ -108,7 +118,7 @@ export const MainLayout: React.FC = () => {
                 {t('common.appTagline')}
               </span>
             </div>
-          </div>
+          </Link>
           <NotificationBell placement="sidebar" />
         </div>
 
