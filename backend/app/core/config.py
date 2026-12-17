@@ -99,6 +99,7 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "vericite-super-secret-jwt-key-for-academic-integrity-2026"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30  # 30 days persistent auto-login session
     AUTH_REQUIRED: bool = True
 
     # ─── Email Notifications (SMTP, tùy chọn) ─────────────────────────

@@ -1,30 +1,42 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Shield, Mail, Lock, ArrowRight, Sun, Moon } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { api } from '../services/api';
+import { isRememberedPreference } from '../services/authSession';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { LanguageToggle } from '../components/ui/LanguageToggle';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState<boolean>(() => isRememberedPreference());
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showForgotHelp, setShowForgotHelp] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t } = useLanguage();
+  const { setUser } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await api.login(email, password);
-      navigate('/dashboard');
+      const loggedInUser = await api.login(email, password, rememberMe);
+      setUser(loggedInUser);
+      const state = location.state as { from?: { pathname?: string; search?: string } } | null;
+      const fromPath = state?.from?.pathname;
+      const target =
+        fromPath && fromPath !== '/login' && fromPath !== '/register'
+          ? `${fromPath}${state?.from?.search || ''}`
+          : '/dashboard';
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t('auth.login.errorFallback'));
     } finally {
@@ -159,7 +171,22 @@ export const Login: React.FC = () => {
                 label={t('auth.login.password')}
                 required
               />
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between pt-0.5">
+                <label
+                  htmlFor="login-remember-me"
+                  className="inline-flex items-center gap-2 text-xs cursor-pointer select-none transition-colors"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  <input
+                    id="login-remember-me"
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded cursor-pointer"
+                    style={{ accentColor: 'var(--text-primary)' }}
+                  />
+                  <span>{t('auth.login.rememberMe')}</span>
+                </label>
                 <button
                   type="button"
                   onClick={() => setShowForgotHelp((v) => !v)}

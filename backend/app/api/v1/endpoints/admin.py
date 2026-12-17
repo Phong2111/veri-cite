@@ -256,6 +256,7 @@ async def update_user(
     audit_action = "UPDATE_USER"
     if body.status == "locked":
         audit_action = "LOCK_USER"
+        store.revoke_all_user_refresh_tokens(user_id)
     elif body.status == "active" and getattr(target, "status", "active") == "locked":
         audit_action = "UNLOCK_USER"
     elif body.role and body.role != target.role:
@@ -354,6 +355,7 @@ async def reset_user_password(
 
     new_hash = hash_password(temp_password)
     store.update_password(user_id, new_hash)
+    store.revoke_all_user_refresh_tokens(user_id)
 
     ip = request.client.host if request.client else "127.0.0.1"
     store.log_audit(

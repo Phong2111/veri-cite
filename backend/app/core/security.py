@@ -7,6 +7,8 @@ Handles:
 """
 
 from datetime import datetime, timedelta, timezone
+import hashlib
+import secrets
 from typing import Any, Dict, Optional
 import bcrypt
 import jwt
@@ -92,3 +94,13 @@ def decode_access_token(
         return payload
     except jwt.PyJWTError:
         return None
+
+
+def generate_refresh_token() -> str:
+    """Generate a cryptographically secure opaque refresh token."""
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_token(token: str) -> str:
+    """Return the SHA-256 hex digest of an opaque refresh token for DB storage."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

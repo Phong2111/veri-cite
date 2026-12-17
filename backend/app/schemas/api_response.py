@@ -139,6 +139,7 @@ class UserResponse(BaseModel):
     status: str = "active"
     last_login: Optional[str] = None
     access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
     token_type: Optional[str] = "bearer"
 
 
@@ -164,7 +165,11 @@ class UserInDB(BaseModel):
     last_login: Optional[str] = None
     created_at: Optional[str] = None
 
-    def to_response(self, access_token: Optional[str] = None) -> UserResponse:
+    def to_response(
+        self,
+        access_token: Optional[str] = None,
+        refresh_token: Optional[str] = None,
+    ) -> UserResponse:
         return UserResponse(
             id=self.id,
             name=self.name,
@@ -175,6 +180,7 @@ class UserInDB(BaseModel):
             status=self.status,
             last_login=self.last_login,
             access_token=access_token,
+            refresh_token=refresh_token,
             token_type="bearer" if access_token else None,
         )
 

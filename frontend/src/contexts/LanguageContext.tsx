@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { Language, TranslationKey, translate } from '../i18n';
 import { api } from '../services/api';
+import { AUTH_USER_UPDATED_EVENT, getAccessToken, isAccessTokenLikelyValid } from '../services/authSession';
 
 const STORAGE_KEY = 'vericite-lang';
 
@@ -39,23 +40,29 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // If authenticated and no local preference existed on mount, hydrate from SQLite user_settings
   useEffect(() => {
     if (hadLocalPreferenceRef.current) return;
-    if (!localStorage.getItem('auth_token')) return;
-    api
-      .getSettings()
-      .then((s) => {
-        if (s.language === 'vi' || s.language === 'en') {
-          setLangState(s.language);
-        }
-      })
-      .catch(() => {});
+    const hydrateFromServer = () => {
+      if (hadLocalPreferenceRef.current || !isAccessTokenLikelyValid(getAccessToken())) return;
+      api
+        .getSettings()
+        .then((s) => {
+          if (s.language === 'vi' || s.language === 'en') {
+            setLangState(s.language);
+          }
+        })
+        .catch(() => {});
+    };
+    hydrateFromServer();
+    window.addEventListener(AUTH_USER_UPDATED_EVENT, hydrateFromServer);
+    return () => window.removeEventListener(AUTH_USER_UPDATED_EVENT, hydrateFromServer);
   }, []);
 
   const setLang = useCallback((next: Language) => {
+    hadLocalPreferenceRef.current = true;
     setLangState(next);
     localStorage.setItem(STORAGE_KEY, next);
     document.documentElement.lang = next;
     // Best-effort persist to backend user_settings when signed in
-    if (localStorage.getItem('auth_token')) {
+    if (getAccessToken()) {
       api.updateSettings({ language: next }).catch(() => {});
     }
   }, []);
