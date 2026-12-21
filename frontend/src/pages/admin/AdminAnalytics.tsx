@@ -178,7 +178,7 @@ export const AdminAnalytics: React.FC = () => {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.hallucinationTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis dataKey="date" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
                 <YAxis
                   stroke="var(--text-muted)"
@@ -229,7 +229,7 @@ export const AdminAnalytics: React.FC = () => {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.integrityDistribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
                 <XAxis dataKey="range" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
                 <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} allowDecimals={false} />
                 <Tooltip
@@ -266,7 +266,7 @@ export const AdminAnalytics: React.FC = () => {
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.byDepartment}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
               <XAxis dataKey="department" stroke="var(--text-muted)" fontSize={11} tickLine={false} />
               <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} />
               <Tooltip
@@ -326,35 +326,36 @@ export const AdminAnalytics: React.FC = () => {
               {data.topUsers.map((user) => (
                 <tr
                   key={user.rank}
-                  className="hover:bg-white/[0.02] transition-colors"
+                  className="hover-row transition-colors"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   <td className="py-3 px-4 text-center">
                     <span
-                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full font-mono text-2xs font-bold ${
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-full font-mono text-2xs font-bold"
+                      style={
                         user.rank === 1
-                          ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
+                          ? { background: 'var(--admin-accent-bg)', color: 'var(--admin-accent-text)', border: '1px solid var(--admin-accent-border)' }
                           : user.rank === 2
-                            ? 'bg-zinc-400/20 text-zinc-300 border border-zinc-400/30'
+                            ? { background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)' }
                             : user.rank === 3
-                              ? 'bg-amber-700/20 text-amber-600 border border-amber-700/30'
-                              : 'text-zinc-500'
-                      }`}
+                              ? { background: 'rgba(180,83,9,0.14)', color: 'var(--status-mismatch)', border: '1px solid rgba(180,83,9,0.32)' }
+                              : { color: 'var(--text-muted)' }
+                      }
                     >
                       {user.rank}
                     </span>
                   </td>
 
                   <td className="py-3 px-3">
-                    <span className="font-semibold text-xs text-white block">{user.name}</span>
-                    <span className="text-3xs text-zinc-400 font-mono">{user.email}</span>
+                    <span className="font-semibold text-xs block" style={{ color: 'var(--text-primary)' }}>{user.name}</span>
+                    <span className="text-3xs font-mono" style={{ color: 'var(--text-muted)' }}>{user.email}</span>
                   </td>
 
                   <td className="py-3 px-3">
-                    <span className="text-zinc-300">{user.department}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>{user.department}</span>
                   </td>
 
-                  <td className="py-3 px-3 text-center font-mono font-semibold text-zinc-200">
+                  <td className="py-3 px-3 text-center font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {user.documentCount}
                   </td>
 
@@ -368,8 +369,8 @@ export const AdminAnalytics: React.FC = () => {
                             : user.avgIntegrity >= 65
                               ? 'var(--status-suspicious)'
                               : 'var(--status-hallucinated)',
-                        background: 'rgba(255,255,255,0.03)',
-                        border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-default)',
                       }}
                     >
                       {user.avgIntegrity}%

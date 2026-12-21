@@ -180,7 +180,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                       </td>
 
                       <td className="py-3 px-4">
-                        <div className="font-medium transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="font-semibold transition-colors group-hover-primary" style={{ color: 'var(--text-primary)' }}>
                           {citation.marker}
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -196,7 +196,7 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                       </td>
 
                       <td className="py-3 px-4 max-w-[240px]">
-                        <div className="font-medium line-clamp-1 transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="font-semibold line-clamp-1 transition-colors group-hover-primary" style={{ color: 'var(--text-primary)' }}>
                           {citation.title}
                         </div>
                         {citation.venue && (
@@ -247,8 +247,8 @@ export const CitationTable: React.FC<CitationTableProps> = ({
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); onSelectCitation(citation); }}
-                          className="inline-flex items-center gap-0.5 text-2xs font-medium transition-colors group-hover:text-white"
-                          style={{ color: 'var(--text-muted)' }}
+                          className="inline-flex items-center gap-0.5 text-2xs font-semibold transition-colors group-hover-primary"
+                          style={{ color: 'var(--text-secondary)' }}
                         >
                           {t('common.view')}
                           <ChevronRight className="w-3.5 h-3.5" />

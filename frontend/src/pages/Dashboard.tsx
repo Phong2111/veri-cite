@@ -170,7 +170,7 @@ export const Dashboard: React.FC = () => {
                       className="table-row cursor-pointer group"
                     >
                       <td className="py-3 px-4">
-                        <div className="font-medium truncate max-w-[180px] transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="font-semibold truncate max-w-[180px] transition-colors group-hover-primary" style={{ color: 'var(--text-primary)' }}>
                           {doc.filename}
                         </div>
                         <span className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>{doc.fileSize}</span>
@@ -203,8 +203,8 @@ export const Dashboard: React.FC = () => {
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); navigate(`/reports/${doc.id}`); }}
-                          className="inline-flex items-center gap-1 text-2xs font-medium transition-colors group-hover:text-white"
-                          style={{ color: 'var(--text-muted)' }}
+                          className="inline-flex items-center gap-1 text-2xs font-semibold transition-colors group-hover-primary"
+                          style={{ color: 'var(--text-secondary)' }}
                         >
                           {t('common.report')}
                           <ChevronRight className="w-3 h-3" />

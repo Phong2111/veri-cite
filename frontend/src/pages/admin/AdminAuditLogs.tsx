@@ -55,7 +55,7 @@ const getActionIcon = (action: AuditAction) => {
     case 'UPDATE_USER_SETTINGS':
       return <Settings className="w-3.5 h-3.5 text-purple-400" />;
     default:
-      return <ScrollText className="w-3.5 h-3.5 text-zinc-400" />;
+      return <ScrollText className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />;
   }
 };
 
@@ -189,7 +189,7 @@ export const AdminAuditLogs: React.FC = () => {
         }}
       >
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
             placeholder={t('admin.audit.searchPlaceholder')}
@@ -208,7 +208,7 @@ export const AdminAuditLogs: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+          <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
             <Filter className="w-3.5 h-3.5" />
             <span>{t('admin.audit.actionLabel')}</span>
           </div>
@@ -287,7 +287,7 @@ export const AdminAuditLogs: React.FC = () => {
                 {logs.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-white/[0.02] transition-colors"
+                    className="hover-row transition-colors"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     <td className="py-3 px-4 text-center">
@@ -317,30 +317,30 @@ export const AdminAuditLogs: React.FC = () => {
                         {log.userName || t('admin.audit.systemActor')}
                       </span>
                       {log.userId && (
-                        <span className="font-mono text-3xs text-zinc-500">ID: {log.userId}</span>
+                        <span className="font-mono text-3xs" style={{ color: 'var(--text-muted)' }}>ID: {log.userId}</span>
                       )}
                     </td>
 
                     <td className="py-3 px-3">
-                      <span className="font-medium text-xs text-zinc-300 block truncate max-w-[180px]">
+                      <span className="font-semibold text-xs block truncate max-w-[180px]" style={{ color: 'var(--text-primary)' }}>
                         {log.targetLabel || '—'}
                       </span>
                       {log.targetType && (
-                        <span className="font-mono text-3xs text-zinc-500 uppercase">{log.targetType}</span>
+                        <span className="font-mono text-3xs uppercase" style={{ color: 'var(--text-muted)' }}>{log.targetType}</span>
                       )}
                     </td>
 
                     <td className="py-3 px-3 max-w-xs">
-                      <p className="line-clamp-2 text-2xs" style={{ color: 'var(--text-muted)' }}>
+                      <p className="line-clamp-2 text-2xs" style={{ color: 'var(--text-secondary)' }}>
                         {log.detail || '—'}
                       </p>
                     </td>
 
-                    <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
+                    <td className="py-3 px-3 font-mono text-2xs" style={{ color: 'var(--text-secondary)' }}>
                       {log.ip || '127.0.0.1'}
                     </td>
 
-                    <td className="py-3 px-3 text-right font-mono text-2xs text-zinc-400 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-mono text-2xs whitespace-nowrap" style={{ color: 'var(--text-secondary)' }}>
                       {new Date(log.createdAt).toLocaleString(locale)}
                     </td>
                   </tr>

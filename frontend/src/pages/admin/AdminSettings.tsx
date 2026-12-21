@@ -350,7 +350,7 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">{t('admin.settings.maxSizeHint')}</span>
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.maxSizeHint')}</span>
             </div>
 
             <div className="space-y-1.5">
@@ -393,7 +393,7 @@ export const AdminSettings: React.FC = () => {
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
                   {t('admin.settings.simThreshold')}
                 </label>
-                <span className="font-mono text-amber-400 font-bold">
+                <span className="font-mono font-bold" style={{ color: 'var(--admin-accent-text)' }}>
                   {(settings.analysisDefaults.similarityThreshold * 100).toFixed(0)}%
                 </span>
               </div>
@@ -414,7 +414,7 @@ export const AdminSettings: React.FC = () => {
                 }
                 className="w-full accent-amber-500"
               />
-              <span className="text-3xs text-zinc-500 block">
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>
                 {t('admin.settings.simThresholdHint')}
               </span>
             </div>
@@ -445,7 +445,7 @@ export const AdminSettings: React.FC = () => {
                 <option value="APA">{t('admin.settings.styleApa')}</option>
                 <option value="IEEE">{t('admin.settings.styleIeee')}</option>
               </select>
-              <span className="text-3xs text-zinc-500 block">
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>
                 {t('admin.settings.defaultStyleHint')}
               </span>
             </div>
@@ -455,7 +455,7 @@ export const AdminSettings: React.FC = () => {
                 <label className="font-medium" style={{ color: 'var(--text-secondary)' }}>
                   {t('admin.settings.multiThreshold')}
                 </label>
-                <span className="font-mono text-amber-400 font-bold">
+                <span className="font-mono font-bold" style={{ color: 'var(--admin-accent-text)' }}>
                   {((settings.analysisDefaults.multilingualSimilarityThreshold ?? 0.42) * 100).toFixed(0)}%
                 </span>
               </div>
@@ -476,7 +476,7 @@ export const AdminSettings: React.FC = () => {
                 }
                 className="w-full accent-amber-500"
               />
-              <span className="text-3xs text-zinc-500 block">
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>
                 {t('admin.settings.multiThresholdHint')}
               </span>
             </div>
@@ -490,7 +490,7 @@ export const AdminSettings: React.FC = () => {
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                     {t('admin.settings.multiNli')}
                   </p>
-                  <p className="text-3xs text-zinc-400">
+                  <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>
                     {t('admin.settings.multiNliHint')}
                   </p>
                 </div>
@@ -531,7 +531,7 @@ export const AdminSettings: React.FC = () => {
                 <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                   {t('admin.settings.emailNotif')}
                 </p>
-                <p className="text-3xs text-zinc-400">{t('admin.settings.emailNotifHint')}</p>
+                <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.emailNotifHint')}</p>
                 {!settings.smtpConfigured && (
                   <p className="text-3xs mt-0.5" style={{ color: 'var(--status-suspicious)' }}>
                     {t('admin.settings.smtpMissing')}
@@ -559,7 +559,7 @@ export const AdminSettings: React.FC = () => {
                 <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                   {t('admin.settings.inAppNotif')}
                 </p>
-                <p className="text-3xs text-zinc-400">{t('admin.settings.inAppNotifHint')}</p>
+                <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.inAppNotifHint')}</p>
               </div>
               <input
                 type="checkbox"
@@ -618,7 +618,7 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">{t('admin.settings.jwtHint')}</span>
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.jwtHint')}</span>
             </div>
 
             <div className="space-y-1.5 flex flex-col justify-center">
@@ -627,7 +627,7 @@ export const AdminSettings: React.FC = () => {
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                     {t('admin.settings.publicReg')}
                   </p>
-                  <p className="text-3xs text-zinc-400">{t('admin.settings.publicRegHint')}</p>
+                  <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.publicRegHint')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -685,7 +685,7 @@ export const AdminSettings: React.FC = () => {
                   color: 'var(--text-primary)',
                 }}
               />
-              <span className="text-3xs text-zinc-500 block">{t('admin.settings.openAlexHint')}</span>
+              <span className="text-3xs block" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.openAlexHint')}</span>
             </div>
 
             <div className="space-y-1.5">
@@ -720,13 +720,14 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-200"
+                  className="absolute right-2.5 top-2.5 hover:opacity-80"
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs text-zinc-500">{t('admin.settings.s2Hint')}</span>
+                <span className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.s2Hint')}</span>
                 {settings.semanticScholarKeySource === 'database' && !clearS2Key && (
                   <button
                     type="button"
@@ -778,13 +779,14 @@ export const AdminSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCoreKey(!showCoreKey)}
-                  className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-zinc-200"
+                  className="absolute right-2.5 top-2.5 hover:opacity-80"
+                  style={{ color: 'var(--text-muted)' }}
                 >
                   {showCoreKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs text-zinc-500">{t('admin.settings.coreHint')}</span>
+                <span className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.settings.coreHint')}</span>
                 {settings.coreKeySource === 'database' && !clearCoreKey && (
                   <button
                     type="button"
@@ -813,7 +815,7 @@ export const AdminSettings: React.FC = () => {
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                     {t('admin.settings.vnLocal')}
                   </p>
-                  <p className="text-3xs text-zinc-400">
+                  <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>
                     {t('admin.settings.vnLocalHint')}
                   </p>
                 </div>
@@ -841,7 +843,7 @@ export const AdminSettings: React.FC = () => {
                   <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
                     {t('admin.settings.doaj')}
                   </p>
-                  <p className="text-3xs text-zinc-400">
+                  <p className="text-3xs" style={{ color: 'var(--text-muted)' }}>
                     {t('admin.settings.doajHint')}
                   </p>
                 </div>

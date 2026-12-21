@@ -648,14 +648,14 @@ export const AdminUserDetail: React.FC = () => {
                       {user.documents.map((doc) => (
                         <tr
                           key={doc.id}
-                          className="hover:bg-white/[0.02] transition-colors"
+                          className="hover-row transition-colors"
                           style={{ color: 'var(--text-secondary)' }}
                         >
-                          <td className="py-3 px-4 font-medium text-white flex items-center gap-2">
-                            <FileText className="w-4 h-4 shrink-0 text-zinc-400" />
+                          <td className="py-3 px-4 font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+                            <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
                             <span className="truncate max-w-xs">{doc.filename}</span>
                           </td>
-                          <td className="py-3 px-3 font-mono text-zinc-400">
+                          <td className="py-3 px-3 font-mono" style={{ color: 'var(--text-secondary)' }}>
                             {new Date(doc.uploadDate).toLocaleDateString()}
                           </td>
                           <td className="py-3 px-3">

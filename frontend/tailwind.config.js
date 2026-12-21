@@ -44,8 +44,8 @@ export default {
         mono: ['JetBrains Mono', 'Courier New', 'monospace'],
       },
       fontSize: {
-        '2xs': ['0.675rem', { lineHeight: '1rem' }],
-        '3xs': ['0.6rem', { lineHeight: '0.875rem' }],
+        '2xs': ['0.725rem', { lineHeight: '1.05rem' }],
+        '3xs': ['0.6875rem', { lineHeight: '0.95rem' }],
       },
       borderRadius: {
         '2xl': '1rem',

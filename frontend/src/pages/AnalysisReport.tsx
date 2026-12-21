@@ -202,13 +202,13 @@ export const AnalysisReport: React.FC = () => {
               </div>
               <button
                 type="button"
-                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover:bg-white/5"
+                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover-row"
                 onClick={() => handleExportPdf('summary')}
               >
-                <FileText className="w-4 h-4 mt-0.5 flex-shrink-0 text-indigo-400" />
+                <FileText className="w-4 h-4 mt-0.5 flex-shrink-0 text-indigo-500" />
                 <div>
-                  <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                    {t('report.exportSummaryTitle')} <span className="text-2xs font-normal text-indigo-300 ml-1">{t('report.exportSummaryDefault')}</span>
+                  <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    {t('report.exportSummaryTitle')} <span className="text-2xs font-semibold ml-1" style={{ color: 'var(--admin-accent-text)' }}>{t('report.exportSummaryDefault')}</span>
                   </div>
                   <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                     {t('report.exportSummaryDesc')}
@@ -217,12 +217,12 @@ export const AnalysisReport: React.FC = () => {
               </button>
               <button
                 type="button"
-                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover:bg-white/5"
+                className="w-full text-left px-3 py-2 text-xs flex items-start gap-2.5 transition-colors hover-row"
                 onClick={() => handleExportPdf('full')}
               >
-                <ListFilter className="w-4 h-4 mt-0.5 flex-shrink-0 text-emerald-400" />
+                <ListFilter className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'var(--status-verified)' }} />
                 <div>
-                  <div className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
                     {t('report.exportFullTitle')}
                   </div>
                   <p className="text-2xs mt-0.5" style={{ color: 'var(--text-muted)' }}>

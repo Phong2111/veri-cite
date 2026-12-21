@@ -189,7 +189,7 @@ export const AdminReports: React.FC = () => {
         }}
       >
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
             placeholder={t('admin.reports.searchPlaceholder')}
@@ -205,7 +205,7 @@ export const AdminReports: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+          <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
             <Filter className="w-3.5 h-3.5" />
             <span>{t('common.status')}:</span>
           </div>
@@ -287,7 +287,7 @@ export const AdminReports: React.FC = () => {
                 {filteredCitations.map((citation) => (
                   <tr
                     key={citation.id}
-                    className="hover:bg-white/[0.02] transition-colors"
+                    className="hover-row transition-colors"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {/* Citation snippet */}
@@ -295,7 +295,7 @@ export const AdminReports: React.FC = () => {
                       <p className="font-mono text-2xs leading-relaxed line-clamp-2" style={{ color: 'var(--text-primary)' }}>
                         "{citation.citationText}"
                       </p>
-                      <span className="text-3xs font-mono text-zinc-500 mt-0.5 block">
+                      <span className="text-3xs font-mono mt-0.5 block" style={{ color: 'var(--text-muted)' }}>
                         ID: {citation.id}
                       </span>
                     </td>
@@ -305,12 +305,12 @@ export const AdminReports: React.FC = () => {
                       <div className="space-y-1">
                         <Link
                           to={`/reports/${citation.documentId}`}
-                          className="font-medium text-xs flex items-center gap-1.5 hover:underline"
+                          className="font-semibold text-xs flex items-center gap-1.5 hover:underline"
                           style={{ color: 'var(--text-primary)' }}
                         >
-                          <FileText className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
+                          <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
                           <span className="truncate max-w-[160px]">{citation.documentFilename}</span>
-                          <ExternalLink className="w-3 h-3 text-zinc-500 shrink-0" />
+                          <ExternalLink className="w-3 h-3 shrink-0" style={{ color: 'var(--text-muted)' }} />
                         </Link>
                         <div className="flex items-center gap-1 text-2xs" style={{ color: 'var(--text-muted)' }}>
                           <UserIcon className="w-3 h-3" />
@@ -327,7 +327,7 @@ export const AdminReports: React.FC = () => {
                     {/* Confidence */}
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-12 h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                        <div className="w-12 h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track-bg)' }}>
                           <div
                             className="h-full rounded-full"
                             style={{
@@ -339,7 +339,7 @@ export const AdminReports: React.FC = () => {
                             }}
                           />
                         </div>
-                        <span className="font-mono text-2xs">
+                        <span className="font-mono text-2xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                           {Math.round(citation.confidence * 100)}%
                         </span>
                       </div>
@@ -350,10 +350,17 @@ export const AdminReports: React.FC = () => {
                       {citation.override ? (
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-3xs px-1.5 py-0.5 rounded font-mono font-semibold bg-emerald-950/60 border border-emerald-800 text-emerald-400">
+                            <span
+                              className="text-3xs px-1.5 py-0.5 rounded font-mono font-semibold border"
+                              style={{
+                                background: 'var(--status-verified-bg)',
+                                borderColor: 'var(--status-verified-border)',
+                                color: 'var(--status-verified)',
+                              }}
+                            >
                               {t('admin.reports.overriddenTag')}
                             </span>
-                            <span className="text-2xs font-mono font-medium text-zinc-300">
+                            <span className="text-2xs font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
                               → {citationStatusLabel(lang, citation.override.newStatus)}
                             </span>
                           </div>
@@ -366,7 +373,7 @@ export const AdminReports: React.FC = () => {
                           </p>
                         </div>
                       ) : (
-                        <span className="text-2xs text-zinc-500 italic">{t('admin.reports.noOverride')}</span>
+                        <span className="text-2xs italic" style={{ color: 'var(--text-muted)' }}>{t('admin.reports.noOverride')}</span>
                       )}
                     </td>
 
@@ -426,8 +433,8 @@ export const AdminReports: React.FC = () => {
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
             >
               <div className="flex items-center justify-between text-2xs" style={{ color: 'var(--text-muted)' }}>
-                <span>{t('dash.col.document')}: <strong className="text-zinc-300">{selectedCitation.documentFilename}</strong></span>
-                <span>{t('admin.reports.currentAi')} <strong className="text-amber-400">{citationStatusLabel(lang, selectedCitation.status)}</strong></span>
+                <span>{t('dash.col.document')}: <strong style={{ color: 'var(--text-primary)' }}>{selectedCitation.documentFilename}</strong></span>
+                <span>{t('admin.reports.currentAi')} <strong style={{ color: 'var(--admin-accent-text)' }}>{citationStatusLabel(lang, selectedCitation.status)}</strong></span>
               </div>
               <p className="text-xs font-mono leading-relaxed line-clamp-3" style={{ color: 'var(--text-primary)' }}>
                 "{selectedCitation.citationText}"
@@ -461,7 +468,7 @@ export const AdminReports: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-medium flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
                   <span>{t('admin.reports.reasonLabel')}</span>
-                  <span className="text-3xs text-zinc-500">{t('admin.reports.reasonAuditNote')}</span>
+                  <span className="text-3xs" style={{ color: 'var(--text-muted)' }}>{t('admin.reports.reasonAuditNote')}</span>
                 </label>
                 <textarea
                   required

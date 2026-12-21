@@ -161,8 +161,8 @@ export const AdminPipeline: React.FC = () => {
           {/* Section 1: Internal Processing Modules */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                <Cpu className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.coreModules')}
+              <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+                <Cpu className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} /> {t('admin.pipeline.coreModules')}
               </h2>
               <span className="text-2xs font-mono" style={{ color: 'var(--text-xmuted)' }}>
                 {t('admin.pipeline.healthyCount', {
@@ -221,8 +221,8 @@ export const AdminPipeline: React.FC = () => {
 
           {/* Section 2: External Academic Integrations */}
           <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-              <Database className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.externalApis')}
+            <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+              <Database className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} /> {t('admin.pipeline.externalApis')}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -240,7 +240,7 @@ export const AdminPipeline: React.FC = () => {
                       <span className="font-semibold text-xs tracking-tight block" style={{ color: 'var(--text-primary)' }}>
                         {source.displayName}
                       </span>
-                      <span className="text-3xs font-mono text-zinc-500 uppercase">{source.name}</span>
+                      <span className="text-3xs font-mono uppercase" style={{ color: 'var(--text-muted)' }}>{source.name}</span>
                     </div>
                     <StatusDot status={source.status} />
                   </div>
@@ -275,8 +275,8 @@ export const AdminPipeline: React.FC = () => {
           {/* Section 3: Background Jobs Queue */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                <Activity className="w-3.5 h-3.5 text-zinc-400" /> {t('admin.pipeline.jobQueue', { n: pipeline.jobs.length })}
+              <h2 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+                <Activity className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} /> {t('admin.pipeline.jobQueue', { n: pipeline.jobs.length })}
               </h2>
               <span className="text-2xs font-mono" style={{ color: 'var(--admin-accent-text)' }}>
                 {t('admin.pipeline.activeRunning', { n: pipeline.activeJobs })}
@@ -319,18 +319,18 @@ export const AdminPipeline: React.FC = () => {
                       {pipeline.jobs.map((job) => (
                         <tr
                           key={job.id}
-                          className="hover:bg-white/[0.02] transition-colors"
+                          className="hover-row transition-colors"
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           <td className="py-3 px-4">
                             <span className="font-mono text-2xs font-bold block" style={{ color: 'var(--text-primary)' }}>
                               {job.type}
                             </span>
-                            <span className="font-mono text-3xs text-zinc-500">{job.id}</span>
+                            <span className="font-mono text-3xs" style={{ color: 'var(--text-muted)' }}>{job.id}</span>
                           </td>
 
                           <td className="py-3 px-3">
-                            <span className="font-medium text-xs text-zinc-300 block truncate max-w-[200px]">
+                            <span className="font-semibold text-xs block truncate max-w-[200px]" style={{ color: 'var(--text-primary)' }}>
                               {job.documentFilename || t('admin.pipeline.systemTask')}
                             </span>
                           </td>
@@ -344,14 +344,14 @@ export const AdminPipeline: React.FC = () => {
                               <div className="flex items-center justify-between text-3xs font-mono">
                                 <span>{job.progress}%</span>
                               </div>
-                              <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--track-bg)' }}>
                                 <div
                                   className={`h-full rounded-full transition-all duration-300 ${
                                     isActive(job.status)
                                       ? 'bg-blue-500 animate-pulse'
                                       : job.status === 'completed'
-                                        ? 'bg-emerald-400'
-                                        : 'bg-zinc-600'
+                                        ? 'bg-emerald-500'
+                                        : 'bg-zinc-500'
                                   }`}
                                   style={{ width: `${job.progress}%` }}
                                 />
@@ -359,11 +359,11 @@ export const AdminPipeline: React.FC = () => {
                             </div>
                           </td>
 
-                          <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
+                          <td className="py-3 px-3 font-mono text-2xs" style={{ color: 'var(--text-secondary)' }}>
                             {new Date(job.startedAt).toLocaleTimeString(locale)}
                           </td>
 
-                          <td className="py-3 px-3 font-mono text-2xs text-zinc-400">
+                          <td className="py-3 px-3 font-mono text-2xs" style={{ color: 'var(--text-secondary)' }}>
                             {job.durationMs != null ? `${(job.durationMs / 1000).toFixed(1)}s` : '—'}
                           </td>
 
@@ -371,7 +371,7 @@ export const AdminPipeline: React.FC = () => {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => setSelectedJobId(job.id)}
-                                className="px-2 py-1 rounded text-2xs font-medium border hover:opacity-80 transition-all"
+                                className="px-2 py-1 rounded text-2xs font-semibold border hover:opacity-80 transition-all"
                                 style={{
                                   background: 'var(--bg-elevated)',
                                   borderColor: 'var(--border-default)',
@@ -384,7 +384,12 @@ export const AdminPipeline: React.FC = () => {
                                 <button
                                   onClick={() => handleCancelJob(job.id)}
                                   disabled={cancellingJobId === job.id}
-                                  className="px-2 py-1 rounded text-2xs font-medium text-red-400 hover:text-red-300 transition-all border border-red-900/40 bg-red-950/20"
+                                  className="px-2 py-1 rounded text-2xs font-semibold transition-all border hover:opacity-85"
+                                  style={{
+                                    background: 'var(--status-hallucinated-bg)',
+                                    borderColor: 'var(--status-hallucinated-border)',
+                                    color: 'var(--status-hallucinated)',
+                                  }}
                                 >
                                   {cancellingJobId === job.id ? t('admin.pipeline.stopping') : t('admin.pipeline.cancelJob')}
                                 </button>
@@ -429,41 +434,54 @@ export const AdminPipeline: React.FC = () => {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-zinc-950 border border-zinc-800 font-mono text-2xs">
+              <div
+                className="grid grid-cols-2 gap-2 p-3 rounded-lg border font-mono text-2xs"
+                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-default)' }}
+              >
                 <div>
-                  <span className="text-zinc-500 block">{t('admin.pipeline.type')}</span>
-                  <span className="text-zinc-200">{selectedJob.type}</span>
+                  <span className="block" style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.type')}</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedJob.type}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">{t('common.status')}:</span>
+                  <span className="block" style={{ color: 'var(--text-muted)' }}>{t('common.status')}:</span>
                   <JobStatusPill status={selectedJob.status} />
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">{t('admin.pipeline.col.started')}:</span>
-                  <span className="text-zinc-200">{new Date(selectedJob.startedAt).toLocaleString(locale)}</span>
+                  <span className="block" style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.col.started')}:</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{new Date(selectedJob.startedAt).toLocaleString(locale)}</span>
                 </div>
                 <div>
-                  <span className="text-zinc-500 block">{t('admin.pipeline.col.progress')}:</span>
-                  <span className="text-zinc-200">{selectedJob.progress}%</span>
+                  <span className="block" style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.col.progress')}:</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedJob.progress}%</span>
                 </div>
               </div>
 
               {selectedJob.errorMessage ? (
-                <div className="p-3 rounded-lg bg-red-950/30 border border-red-900/50 text-red-400 space-y-1">
+                <div
+                  className="p-3 rounded-lg border space-y-1"
+                  style={{
+                    background: 'var(--status-hallucinated-bg)',
+                    borderColor: 'var(--status-hallucinated-border)',
+                    color: 'var(--status-hallucinated)',
+                  }}
+                >
                   <span className="font-semibold text-2xs uppercase tracking-wider block">{t('admin.pipeline.errorTrace')}</span>
                   <pre className="font-mono text-3xs whitespace-pre-wrap">{selectedJob.errorMessage}</pre>
                 </div>
               ) : (
-                <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 font-mono text-2xs space-y-1">
-                  <p className="text-zinc-400">{t('admin.pipeline.step')} <span className="text-zinc-200">{selectedJob.step || '—'}</span></p>
-                  <p className={selectedJob.status === 'completed' ? 'text-emerald-400' : 'text-zinc-300'}>
+                <div
+                  className="p-3 rounded-lg border font-mono text-2xs space-y-1"
+                  style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
+                >
+                  <p style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.step')} <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{selectedJob.step || '—'}</span></p>
+                  <p style={{ color: selectedJob.status === 'completed' ? 'var(--status-verified)' : 'var(--text-primary)' }}>
                     {selectedJob.message || t('admin.pipeline.noMessage')}
                   </p>
                   {selectedJob.durationMs != null && (
-                    <p className="text-zinc-400">{t('admin.pipeline.durationLabel')} {(selectedJob.durationMs / 1000).toFixed(1)}s</p>
+                    <p style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.durationLabel')} {(selectedJob.durationMs / 1000).toFixed(1)}s</p>
                   )}
                   {selectedJob.documentId && (
-                    <p className="text-zinc-400">{t('admin.pipeline.document')} {selectedJob.documentId}</p>
+                    <p style={{ color: 'var(--text-muted)' }}>{t('admin.pipeline.document')} {selectedJob.documentId}</p>
                   )}
                 </div>
               )}

@@ -130,14 +130,14 @@ export const History: React.FC = () => {
                       <div className="flex items-center gap-2.5">
                         <div
                           className="p-1.5 rounded-lg flex-shrink-0"
-                          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-subtle)' }}
+                          style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
                         >
-                          <FileText className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                          <FileText className="w-3 h-3" style={{ color: 'var(--text-secondary)' }} />
                         </div>
                         <div className="min-w-0">
                           <div
-                            className="font-medium transition-colors group-hover:text-white truncate max-w-[180px]"
-                            style={{ color: 'var(--text-secondary)' }}
+                            className="font-semibold transition-colors group-hover-primary truncate max-w-[180px]"
+                            style={{ color: 'var(--text-primary)' }}
                           >
                             {item.filename}
                           </div>
@@ -158,8 +158,8 @@ export const History: React.FC = () => {
                     <td className="py-3 px-4 text-right">
                       <button
                         onClick={(e) => { e.stopPropagation(); navigate(`/reports/${item.id}`); }}
-                        className="inline-flex items-center gap-0.5 text-2xs font-medium transition-colors group-hover:text-white"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="inline-flex items-center gap-0.5 text-2xs font-semibold transition-colors group-hover-primary"
+                        style={{ color: 'var(--text-secondary)' }}
                       >
                         {t('common.report')}
                         <ChevronRight className="w-3.5 h-3.5" />

@@ -300,12 +300,12 @@ export const Documents: React.FC = () => {
             >
               <div
                 className="p-2 rounded-lg flex-shrink-0"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-subtle)' }}
+                style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
               >
-                <FileText className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+                <FileText className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium truncate transition-colors group-hover:text-white" style={{ color: 'var(--text-secondary)' }}>
+                <p className="text-xs font-semibold truncate transition-colors group-hover-primary" style={{ color: 'var(--text-primary)' }}>
                   {doc.filename}
                 </p>
                 <p className="text-2xs" style={{ color: 'var(--text-xmuted)' }}>
