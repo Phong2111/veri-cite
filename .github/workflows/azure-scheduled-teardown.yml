@@ -1,0 +1,128 @@
+name: Azure Scheduled Teardown (Jan 10, 2027)
+
+# One-time scheduled teardown fallback after course defense completes.
+#
+# Execution order on 2027-01-10 (Vietnam Time, UTC+7):
+#   1. 09:00 VN — Primary local Antigravity /schedule backs up documents.db via SSH,
+#                 sets AZURE_DEPLOY_ENABLED=false, disables workflows, and deletes vericite-rg.
+#   2. 11:17 VN (04:17 UTC) — This cloud fallback runs if the laptop was off at 09:00 VN
+#                             (plus an idempotent 11:47 VN / 04:47 UTC retry tick).
+#
+# Safety guards:
+#   - Scheduled runs ONLY execute on 2027-01-10 (UTC) so it never fires in future years.
+#   - Manual workflow_dispatch requires typing exact confirmation string: DELETE-VERICITE-RG.
+#   - Completely idempotent: if vericite-rg was already deleted, exits 0 cleanly.
+
+on:
+  schedule:
+    # 04:17 UTC = 11:17 VN, 04:47 UTC = 11:47 VN on January 10
+    - cron: "17 4 10 1 *"
+    - cron: "47 4 10 1 *"
+  workflow_dispatch:
+    inputs:
+      confirm_delete:
+        description: "Type DELETE-VERICITE-RG to permanently delete Azure resource group vericite-rg"
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+  actions: write
+
+concurrency:
+  group: azure-scheduled-teardown
+  cancel-in-progress: false
+
+jobs:
+  teardown-azure:
+    name: Teardown Azure Resource Group (vericite-rg)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify target date or manual confirmation
+        id: guard
+        run: |
+          set -euo pipefail
+          TODAY_UTC=$(date -u +%Y-%m-%d)
+          echo "Event: ${{ github.event_name }} | UTC date: ${TODAY_UTC}"
+
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${TODAY_UTC}" != "2027-01-10" ]; then
+              echo "Skipping scheduled teardown: target date is 2027-01-10 (today is ${TODAY_UTC})."
+              echo "proceed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.confirm_delete }}" != "DELETE-VERICITE-RG" ]; then
+              echo "::error::Confirmation mismatch. Expected 'DELETE-VERICITE-RG'."
+              exit 1
+            fi
+          fi
+
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Disable recurring VM power schedule workflow
+        if: steps.guard.outputs.proceed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow disable "azure-vm-schedule.yml" --repo "${{ github.repository }}" || true
+
+      - name: Authenticate to Azure via OIDC
+        if: steps.guard.outputs.proceed == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Delete Azure resource group vericite-rg (idempotent)
+        if: steps.guard.outputs.proceed == 'true'
+        env:
+          RG_NAME: ${{ vars.AZURE_RESOURCE_GROUP || 'vericite-rg' }}
+        run: |
+          set -euo pipefail
+
+          EXISTS=$(az group exists --name "${RG_NAME}" -o tsv)
+          if [ "${EXISTS}" != "true" ]; then
+            echo "[OK] Resource group '${RG_NAME}' already deleted. Nothing to do."
+            {
+              echo "### Azure Teardown Already Completed"
+              echo "- Resource group \`${RG_NAME}\` no longer exists (\$0/month billing confirmed)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "Deleting resource group '${RG_NAME}' (async via ARM so OIDC identity cleanup succeeds)..."
+          if az group delete --name "${RG_NAME}" --yes --no-wait; then
+            sleep 15
+            STATE=$(az group show --name "${RG_NAME}" --query "properties.provisioningState" -o tsv 2>/dev/null || echo "Deleted")
+            echo "[OK] Resource group '${RG_NAME}' state: ${STATE}"
+            {
+              echo "### Azure Teardown Triggered Successfully"
+              echo "- Resource group \`${RG_NAME}\` deletion state: **${STATE}**"
+              echo "- Billing resources (VM, 30 GB SSD, Static IP, Logic Apps) are being permanently removed (\$0/month)."
+              echo "- Next manual steps (free services, \$0): set \`AZURE_DEPLOY_ENABLED=false\` in repo variables if still true, and optionally delete/mock Vercel project and DuckDNS subdomain."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Direct RG deletion failed; deleting individual billable resources inside '${RG_NAME}'..."
+            IDS=$(az resource list --resource-group "${RG_NAME}" --query "[?type!='Microsoft.ManagedIdentity/userAssignedIdentities'].id" -o tsv)
+            if [ -n "${IDS}" ]; then
+              # Stop VM first if present
+              az vm deallocate --resource-group "${RG_NAME}" --name "${{ vars.AZURE_VM_NAME || 'vericite-vm' }}" --no-wait || true
+              sleep 10
+              az resource delete --ids ${IDS} --no-wait || true
+            fi
+            {
+              echo "### Azure Teardown Fallback Executed"
+              echo "- Direct RG delete returned an error; issued deletion for child resources inside \`${RG_NAME}\`."
+              echo "- Please verify via Azure Portal or \`az resource list -o table\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Disable this one-time teardown workflow after completion
+        if: steps.guard.outputs.proceed == 'true' && success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow disable "azure-scheduled-teardown.yml" --repo "${{ github.repository }}" || true
